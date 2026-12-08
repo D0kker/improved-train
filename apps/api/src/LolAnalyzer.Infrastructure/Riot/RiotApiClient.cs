@@ -497,8 +497,52 @@ public sealed class RiotApiClient(
         GetRequiredInt(participant, "goldEarned"),
         GetRequiredInt(participant, "totalDamageDealtToChampions"),
         GetRequiredInt(participant, "visionScore"),
-        GetRequiredInt(participant, "totalMinionsKilled") + GetRequiredInt(participant, "neutralMinionsKilled"))
+        GetRequiredInt(participant, "totalMinionsKilled") + GetRequiredInt(participant, "neutralMinionsKilled"),
+        GetNullableInt(participant, "summoner1Id"),
+        GetNullableInt(participant, "summoner2Id"),
+        ParsePerks(participant),
+        ParseItems(participant),
+        GetNullableInt(participant, "roleBoundItem"))
     { ProfileIconId = GetNullableInt(participant, "profileIcon") };
+
+    private static RiotPerksData? ParsePerks(JsonElement participant)
+    {
+        if (!participant.TryGetProperty("perks", out var perks) || perks.ValueKind != JsonValueKind.Object)
+            return null;
+
+        var styles = perks.TryGetProperty("styles", out var styleArray) && styleArray.ValueKind == JsonValueKind.Array
+            ? styleArray.EnumerateArray().ToArray()
+            : [];
+        var selections = new List<RiotPerkSelection>();
+        foreach (var style in styles)
+        {
+            var description = GetNullableString(style, "description");
+            if (!style.TryGetProperty("selections", out var selected) || selected.ValueKind != JsonValueKind.Array)
+                continue;
+            foreach (var selection in selected.EnumerateArray())
+            {
+                var perk = GetNullableInt(selection, "perk");
+                if (perk.HasValue)
+                    selections.Add(new RiotPerkSelection(description ?? "unknown", perk.Value,
+                        GetNullableInt(selection, "var1") ?? 0, GetNullableInt(selection, "var2") ?? 0,
+                        GetNullableInt(selection, "var3") ?? 0));
+            }
+        }
+
+        var statPerks = perks.TryGetProperty("statPerks", out var stats) && stats.ValueKind == JsonValueKind.Object ? stats : default;
+        return new RiotPerksData(
+            styles.Length > 0 ? GetNullableInt(styles[0], "style")?.ToString(System.Globalization.CultureInfo.InvariantCulture) : null,
+            styles.Length > 1 ? GetNullableInt(styles[1], "style")?.ToString(System.Globalization.CultureInfo.InvariantCulture) : null,
+            selections,
+            GetNullableInt(statPerks, "offense"), GetNullableInt(statPerks, "flex"), GetNullableInt(statPerks, "defense"));
+    }
+
+    private static int?[]? ParseItems(JsonElement participant)
+    {
+        var names = new[] { "item0", "item1", "item2", "item3", "item4", "item5", "item6" };
+        if (!names.Any(name => participant.TryGetProperty(name, out _))) return null;
+        return names.Select(name => GetNullableInt(participant, name)).ToArray();
+    }
 
     private static JsonElement GetRequiredObject(JsonElement source, string propertyName) =>
         source.TryGetProperty(propertyName, out var property) && property.ValueKind == JsonValueKind.Object
@@ -526,7 +570,7 @@ public sealed class RiotApiClient(
 
     private static int? GetNullableInt(JsonElement source, string propertyName)
     {
-        if (!source.TryGetProperty(propertyName, out var property) || property.ValueKind != JsonValueKind.Number)
+        if (source.ValueKind != JsonValueKind.Object || !source.TryGetProperty(propertyName, out var property) || property.ValueKind != JsonValueKind.Number)
         {
             return null;
         }

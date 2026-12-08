@@ -28,7 +28,22 @@ public sealed record RiotMatchParticipantData(
     int GoldEarned,
     int TotalDamageDealtToChampions,
     int VisionScore,
-    int Cs)
+    int Cs,
+    int? SummonerSpell1Id = null,
+    int? SummonerSpell2Id = null,
+    RiotPerksData? Perks = null,
+    IReadOnlyList<int?>? ItemIds = null,
+    int? RoleBoundItemId = null)
 {
     public int? ProfileIconId { get; init; }
 }
+
+public sealed record RiotPerksData(
+    string? PrimaryStyle,
+    string? SecondaryStyle,
+    IReadOnlyList<RiotPerkSelection> Selections,
+    int? Offense,
+    int? Flex,
+    int? Defense);
+
+public sealed record RiotPerkSelection(string Description, int Perk, int Var1, int Var2, int Var3);
