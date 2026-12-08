@@ -229,6 +229,13 @@ test("site header exposes a named navigation landmark and keyboard-reachable lin
       .getAttribute("href"),
     "/",
   );
+  const sidebar = screen.getByRole("complementary", {
+    name: "Navegación principal lateral",
+  });
+  assert.equal(
+    within(sidebar).getByRole("link", { name: "Inicio" }).getAttribute("href"),
+    "/",
+  );
   await user.tab();
   assert.equal(
     document.activeElement,
@@ -350,7 +357,6 @@ test("dashboard pagination retries partial and failed windows, deduplicates IDs,
   assert.equal(initialMatchesAnalyzed(), "5");
 
   await user.click(loadMore());
-  await screen.findAllByText(/Consulta parcial/);
   assert.match(requests[0], /start=5/);
   assert.equal(
     within(history).getByText("8 partidas cargadas").textContent,
@@ -433,7 +439,6 @@ test("dashboard highlights identity, region, initial metrics and one clear actio
     name: "Rendimiento competitivo",
   });
   assert.equal(within(summary).queryByText(/Todas las partidas válidas/), null);
-  assert.ok(screen.getByText(/los filtros solo cambian el historial/i));
   assert.ok(within(summary).getByText("Win rate"));
   assert.ok(within(summary).getByRole("img", { name: /Win rate: 80%/ }));
   assert.ok(within(summary).getByText("Victorias"));
@@ -486,7 +491,7 @@ test("recent matches reuse one catalog for ordered inventories", async () => {
   assert.equal(catalogRequests, 1);
 });
 
-test("dashboard empty history explains the initial window and coverage separately", async () => {
+test("dashboard empty history explains the initial window without a trailing coverage panel", async () => {
   globalThis.fetch = async (input) => {
     const path = String(input);
     if (path.includes("/analysis?"))
@@ -502,7 +507,8 @@ test("dashboard empty history explains the initial window and coverage separatel
   assert.ok(
     screen.getByText(/Esto no describe todo el historial de la cuenta/),
   );
-  assert.ok(screen.getAllByText(/Información insuficiente/)[0]);
+  assert.equal(screen.queryByText("Cobertura y transparencia"), null);
+  assert.equal(screen.queryByText("Ver detalle de cobertura"), null);
 });
 
 test("dashboard shows history before a pending active-game request resolves", async () => {
@@ -627,7 +633,7 @@ test("active game failure is independent and can be retried manually into a live
   });
   const header = document.querySelector(".competitive-header")!;
   assert.ok(header.querySelector(":scope > .player-heading"));
-  const session = header.querySelector(":scope > .competitive-session")!;
+  const session = header.querySelector(".profile-session-inline")!;
   assert.ok(session);
   assert.ok(within(session as HTMLElement).getByText("Partida en curso"));
   assert.ok(
@@ -723,11 +729,25 @@ test("refined dashboard keeps historical profile, compact region, date and seven
     document.querySelectorAll(".competitive-performance-metrics dl").length,
     7,
   );
+  assert.equal(
+    document.querySelectorAll(".competitive-performance-metrics .ui-stat-card__icon svg").length,
+    7,
+  );
   const champions = screen.getByRole("heading", {
     level: 3,
     name: "Campeones más jugados",
   });
   assert.ok(champions);
+  const lowerGrid = document.querySelector(".dashboard-lower-grid");
+  assert.ok(lowerGrid);
+  assert.equal(lowerGrid?.children.length, 2);
+  assert.ok(lowerGrid?.querySelector(".dashboard-history-column"));
+  assert.ok(lowerGrid?.querySelector(".dashboard-secondary-column"));
+  assert.equal(lowerGrid?.querySelector('[data-ad-slot="rail"]'), null);
+  assert.ok(document.querySelector('.echo-ad-leaderboard [data-ad-placement="leaderboard"]'));
+  assert.ok(document.querySelector('.echo-ad-in-feed [data-ad-placement="in-feed"]'));
+  assert.ok(document.querySelector('.echo-ad-rectangle [data-ad-placement="rectangle"]'));
+  assert.equal(document.querySelector(".dashboard-jump-nav"), null);
   assert.ok(screen.getByText("Según las partidas cargadas"));
   for (const card of document.querySelectorAll(".competitive-champion-card")) {
     assert.ok(card.querySelector(".competitive-champion-copy h4"));
@@ -735,7 +755,7 @@ test("refined dashboard keeps historical profile, compact region, date and seven
     // Next/Image rendering and dimensions are verified in Chromium.
     assert.equal(
       card.querySelector<HTMLElement>(".champion-icon-fallback")?.style.width,
-      "72px",
+      "64px",
     );
   }
   assert.equal(

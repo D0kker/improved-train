@@ -5,7 +5,14 @@ import { queueLabel } from "./format";
 import { matchDetailPath } from "./api";
 import { useId, useState } from "react";
 import { ChampionIcon } from "./champion-icon";
-import { Card, StatCard, SectionHeader, Button } from "./design-system";
+import {
+  Card,
+  EchoIcon,
+  type EchoIconName,
+  StatCard,
+  SectionHeader,
+  Button,
+} from "./design-system";
 import {
   coverageStatus,
   loadedMatches,
@@ -129,7 +136,7 @@ export function CompetitivePerformance({
           <div className="competitive-ring-copy">
             <strong>{t("winRate")}</strong>
             <p>
-              {stats.wins} {t("wins")} · {stats.losses} {t("losses")}
+              {t("compactRecord", { wins: stats.wins, losses: stats.losses })}
             </p>
             {stats.count > stats.wins + stats.losses && (
               <p>
@@ -140,48 +147,64 @@ export function CompetitivePerformance({
         </Card>
         <div className="competitive-metrics competitive-performance-metrics">
           {[
-            [t("analyzed"), stats.count],
-            [t("wins"), stats.wins],
-            [t("losses"), stats.losses],
-            [t("averageKda"), stats.kda],
-            [t("averageKills"), stats.kills],
-            [t("averageDeaths"), stats.deaths],
-            [t("averageAssists"), stats.assists],
-          ].map(([label, value]) => (
+            [t("analyzed"), stats.count, "swords"],
+            [t("wins"), stats.wins, "trophy"],
+            [t("losses"), stats.losses, "skull"],
+            [t("averageKda"), stats.kda, "stopwatch"],
+            [t("averageKills"), stats.kills, "flame"],
+            [t("averageDeaths"), stats.deaths, "skull"],
+            [t("averageAssists"), stats.assists, "handshake"],
+          ].map(([label, value, icon]) => (
             <StatCard
               key={String(label)}
               label={String(label)}
               value={number(value as number | null, locale)}
+              icon={<EchoIcon name={icon as EchoIconName} size={24} />}
             />
           ))}
         </div>
       </div>
+      {!stats.count && <p>{t("noValidPerformance")}</p>}
+    </section>
+  );
+}
+
+export function CompetitiveChampions({
+  windows,
+}: {
+  windows: DashboardWindow[];
+}) {
+  const t = useTranslations("dashboard");
+  const locale = useLocale();
+  const stats = performance(loadedMatches(windows));
+  return (
+    <section className="competitive-champions-panel" aria-labelledby="champions-title">
       <header className="competitive-subsection">
-        <h3>{t("champions")}</h3>
-        <p>{t("basedOnLoaded")}</p>
+        <div>
+          <h3 id="champions-title">{t("champions")}</h3>
+          <p>{t("basedOnLoaded")}</p>
+        </div>
       </header>
       <div className="competitive-champions">
-        {stats.champions.map((c) => (
+        {stats.champions.slice(0, 3).map((c) => (
           <Card key={c.id} className="competitive-champion-card">
-            <ChampionIcon championId={c.id} championName={c.name} size={72} />
+            <ChampionIcon championId={c.id} championName={c.name} size={64} />
             <div className="competitive-champion-copy">
               <h4>{c.name}</h4>
-              <p>
-                {t("championSummary", {
-                  count: c.count,
-                  wins: c.wins,
-                  losses: c.losses,
-                })}
-              </p>
-              <p>
-                {t("winRate")}: {number(c.rate, locale)}
-                {c.rate !== null ? "%" : ""}
-              </p>
+              <p>{t("championSummary", { count: c.count, wins: c.wins, losses: c.losses })}</p>
+              <div className="competitive-champion-rate">
+                <strong>
+                  {c.rate === null ? "—" : `${number(c.rate, locale)}%`} {t("winRate")}
+                </strong>
+                <span aria-hidden="true">
+                  <span style={{ width: `${Math.max(0, Math.min(100, c.rate ?? 0))}%` }} />
+                </span>
+              </div>
             </div>
           </Card>
         ))}
       </div>
-      {!stats.count && <p>{t("noValidPerformance")}</p>}
+      {!stats.champions.length && <p>{t("noValidPerformance")}</p>}
     </section>
   );
 }

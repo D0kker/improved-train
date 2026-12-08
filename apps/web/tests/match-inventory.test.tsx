@@ -66,6 +66,26 @@ test("missing inventory never invents empty items and is localized", () => {
   }
 });
 
+test("renders the verified role quest boots slot separately", () => {
+  const items = {
+    "1001": { name: "Botas", sprite: "item0.png", x: 48, y: 0 },
+    "3340": { name: "Talismán", sprite: "item4.png", x: 0, y: 48 },
+  };
+  renderWithIntl(
+    <MatchInventory
+      ids={[3031, 3085, 1083, 1086, 3035, 6670, 3340]}
+      roleBoundItemId={1001}
+      catalog={items}
+    />,
+  );
+  const inventory = screen.getByRole("list", { name: "Inventario final" });
+  assert.equal(within(inventory).getAllByRole("listitem").length, 8);
+  assert.ok(within(inventory).getByRole("button", { name: "Botas" }));
+  assert.ok(
+    inventory.querySelector(".inventory-role-bound .inventory-icon"),
+  );
+});
+
 test("item catalog and sprite routes validate names and serve shared sprites", async () => {
   const urls: string[] = [];
   globalThis.fetch = async (input) => {

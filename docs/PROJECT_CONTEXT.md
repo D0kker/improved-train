@@ -1,5 +1,14 @@
 # Contexto vivo del proyecto
 
+## Consolidación Home final — RELEASE-07
+
+El PO aprobó el diseño y autorizó PR/merge a main, sin despliegue. La rama
+`release/project-echo-home-final` consolida el frontend aprobado en un
+worktree separado; excluye infraestructura, DynamoDB y persistencia ajena.
+El informe de alcance, validación y rollback está en
+[`PROJECT_ECHO_HOME_FINAL.md`](releases/PROJECT_ECHO_HOME_FINAL.md).
+La fusión queda condicionada a las pruebas completas y checks del PR.
+
 Última actualización: 2026-11-04
 
 ## UX-MATCH-HISTORY-01 — inventario en revisión

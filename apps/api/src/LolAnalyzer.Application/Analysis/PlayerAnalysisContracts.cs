@@ -114,6 +114,7 @@ public sealed record PlayerMatchListItem(
 {
     public LolAnalyzer.Application.Stateless.DashboardMatchEvidence? Evidence { get; init; }
     public IReadOnlyList<int>? ItemIds { get; init; }
+    public int? RoleBoundItemId { get; init; }
 }
 
 public sealed record PagedPlayerMatches(

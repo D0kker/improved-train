@@ -1,5 +1,12 @@
 # Roadmap
 
+## RELEASE-07 — Home final
+
+- [x] Consolidar el Home aprobado en una rama y worktree separados.
+- [x] Preservar los cambios originales y excluir infraestructura/DynamoDB.
+- [ ] Completar pruebas y checks del PR antes de fusionar a main.
+- [ ] Registrar SHA y estado final de la integración en el informe de release.
+
 Última actualización: 2026-11-04
 
 La especificación original en `lol_network_analyzer_spec.md` conserva el detalle. Esta vista registra alcance y evidencia; no convierte ideas futuras en compromisos.

@@ -32,6 +32,7 @@ import {
 
 import { SiteHeader } from "@/src/site-header";
 import {
+  AdSlot,
   Badge,
   Button,
   Card,
@@ -39,9 +40,9 @@ import {
 } from "@/src/design-system";
 
 import {
+  CompetitiveChampions,
   CompetitivePerformance,
   CompetitiveRelationships,
-  CompetitiveCoverage,
 } from "@/src/competitive-sections";
 import {
   loadedMatches,
@@ -273,7 +274,15 @@ export function PlayerDashboard({
 
   return (
     <>
-      <SiteHeader actionLabel={common("newSearch")} />
+      <SiteHeader
+        actionLabel={common("newSearch")}
+        navigationItems={[
+          { label: t("history"), href: "#matches-title" },
+          { label: t("relationships"), href: "#relationships-title" },
+          { label: t("performance"), href: "#performance-title" },
+          { label: t("activeGame"), href: "#active-game-title" },
+        ]}
+      />
       <main
         className="dashboard-shell player-dashboard-shell"
         id="main-content"
@@ -334,11 +343,8 @@ export function PlayerDashboard({
                     </p>
                   ) : null}
                 </div>
-              </Card>
-            </section>
-
             <aside
-              className="competitive-session"
+              className="competitive-session profile-session-inline"
               aria-label={t("sessionStatus")}
             >
               {data ? (
@@ -407,6 +413,8 @@ export function PlayerDashboard({
                 <p>{t("waiting")}</p>
               )}
             </aside>
+              </Card>
+            </section>
           </div>
           {isLoading && !data ? <LoadingPanel step={step} /> : null}
           {error ? (
@@ -433,34 +441,56 @@ export function PlayerDashboard({
                 </p>
               )}
               <CompetitivePerformance windows={data.windows} />
-              <CompetitiveRelationships
-                windows={data.windows}
-                owner={data.player.puuid}
-                region={data.player.platformRegion}
-              />
-
-              {additionalError ? (
-                <p className="warning-banner" role="status">
-                  {additionalError} Puedes volver a intentar este mismo bloque.
-                </p>
-              ) : null}
-
-              <MatchHistory
-                matches={data.matches}
-                coverageStatus={data.coverage.status}
-                ownerPuuid={data.player.puuid}
-                isLoadingMore={isLoadingMoreMatches}
-                hasMore={hasMoreMatches}
-                retryingWindow={retryingMatchWindow}
-                platformRegion={data.player.platformRegion}
-                returnProfile={{
-                  gameName: data.player.gameName,
-                  tagLine: data.player.tagLine,
-                }}
-                onLoadMore={loadMoreMatches}
-                disabled={isLoading}
-              />
-              <CompetitiveCoverage windows={data.windows} />
+              <div className="dashboard-promo-strip echo-ad-slot echo-ad-leaderboard">
+                <AdSlot
+                  placement="leaderboard"
+                  variant="leaderboard"
+                  reserve
+                  reservedHeight={90}
+                />
+              </div>
+              <div className="dashboard-lower-grid">
+                <section className="dashboard-history-column">
+                  {additionalError ? (
+                    <p className="warning-banner" role="status">
+                      {additionalError} Puedes volver a intentar este mismo bloque.
+                    </p>
+                  ) : null}
+                  <MatchHistory
+                    matches={data.matches}
+                    coverageStatus={data.coverage.status}
+                    ownerPuuid={data.player.puuid}
+                    isLoadingMore={isLoadingMoreMatches}
+                    hasMore={hasMoreMatches}
+                    retryingWindow={retryingMatchWindow}
+                    platformRegion={data.player.platformRegion}
+                    returnProfile={{
+                      gameName: data.player.gameName,
+                      tagLine: data.player.tagLine,
+                    }}
+                    onLoadMore={loadMoreMatches}
+                    disabled={isLoading}
+                  />
+                </section>
+                <aside className="dashboard-secondary-column">
+                  <CompetitiveChampions windows={data.windows} />
+                  <div className="echo-ad-slot echo-ad-rectangle">
+                    <AdSlot
+                      placement="rectangle"
+                      variant="rectangle"
+                      reserve
+                      reservedHeight={250}
+                    />
+                  </div>
+                </aside>
+              </div>
+              <section className="dashboard-relationships-section">
+                <CompetitiveRelationships
+                  windows={data.windows}
+                  owner={data.player.puuid}
+                  region={data.player.platformRegion}
+                />
+              </section>
             </>
           ) : null}
         </div>
@@ -614,7 +644,9 @@ function MatchHistory({
     items: ItemCatalog;
   } | null>(null);
   const hasItems = matches.items.some(
-    (match) => Array.isArray(match.itemIds) && match.itemIds.length === 7,
+    (match) =>
+      (Array.isArray(match.itemIds) && match.itemIds.length === 7) ||
+      Number.isInteger(match.roleBoundItemId),
   );
   useEffect(() => {
     if (!hasItems) return;
@@ -733,7 +765,11 @@ function MatchHistory({
                     · {formatDuration(match.gameDurationSeconds, locale)}
                   </span>
                 </div>
-                <MatchInventory ids={match.itemIds} catalog={catalog} />
+                <MatchInventory
+                  ids={match.itemIds}
+                  roleBoundItemId={match.roleBoundItemId}
+                  catalog={catalog}
+                />
                 <Link
                   className="card-action"
                   href={matchDetailPath(
@@ -767,6 +803,16 @@ function MatchHistory({
                 ? t("retryWindow")
                 : t("loadMore")}
           </Button>
+        </div>
+      ) : null}
+      {matches.items.length > 0 ? (
+        <div className="echo-ad-slot echo-ad-in-feed">
+          <AdSlot
+            placement="in-feed"
+            variant="in-feed"
+            reserve
+            reservedHeight={180}
+          />
         </div>
       ) : null}
     </section>

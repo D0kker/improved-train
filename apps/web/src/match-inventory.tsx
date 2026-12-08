@@ -5,27 +5,29 @@ import { useTranslations } from "next-intl";
 type Item = { name: string; sprite: string; x: number; y: number };
 export type ItemCatalog = Record<string, Item>;
 
-function Slot({ item, label }: { item?: Item; label: string }) {
+function Slot({
+  item,
+  label,
+  className,
+}: {
+  item?: Item;
+  label: string;
+  className?: string;
+}) {
   const id = useId();
   const [open, setOpen] = useState(false);
   return (
     <li
-      className="inventory-slot"
-      onPointerEnter={(e) => {
-        if (e.pointerType === "mouse") setOpen(true);
-      }}
-      onPointerLeave={(e) => {
-        if (
-          e.pointerType === "mouse" &&
-          !e.currentTarget.contains(document.activeElement)
-        )
-          setOpen(false);
-      }}
+      className={className ? `inventory-slot ${className}` : "inventory-slot"}
+      onMouseEnter={() => setOpen(true)}
+      onMouseOver={() => setOpen(true)}
     >
       <button
         type="button"
         aria-label={label}
         aria-describedby={open ? id : undefined}
+        onMouseEnter={() => setOpen(true)}
+        onPointerEnter={() => setOpen(true)}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onClick={() => setOpen(true)}
@@ -54,7 +56,12 @@ function Slot({ item, label }: { item?: Item; label: string }) {
         )}
       </button>
       {open ? (
-        <span role="tooltip" id={id} className="inventory-tooltip">
+        <span
+          role="tooltip"
+          id={id}
+          className="inventory-tooltip"
+          onMouseEnter={() => setOpen(true)}
+        >
           {label}
         </span>
       ) : null}
@@ -63,12 +70,21 @@ function Slot({ item, label }: { item?: Item; label: string }) {
 }
 export function MatchInventory({
   ids,
+  roleBoundItemId,
   catalog,
 }: {
   ids?: number[] | null;
+  roleBoundItemId?: number | null;
   catalog: ItemCatalog | null;
 }) {
   const t = useTranslations("dashboard");
+  const roleBoundId =
+    typeof roleBoundItemId === "number" &&
+    Number.isInteger(roleBoundItemId) &&
+    roleBoundItemId > 0 &&
+    roleBoundItemId <= 99999
+      ? roleBoundItemId
+      : null;
   if (
     !Array.isArray(ids) ||
     ids.length !== 7 ||
@@ -85,8 +101,22 @@ export function MatchInventory({
           id === 0
             ? t("emptyItemSlot")
             : item?.name || (catalog ? t("unknownItem") : t("loadingItem"));
-        return <Slot key={index} item={item} label={label} />;
+        return (
+          <Slot
+            key={index}
+            item={item}
+            label={label}
+            className={index === ids.length - 1 ? "inventory-trinket" : undefined}
+          />
+        );
       })}
+      {roleBoundId !== null ? (
+        <Slot
+          item={catalog?.[roleBoundId]}
+          label={t("bootsItemSlot")}
+          className="inventory-role-bound"
+        />
+      ) : null}
     </ul>
   );
 }

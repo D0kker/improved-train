@@ -5,10 +5,21 @@ import { afterEach, test } from "node:test";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
+  AdSlot,
   Badge,
   Button,
   Card,
   Container,
+  EchoAvatar,
+  EchoChampionRow,
+  EchoErrorState,
+  EchoKpi,
+  EchoMatchRow,
+  EchoSearch,
+  EchoSelect,
+  EchoSkeleton,
+  EchoTooltip,
+  EchoWinRate,
   EmptyState,
   LoadingState,
   SectionHeader,
@@ -16,6 +27,7 @@ import {
   StatusMessage,
 } from "../src/design-system.tsx";
 import { isDesignSystemGalleryEnabled } from "../src/design-system-access.ts";
+import { isAdSlotEnabled } from "../src/ad-slot-access.ts";
 
 const originalFetch = globalThis.fetch;
 
@@ -183,4 +195,87 @@ test("design-system gallery guard is open in development and closed by default i
   assert.equal(isDesignSystemGalleryEnabled("production", "false"), false);
   assert.equal(isDesignSystemGalleryEnabled("production", "true"), true);
   assert.equal(isDesignSystemGalleryEnabled("test", undefined), false);
+});
+
+test("ad slots stay absent by default, reserve silently, and expose preview labels", () => {
+  const { rerender } = render(<AdSlot variant="rail" />);
+  assert.equal(document.querySelector("[data-ad-slot]"), null);
+
+  rerender(<AdSlot variant="rail" reserve />);
+  const reserved = document.querySelector("[data-ad-slot]");
+  assert.ok(reserved);
+  assert.equal(reserved?.getAttribute("aria-hidden"), "true");
+  assert.equal(reserved?.textContent, "");
+
+  rerender(<AdSlot variant="mobile" enabled label="Preview ad slot" />);
+  const preview = document.querySelector('[data-ad-slot="mobile"]');
+  assert.equal(preview?.getAttribute("aria-label"), "Preview ad slot");
+  assert.equal(preview?.textContent, "Preview ad slot");
+});
+
+test("ad slots expose the three Echo placements with reserved geometry", () => {
+  render(
+    <>
+      <AdSlot placement="leaderboard" reserve reservedHeight={90} />
+      <AdSlot placement="in-feed" reserve reservedHeight={180} />
+      <AdSlot placement="rectangle" reserve reservedHeight={250} />
+    </>,
+  );
+
+  for (const [placement, height] of [
+    ["leaderboard", "90px"],
+    ["in-feed", "180px"],
+    ["rectangle", "250px"],
+  ]) {
+    const slot = document.querySelector(`[data-ad-placement="${placement}"]`);
+    assert.ok(slot);
+    assert.equal(slot?.getAttribute("data-ad-slot"), placement);
+    assert.equal((slot as HTMLElement).style.minHeight, height);
+    assert.equal(slot?.getAttribute("aria-hidden"), "true");
+  }
+});
+
+test("advertising feature flag is preview-only", () => {
+  assert.equal(isAdSlotEnabled("development", "true"), true);
+  assert.equal(isAdSlotEnabled("test", "true"), true);
+  assert.equal(isAdSlotEnabled("production", "true"), false);
+  assert.equal(isAdSlotEnabled("development", undefined), false);
+});
+
+test("Echo v1 reusable components expose reference geometry and accessible states", () => {
+  render(
+    <>
+      <EchoSearch label="Buscar jugador" placeholder="Buscar jugador..." />
+      <EchoSelect label="Idioma" defaultValue="es">
+        <option value="es">Español</option>
+      </EchoSelect>
+      <EchoAvatar alt="D0kker" size="player" />
+      <EchoKpi label="Partidas" value="5" icon="★" />
+      <EchoWinRate value={120} />
+      <EchoMatchRow
+        result={<Badge variant="success">Victoria</Badge>}
+        champion={<EchoAvatar alt="Jinx" size="champion" />}
+        metadata="Solo/Dúo · 36 min"
+        kda="3 / 10 / 14"
+        items={<span>7 objetos</span>}
+        action={<Button variant="ghost">Abrir</Button>}
+      />
+      <EchoChampionRow name="Jinx" games="1 partida" winRate={100} />
+      <EchoTooltip>Información</EchoTooltip>
+      <EchoSkeleton className="test-skeleton" />
+      <EchoErrorState title="Error">Reintenta</EchoErrorState>
+    </>,
+  );
+
+  assert.equal(screen.getByRole("searchbox", { name: "Buscar jugador" }).getAttribute("placeholder"), "Buscar jugador...");
+  assert.equal(
+    (screen.getByRole("combobox", { name: "Idioma" }) as HTMLSelectElement)
+      .value,
+    "es",
+  );
+  assert.equal(screen.getByLabelText("Win rate: 100%").textContent?.includes("100%"), true);
+  assert.ok(screen.getByRole("article"));
+  assert.ok(screen.getByRole("tooltip"));
+  assert.ok(document.querySelector(".test-skeleton"));
+  assert.ok(screen.getByRole("alert").textContent?.includes("Reintenta"));
 });

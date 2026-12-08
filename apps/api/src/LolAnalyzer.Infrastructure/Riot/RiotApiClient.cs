@@ -498,7 +498,16 @@ public sealed class RiotApiClient(
         GetRequiredInt(participant, "totalDamageDealtToChampions"),
         GetRequiredInt(participant, "visionScore"),
         GetRequiredInt(participant, "totalMinionsKilled") + GetRequiredInt(participant, "neutralMinionsKilled"))
-    { ProfileIconId = GetNullableInt(participant, "profileIcon"), ItemIds = ParseItems(participant) };
+    {
+        ProfileIconId = GetNullableInt(participant, "profileIcon"),
+        ItemIds = ParseItems(participant),
+        // Optional/undocumented Match-V5 field: only display it when Riot
+        // supplies a valid item ID; never infer it from role or champion.
+        RoleBoundItemId = GetNullableInt(participant, "roleBoundItem") is { } roleBoundItem
+            and >= 0 and <= 99999
+            ? roleBoundItem
+            : null,
+    };
 
     private static int[]? ParseItems(JsonElement participant)
     {

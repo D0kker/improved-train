@@ -66,6 +66,7 @@ export interface DashboardMatchEvidence {
 }
 export interface MatchListItem {
   itemIds?: number[] | null;
+  roleBoundItemId?: number | null;
   evidence?: DashboardMatchEvidence | null;
   riotMatchId: string;
   queueId: number | null;
