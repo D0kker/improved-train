@@ -7,7 +7,10 @@ El PO aprobó el diseño y autorizó PR/merge a main, sin despliegue. La rama
 worktree separado; excluye infraestructura, DynamoDB y persistencia ajena.
 El informe de alcance, validación y rollback está en
 [`PROJECT_ECHO_HOME_FINAL.md`](releases/PROJECT_ECHO_HOME_FINAL.md).
-La fusión queda condicionada a las pruebas completas y checks del PR.
+PR #149 OPEN/Draft. Merge bloqueado por el fallo de
+`tests/components.test.tsx` (99 aprobadas/1 archivo fallido). .NET pasa
+132 unitarias y 35 integración; lint, tipos, build, audit y formato pasan.
+Main y despliegues permanecen sin cambios.
 
 Última actualización: 2026-11-04
 

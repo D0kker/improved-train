@@ -37,7 +37,13 @@ de DynamoDB y todos los cambios originales permanecen intactos.
 - Revisión conocida: B/C son reservas silenciosas y el estilo del banner
   incluye una etiqueta CSS en español. No equivale a validar todos los
   estados preview/producción ni completar ES/EN/PT-BR para esa etiqueta.
-- Estado: rama preparada para PR Draft; no fusionar mientras falle la suite.
+- Estado: [PR #149](https://github.com/D0kker/improved-train/pull/149) OPEN/Draft,
+  sin conflictos al verificar. Commit funcional `a7c6045`.
+  CI [48157892751](https://github.com/D0kker/improved-train/actions/runs/48157892751)
+  arrancó con web/dotnet pendientes. No fusionar mientras falle la suite local,
+  incluso si otra ejecución de CI resulta verde.
+- Main permanece en `6b452208a3aa0ed9b8ea7a94fe51b7ca32cd50bb`.
+  Sandbox y producción responden HTTP 200; no se recrearon contenedores.
 
 ## Rollback y operación
 
