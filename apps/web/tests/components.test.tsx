@@ -598,6 +598,23 @@ test("active game failure is independent and can be retried manually into a live
   const live = await screen.findByRole("link", {
     name: "Ver partida en curso →",
   });
+  const header = document.querySelector(".competitive-header")!;
+  assert.ok(header.querySelector(":scope > .player-heading"));
+  const session = header.querySelector(":scope > .competitive-session")!;
+  assert.ok(session);
+  assert.ok(within(session as HTMLElement).getByText("Partida en curso"));
+  assert.ok(
+    within(session as HTMLElement).getByText(/Clasificatoria Solo\/Dúo/),
+  );
+  assert.ok(within(session as HTMLElement).getByText("1:00 transcurridos"));
+  assert.ok(within(session as HTMLElement).getByText("Consulta disponible"));
+  assert.ok(within(session as HTMLElement).getByText("1 partidas cargadas"));
+  assert.equal(
+    within(session as HTMLElement)
+      .getByRole("link", { name: /Ver historial/ })
+      .getAttribute("href"),
+    "#matches-title",
+  );
   assert.match(live.getAttribute("href")!, /ownerPuuid=owner-puuid/);
   assert.equal(active, 2);
   assert.equal(document.querySelectorAll(".match-card").length, 1);
@@ -675,6 +692,11 @@ test("refined dashboard keeps historical profile, compact region, date and seven
   assert.equal(
     document.querySelectorAll(".competitive-performance-metrics dl").length,
     7,
+  );
+  assert.ok(
+    screen
+      .getByRole("heading", { name: "Rendimiento competitivo" })
+      .closest(".competitive-performance-section"),
   );
   const champions = screen.getByRole("heading", {
     level: 3,

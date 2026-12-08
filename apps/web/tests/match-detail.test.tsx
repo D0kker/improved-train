@@ -226,7 +226,7 @@ test("match analysis presents owner, teams, historical pairs, cautious groups an
     .getByRole("heading", { name: "Resumen de partida" })
     .closest("section")!;
   assert.ok(within(summary).getByText("5.50"));
-  assert.ok(screen.getByText("Jugador consultado"));
+  assert.ok(screen.getByText("Principal"));
   assert.ok(screen.getByRole("heading", { name: "Equipo azul" }));
   assert.ok(screen.getByRole("heading", { name: "Equipo rojo" }));
   assert.match(
@@ -242,6 +242,68 @@ test("match analysis presents owner, teams, historical pairs, cautious groups an
   assert.equal(requests.length, 1);
   assert.match(requests[0].path, /LA1_FIXTURE\/analyze$/);
   assert.equal(requests[0].method, "POST");
+});
+
+test("participant identity makes champion and name one accessible profile link with compact evidence badges", async () => {
+  const data = fixture();
+  data.match.teams[1].participants[1].gameName =
+    "Nombre extremadamente largo que necesita truncarse en móvil";
+  data.match.teams[1].participants[2].gameName = undefined;
+  data.match.teams[1].participants[2].tagLine = undefined;
+  globalThis.fetch = async () => Response.json(data);
+  const user = userEvent.setup();
+  render(<MatchDetailView {...props} />);
+  await heading("Equipos y participantes");
+
+  const teams = screen
+    .getByRole("heading", { name: "Equipos y participantes" })
+    .closest("section")!;
+  const participants = within(teams).getAllByRole("listitem");
+  assert.equal(participants.length, 10);
+
+  const anaLink = within(participants[0]).getByRole("link", {
+    name: "Ver resumen de Ana#LAN",
+  });
+  assert.match(
+    anaLink.getAttribute("href")!,
+    /\/player\/Ana\/LAN\?platformRegion=la1/,
+  );
+  const champion = anaLink.querySelector(".champion-icon-fallback");
+  assert.ok(champion);
+  assert.equal(champion.textContent, "AH");
+  assert.ok(within(anaLink).getByText("Ana"));
+  assert.equal(anaLink.querySelector("a"), null);
+
+  let activations = 0;
+  anaLink.addEventListener("click", (event) => {
+    event.preventDefault();
+    activations += 1;
+  });
+  await user.click(champion);
+  await user.click(within(anaLink).getByText("Ana"));
+  assert.equal(activations, 2);
+  anaLink.focus();
+  assert.equal(document.activeElement, anaLink);
+
+  assert.ok(within(participants[0]).getByTitle(/P1: grupo/));
+  assert.ok(within(participants[0]).getByTitle("Jugador principal consultado"));
+  assert.ok(
+    within(participants[1]).getByTitle("Ya jugó junto al jugador principal"),
+  );
+  assert.ok(
+    within(participants[1]).getByTitle(
+      "Ya jugó en contra del jugador principal",
+    ),
+  );
+
+  const longNameLink = within(participants[6]).getByRole("link");
+  assert.equal(
+    longNameLink.getAttribute("title"),
+    "Nombre extremadamente largo que necesita truncarse en móvil#TEST",
+  );
+  const unidentified = participants[7];
+  assert.ok(within(unidentified).getByText("Jugador no identificado"));
+  assert.equal(within(unidentified).queryByRole("link"), null);
 });
 
 test("partial roster and partial coverage remain explicit rather than inventing participants", async () => {

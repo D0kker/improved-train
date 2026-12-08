@@ -25,7 +25,10 @@ export function CompetitivePerformance({
   const stats = performance(loadedMatches(windows)),
     status = coverageStatus(windows);
   return (
-    <section aria-labelledby="performance-title">
+    <section
+      className="competitive-performance-section"
+      aria-labelledby="performance-title"
+    >
       <SectionHeader
         title="Rendimiento competitivo"
         titleId="performance-title"

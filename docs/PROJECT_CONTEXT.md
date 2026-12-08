@@ -1,6 +1,18 @@
 # Contexto vivo del proyecto
 
-Última actualización: 2026-11-03
+Última actualización: 2026-11-30
+
+## UX-PLAYER-01 — distribución del encabezado del perfil
+
+El grid superior del perfil estira ambas columnas para igualar su altura natural; la tarjeta de identidad usa filas flexibles y deja acciones/fecha al final. La tarjeta de sesión organiza en escritorio los datos relacionados en columnas, conserva la información de estado e historial y vuelve a una columna interna cuando el ancho es intermedio. El encabezado mantiene dos columnas hasta 760 px y se apila por debajo. Se añadió una separación de 24 px entre el título de Rendimiento competitivo y sus tarjetas usando `--echo-space-6`; los valores de métricas y su cálculo no cambian.
+
+Validación enfocada: dos pruebas DOM del dashboard, incluyendo sesión activa, enlaces/acciones y siete métricas, lint, type-check, Prettier para los archivos tocados, `docker compose config --quiet` y `git diff --check` aprobados. Según la política de ejecución eficiente, no se repitió la suite completa ni el build para este ajuste visual. Un build intentado llegó a generación de rutas, pero Next 16.4.2 detuvo el primer intento por una vulnerabilidad conocida; el segundo quedó interrumpido antes de terminar. No hay Chromium disponible para revisar visualmente 320/768/desktop. No se modificaron cálculos, llamadas Riot, backend ni runtime.
+
+## UX-MATCH-01 — identificación y navegación compacta en Match Detail
+
+La fila de cada participante agrupa campeón y Riot ID dentro de un único `Link` nativo de Next cuando existe una identidad completa; el mismo bloque queda estático cuando no hay perfil navegable. El nombre tiene prioridad visual, truncado seguro y acceso al Riot ID completo mediante `title`; K/D/A permanece fuera del enlace. Las insignias compactas `Principal`, `Aliado`, `Rival` y P1/P2 se derivan solo del owner, relaciones históricas y membresías ya presentes, sin cambiar cálculos ni contratos. P1/P2 conserva la numeración de D-018 y cada insignia incluye descripción textual además del color.
+
+Validación local: 82/82 pruebas frontend, lint, TypeScript, build Next, formato de los tres archivos de implementación/prueba, `docker compose config --quiet` y `git diff --check` aprobados. El `format:check` global continúa detectando diez archivos preexistentes fuera del alcance. No hay Chromium instalado, por lo que responsive visual y evaluación asistiva real quedan pendientes. Next 16.4.2 emitió una alerta de vulnerabilidad conocida: el build se completó tras el reintento indicado por la herramienta, pero la actualización de seguridad requiere una tarea separada. No se modificaron API, Riot, dependencias, runtime ni despliegue.
 
 ## T04.6 — integrada a main; RELEASE-06 pendiente de despliegue
 

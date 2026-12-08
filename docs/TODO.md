@@ -1,8 +1,26 @@
 # Roadmap
 
-Última actualización: 2026-11-03
+Última actualización: 2026-11-30
 
 La especificación original en `lol_network_analyzer_spec.md` conserva el detalle. Esta vista registra alcance y evidencia; no convierte ideas futuras en compromisos.
+
+## UX-PLAYER-01 — distribución del encabezado y espaciado de estadísticas
+
+- [x] Estirar ambas columnas del encabezado y repartir la tarjeta de perfil en filas flexibles para alinear los bordes inferiores sin alturas fijas.
+- [x] Compactar la información de partida activa y consulta, conservando controles, enlaces y textos existentes; mantener dos columnas hasta 760 px.
+- [x] Separar el grid de rendimiento 24 px mediante `--echo-space-6`, conservando título, indicador y valores de estadísticas.
+- [x] Añadir aserciones DOM de estructura, datos de sesión, acciones y las siete métricas; pruebas dirigidas del dashboard aprobadas, lint y type-check aprobados.
+- [ ] Validación visual real en móvil/tablet/escritorio: Chromium no está disponible. El build se inició, pero Next 16.4.2 lo detuvo con su advertencia de vulnerabilidad conocida; no se repitió durante este ajuste visual.
+
+## UX-MATCH-01 — identificación y navegación en Match Detail
+
+- [x] Agrupar campeón y Riot ID en un único `Link` con área táctil amplia, hover y foco visible; identidades incompletas permanecen como contenido no interactivo.
+- [x] Colocar nombre junto al campeón, truncar visualmente nombres largos conservando el Riot ID completo en `title` y mantener K/D/A fuera del enlace.
+- [x] Sustituir la etiqueta larga del owner por `Principal` y derivar únicamente desde evidencia existente las insignias `Aliado`, `Rival` y P1/P2, con descripciones textuales y estilos que no dependen solo del color.
+- [x] Añadir cobertura DOM para clic en campeón/nombre, foco, enlace único sin anidación, identidad incompleta, nombre largo, diez participantes y coexistencia de etiquetas: 82/82 pruebas frontend aprobadas.
+- [x] Validar lint, TypeScript, build Next, formato de archivos modificados, Compose y `git diff --check`.
+- [ ] Validación visual responsive y asistiva en navegador real: Chromium no está disponible en este entorno; no se afirma revisión visual ni WCAG integral.
+- [ ] Actualizar Next.js desde 16.4.2 en una tarea separada: el build termina al segundo intento, pero Next advierte que esta versión está afectada por una vulnerabilidad conocida.
 
 ## T04.6 — análisis de partida
 

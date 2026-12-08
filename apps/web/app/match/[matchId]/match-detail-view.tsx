@@ -7,6 +7,7 @@ import {
   apiPath,
   fetchJson,
   analyzeSelectedMatch,
+  playerProfilePath,
   type MatchDetail,
   type MatchAnalysisResult,
   type AnalysisCoverage,
@@ -23,6 +24,77 @@ import { platformRegionName } from "@/src/platform-region";
 import { familiarityMessage } from "@/src/echo";
 import { useRequestLifetime } from "@/src/use-request-lifetime";
 import { presentMatchRelations } from "@/src/match-relations";
+
+type ParticipantBadge = {
+  key: string;
+  label: string;
+  title: string;
+  tone: "principal" | "ally" | "rival" | "group";
+};
+
+function MatchParticipantIdentity({
+  badges,
+  championId,
+  championName,
+  gameName,
+  platformRegion,
+  tagLine,
+}: {
+  badges: ParticipantBadge[];
+  championId: number;
+  championName: string;
+  gameName?: string;
+  platformRegion?: string;
+  tagLine?: string;
+}) {
+  const identity = (
+    <>
+      <ChampionIcon championId={championId} championName={championName} />
+      <span className="analysis-participant-name">
+        <strong>{gameName || "Jugador no identificado"}</strong>
+        {tagLine ? <span>#{tagLine}</span> : null}
+        <small>{championName}</small>
+      </span>
+    </>
+  );
+  const profile =
+    gameName && tagLine
+      ? {
+          href: playerProfilePath(gameName, tagLine, platformRegion),
+          riotId: `${gameName}#${tagLine}`,
+        }
+      : null;
+
+  return (
+    <div className="analysis-participant-identity">
+      {profile ? (
+        <Link
+          className="analysis-participant-link"
+          href={profile.href}
+          aria-label={`Ver resumen de ${profile.riotId}`}
+          title={profile.riotId}
+        >
+          {identity}
+        </Link>
+      ) : (
+        <div className="analysis-participant-static">{identity}</div>
+      )}
+      {badges.length ? (
+        <span className="analysis-participant-badges">
+          {badges.map((badge) => (
+            <span
+              className={`analysis-participant-badge analysis-participant-badge--${badge.tone}`}
+              key={badge.key}
+              title={badge.title}
+            >
+              {badge.label}
+            </span>
+          ))}
+        </span>
+      ) : null}
+    </div>
+  );
+}
 
 type MatchDetailProps = {
   matchId: string;
@@ -332,50 +404,94 @@ function MatchDetailContent({
                         </header>
                         {team.participants.length ? (
                           <ol>
-                            {team.participants.map((p, i) => (
-                              <li
-                                key={p.puuid || `${p.championId}-${i}`}
-                                className={
-                                  p.puuid && p.puuid === ownerPuuid
-                                    ? "analysis-owner-row"
-                                    : undefined
-                                }
-                              >
-                                <ChampionIcon
-                                  championId={p.championId}
-                                  championName={
-                                    p.championName || "Campeón no disponible"
+                            {team.participants.map((p, i) => {
+                              const isOwner = Boolean(
+                                p.puuid && p.puuid === ownerPuuid,
+                              );
+                              const ownerRelationship =
+                                ownerPuuid && p.puuid && !isOwner
+                                  ? (relationships ?? []).find(
+                                      (relationship) =>
+                                        (relationship.firstPuuid ===
+                                          ownerPuuid &&
+                                          relationship.secondPuuid ===
+                                            p.puuid) ||
+                                        (relationship.secondPuuid ===
+                                          ownerPuuid &&
+                                          relationship.firstPuuid === p.puuid),
+                                    )
+                                  : undefined;
+                              const badges: ParticipantBadge[] =
+                                match.premadeGroups
+                                  .filter((group) =>
+                                    group.members.some(
+                                      (member) => member.puuid === p.puuid,
+                                    ),
+                                  )
+                                  .map((group) => ({
+                                    key: `group-${group.groupNumber}`,
+                                    label: `P${group.groupNumber}`,
+                                    title: `P${group.groupNumber}: grupo con coincidencias históricas; no confirma que hayan entrado juntos`,
+                                    tone: "group" as const,
+                                  }));
+                              if (isOwner) {
+                                badges.push({
+                                  key: "principal",
+                                  label: "Principal",
+                                  title: "Jugador principal consultado",
+                                  tone: "principal",
+                                });
+                              }
+                              if (ownerRelationship?.allyMatches) {
+                                badges.push({
+                                  key: "ally",
+                                  label: "Aliado",
+                                  title: "Ya jugó junto al jugador principal",
+                                  tone: "ally",
+                                });
+                              }
+                              if (ownerRelationship?.enemyMatches) {
+                                badges.push({
+                                  key: "rival",
+                                  label: "Rival",
+                                  title:
+                                    "Ya jugó en contra del jugador principal",
+                                  tone: "rival",
+                                });
+                              }
+                              const championName =
+                                p.championName || "Campeón no disponible";
+                              return (
+                                <li
+                                  key={p.puuid || `${p.championId}-${i}`}
+                                  className={
+                                    isOwner ? "analysis-owner-row" : undefined
                                   }
-                                />
-                                <div className="analysis-participant">
-                                  <strong>
-                                    {p.championName || "Campeón no disponible"}
-                                  </strong>
-                                  <PlayerProfileLink
+                                >
+                                  <MatchParticipantIdentity
+                                    badges={badges}
+                                    championId={p.championId}
+                                    championName={championName}
                                     gameName={p.gameName}
                                     tagLine={p.tagLine}
                                     platformRegion={platformRegion}
-                                    compact
                                   />
-                                  {p.puuid && p.puuid === ownerPuuid && (
-                                    <span>Jugador consultado</span>
-                                  )}
-                                </div>
-                                <div className="analysis-player-kda">
-                                  <strong>
-                                    {[p.kills, p.deaths, p.assists].every(
-                                      (n) =>
-                                        typeof n === "number" &&
-                                        Number.isFinite(n) &&
-                                        n >= 0,
-                                    )
-                                      ? `${p.kills} / ${p.deaths} / ${p.assists}`
-                                      : "—"}
-                                  </strong>
-                                  <span>K / D / A</span>
-                                </div>
-                              </li>
-                            ))}
+                                  <div className="analysis-player-kda">
+                                    <strong>
+                                      {[p.kills, p.deaths, p.assists].every(
+                                        (n) =>
+                                          typeof n === "number" &&
+                                          Number.isFinite(n) &&
+                                          n >= 0,
+                                      )
+                                        ? `${p.kills} / ${p.deaths} / ${p.assists}`
+                                        : "—"}
+                                    </strong>
+                                    <span>K / D / A</span>
+                                  </div>
+                                </li>
+                              );
+                            })}
                           </ol>
                         ) : (
                           <p>No hay participantes disponibles.</p>

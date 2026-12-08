@@ -22,7 +22,10 @@
 - Implementa únicamente el sprint o alcance solicitado; no conviertas el documento completo en una sola entrega.
 - Mantén una Clean Architecture ligera. No agregues servicios cloud, Neo4j, autenticación compleja, pagos o publicidad durante el MVP salvo petición explícita.
 - Conserva los cambios existentes y evita acciones destructivas sin autorización explícita.
-- Codex decide autónomamente cuándo delegar a uno o más agentes si existen subtareas realmente independientes. El agente principal elige el modelo apropiado, revisa siempre el trabajo delegado, integra los resultados y ejecuta la validación final.
+- Usa GPT-6.1 Terra como modelo predeterminado cuando esté disponible; la selección efectiva depende de la CLI. Escala de modelo solo con autorización del usuario.
+- Usa un agente por defecto; delega únicamente cuando el usuario lo solicite y revisa los resultados.
+- Agrupa cambios relacionados en lotes. Clasifica el riesgo y ejecuta primero las pruebas focalizadas; amplía la validación para contratos, seguridad, dependencias y lógica crítica. Antes de integrar a main, exige todos los checks de CI.
+- Reporta de forma compacta cambios, validaciones y pendientes. No hagas merge ni despliegue sin autorización explícita.
 - Antes de agregar dependencias de producción, explica brevemente por qué son necesarias.
 - Mantén compatibilidad `linux/arm64` y `linux/amd64` para imágenes y herramientas del proyecto.
 
