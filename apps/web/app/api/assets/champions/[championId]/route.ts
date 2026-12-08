@@ -5,7 +5,7 @@ import {
 } from "@/src/data-dragon";
 
 interface ChampionCatalogEntry {
-  id?: string;
+  image?: { full?: string };
   key?: string;
 }
 
@@ -35,9 +35,11 @@ export async function GET(
     const champion = Object.values(catalog.data ?? {}).find(
       (candidate) => candidate.key === championId,
     );
-    const imageUrl = champion?.id
-      ? championImageUrl(version, champion.id)
-      : null;
+    const filename = champion?.image?.full;
+    const imageUrl =
+      filename && /^[A-Za-z][A-Za-z0-9]+\.png$/.test(filename)
+        ? championImageUrl(version, filename.slice(0, -4))
+        : null;
     if (!imageUrl) return new Response(null, { status: 404 });
 
     const imageResponse = await fetch(imageUrl, {

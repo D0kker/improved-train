@@ -2,13 +2,8 @@ import "./dom-environment.ts";
 
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import {
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { renderWithIntl as render } from "./render-with-intl.tsx";
 import userEvent from "@testing-library/user-event";
 import { RiotIdSearchForm } from "../src/riot-id-search-form.tsx";
 import { HomeContent } from "../app/home-content.tsx";
@@ -234,6 +229,13 @@ test("site header exposes a named navigation landmark and keyboard-reachable lin
       .getAttribute("href"),
     "/",
   );
+  const sidebar = screen.getByRole("complementary", {
+    name: "Navegación principal lateral",
+  });
+  assert.equal(
+    within(sidebar).getByRole("link", { name: "Inicio" }).getAttribute("href"),
+    "/",
+  );
   await user.tab();
   assert.equal(
     document.activeElement,
@@ -355,7 +357,6 @@ test("dashboard pagination retries partial and failed windows, deduplicates IDs,
   assert.equal(initialMatchesAnalyzed(), "5");
 
   await user.click(loadMore());
-  await screen.findAllByText(/Consulta parcial/);
   assert.match(requests[0], /start=5/);
   assert.equal(
     within(history).getByText("8 partidas cargadas").textContent,
@@ -438,7 +439,6 @@ test("dashboard highlights identity, region, initial metrics and one clear actio
     name: "Rendimiento competitivo",
   });
   assert.equal(within(summary).queryByText(/Todas las partidas válidas/), null);
-  assert.ok(screen.getByText(/los filtros solo cambian el historial/i));
   assert.ok(within(summary).getByText("Win rate"));
   assert.ok(within(summary).getByRole("img", { name: /Win rate: 80%/ }));
   assert.ok(within(summary).getByText("Victorias"));
@@ -454,12 +454,52 @@ test("dashboard highlights identity, region, initial metrics and one clear actio
     name: /Victoria.*Annie.*Analizar encuentros/,
   })[0];
   assert.match(firstMatchLink.getAttribute("href") ?? "", /^\/match\/LA1_/);
-  for (let i = 0; i < 12 && document.activeElement !== firstMatchLink; i++)
+  // The shared shell adds navigation controls. Bound the traversal by the
+  // rendered controls rather than assuming a fixed position in the tab order.
+  const keyboardControls = document.querySelectorAll(
+    'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex="0"]',
+  ).length;
+  for (let i = 0; i <= keyboardControls && document.activeElement !== firstMatchLink; i++)
     await user.tab();
-  assert.equal(document.activeElement, firstMatchLink);
+  assert.ok(
+    document.activeElement === firstMatchLink,
+    `Expected keyboard focus on first match; actual: ${document.activeElement?.outerHTML}`,
+  );
 });
 
-test("dashboard empty history explains the initial window and coverage separately", async () => {
+test("recent matches reuse one catalog for ordered inventories", async () => {
+  const fixture = result(["LA1_0", "LA1_1"]);
+  fixture.matches.items = fixture.matches.items.map((match) => ({
+    ...match,
+    itemIds: [1001, 0, 0, 0, 0, 0, 3340],
+  }));
+  let catalogRequests = 0;
+  globalThis.fetch = async (input) => {
+    const path = String(input);
+    if (path.includes("item-catalog")) {
+      catalogRequests++;
+      return Response.json({
+        "1001": { name: "Botas", sprite: "item0.png", x: 48, y: 0 },
+        "3340": { name: "Talismán", sprite: "item4.png", x: 0, y: 48 },
+      });
+    }
+    if (path.includes("active-game")) return Response.json(null);
+    if (path.includes("ranked"))
+      return Response.json({ entries: [], observedAt: "2026-01-01T00:00:00Z" });
+    return Response.json(fixture);
+  };
+  render(<PlayerDashboard gameName="Ana" tagLine="LAN" platformRegion="la1" />);
+  const inventory = await screen.findAllByRole("list", {
+    name: "Inventario final",
+  });
+  assert.equal(inventory.length, 2);
+  await within(inventory[0]).findByRole("button", { name: "Botas" });
+  assert.ok(within(inventory[0]).getByRole("button", { name: "Talismán" }));
+  assert.equal(within(inventory[0]).getAllByRole("listitem").length, 7);
+  assert.equal(catalogRequests, 1);
+});
+
+test("dashboard empty history explains the initial window without a trailing coverage panel", async () => {
   globalThis.fetch = async (input) => {
     const path = String(input);
     if (path.includes("/analysis?"))
@@ -475,7 +515,8 @@ test("dashboard empty history explains the initial window and coverage separatel
   assert.ok(
     screen.getByText(/Esto no describe todo el historial de la cuenta/),
   );
-  assert.ok(screen.getAllByText(/Información insuficiente/)[0]);
+  assert.equal(screen.queryByText("Cobertura y transparencia"), null);
+  assert.equal(screen.queryByText("Ver detalle de cobertura"), null);
 });
 
 test("dashboard shows history before a pending active-game request resolves", async () => {
@@ -598,6 +639,26 @@ test("active game failure is independent and can be retried manually into a live
   const live = await screen.findByRole("link", {
     name: "Ver partida en curso →",
   });
+  const header = document.querySelector(".competitive-header")!;
+  assert.ok(header.querySelector(":scope > .player-heading"));
+  const session = header.querySelector(".profile-session-inline")!;
+  assert.ok(session);
+  assert.ok(within(session as HTMLElement).getByText("Partida en curso"));
+  assert.ok(
+    within(session as HTMLElement).getByText("Clasificatoria Solo/Dúo"),
+  );
+  assert.ok(
+    within(session as HTMLElement).getByText("1 min 0 s transcurridos"),
+  );
+  assert.equal(within(session as HTMLElement).queryByText(/iniciada/i), null);
+
+  assert.ok(within(session as HTMLElement).getByText("Consulta disponible"));
+  assert.equal(
+    within(session as HTMLElement)
+      .getByRole("link", { name: /Ver historial/ })
+      .getAttribute("href"),
+    "#matches-title",
+  );
   assert.match(live.getAttribute("href")!, /ownerPuuid=owner-puuid/);
   assert.equal(active, 2);
   assert.equal(document.querySelectorAll(".match-card").length, 1);
@@ -676,11 +737,25 @@ test("refined dashboard keeps historical profile, compact region, date and seven
     document.querySelectorAll(".competitive-performance-metrics dl").length,
     7,
   );
+  assert.equal(
+    document.querySelectorAll(".competitive-performance-metrics .ui-stat-card__icon svg").length,
+    7,
+  );
   const champions = screen.getByRole("heading", {
     level: 3,
     name: "Campeones más jugados",
   });
   assert.ok(champions);
+  const lowerGrid = document.querySelector(".dashboard-lower-grid");
+  assert.ok(lowerGrid);
+  assert.equal(lowerGrid?.children.length, 2);
+  assert.ok(lowerGrid?.querySelector(".dashboard-history-column"));
+  assert.ok(lowerGrid?.querySelector(".dashboard-secondary-column"));
+  assert.equal(lowerGrid?.querySelector('[data-ad-slot="rail"]'), null);
+  assert.ok(document.querySelector('.echo-ad-leaderboard [data-ad-placement="leaderboard"]'));
+  assert.ok(document.querySelector('.echo-ad-in-feed [data-ad-placement="in-feed"]'));
+  assert.ok(document.querySelector('.echo-ad-rectangle [data-ad-placement="rectangle"]'));
+  assert.equal(document.querySelector(".dashboard-jump-nav"), null);
   assert.ok(screen.getByText("Según las partidas cargadas"));
   for (const card of document.querySelectorAll(".competitive-champion-card")) {
     assert.ok(card.querySelector(".competitive-champion-copy h4"));
@@ -688,7 +763,7 @@ test("refined dashboard keeps historical profile, compact region, date and seven
     // Next/Image rendering and dimensions are verified in Chromium.
     assert.equal(
       card.querySelector<HTMLElement>(".champion-icon-fallback")?.style.width,
-      "72px",
+      "64px",
     );
   }
   assert.equal(

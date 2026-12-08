@@ -498,7 +498,28 @@ public sealed class RiotApiClient(
         GetRequiredInt(participant, "totalDamageDealtToChampions"),
         GetRequiredInt(participant, "visionScore"),
         GetRequiredInt(participant, "totalMinionsKilled") + GetRequiredInt(participant, "neutralMinionsKilled"))
-    { ProfileIconId = GetNullableInt(participant, "profileIcon") };
+    {
+        ProfileIconId = GetNullableInt(participant, "profileIcon"),
+        ItemIds = ParseItems(participant),
+        // Optional/undocumented Match-V5 field: only display it when Riot
+        // supplies a valid item ID; never infer it from role or champion.
+        RoleBoundItemId = GetNullableInt(participant, "roleBoundItem") is { } roleBoundItem
+            and >= 0 and <= 99999
+            ? roleBoundItem
+            : null,
+    };
+
+    private static int[]? ParseItems(JsonElement participant)
+    {
+        var items = new int[7];
+        for (var index = 0; index < items.Length; index++)
+        {
+            var value = GetNullableInt(participant, $"item{index}");
+            if (value is null or < 0 or > 99999) return null;
+            items[index] = value.Value;
+        }
+        return items;
+    }
 
     private static JsonElement GetRequiredObject(JsonElement source, string propertyName) =>
         source.TryGetProperty(propertyName, out var property) && property.ValueKind == JsonValueKind.Object

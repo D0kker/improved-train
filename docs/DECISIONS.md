@@ -356,3 +356,10 @@ Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos n
 - Razón: Account-V1/Match-V5 no proporcionan rango actual. El PO lo solicita como dato secundario que no debe bloquear historial o análisis profundo. Un vacío exitoso y un fallo upstream tienen semánticas distintas.
 - Consecuencias: una llamada nominal adicional por miss, con posibles reintentos existentes dentro del presupuesto. Snapshot con fecha, degradación a «Rango no disponible» y reintento manual; ninguna persistencia funcional. API anterior mantiene dashboard nuevo sin rango. Emblemas oficiales del mismo origen, fallback neutral y atribución. No autoriza despliegue.
 - Evidencia: `docs/T04_11_DASHBOARD_UX_RANKED.md`; catálogo oficial League-V4 consultado el 2026-10-29.
+
+## D-045 — Inventario de Match-V5 mediante sprites compartidos
+
+- Fecha: 2026-11-30. Estado: implementación en revisión, sin despliegue.
+- Decisión: incorporar al historial los siete identificadores opcionales del participante consultado y representar los objetos mediante catálogo Data Dragon localizado y láminas same-origin cacheadas.
+- Razón: presentar la evidencia ya disponible sin una consulta Riot nueva ni descargar un recurso externo por cada objeto.
+- Consecuencias: campos ausentes o inválidos producen inventario desconocido; un objeto no presente en el catálogo versionado permanece desconocido. No cambia el cálculo histórico ni garantiza cobertura de objetos de versiones distintas.

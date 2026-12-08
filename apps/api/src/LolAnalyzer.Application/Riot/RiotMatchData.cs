@@ -31,4 +31,6 @@ public sealed record RiotMatchParticipantData(
     int Cs)
 {
     public int? ProfileIconId { get; init; }
+    public IReadOnlyList<int>? ItemIds { get; init; }
+    public int? RoleBoundItemId { get; init; }
 }

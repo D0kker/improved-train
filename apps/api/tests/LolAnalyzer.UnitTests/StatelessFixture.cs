@@ -16,6 +16,7 @@ public sealed class StatelessFixture : IRiotApiClient
     private int accountCalls;
     public static DateTimeOffset TargetTime { get; } = DateTimeOffset.UnixEpoch.AddDays(20_000);
     public int? ProfileIconId { get; set; }
+    public IReadOnlyList<int>? OwnerItems { get; set; }
     public int DelayMilliseconds { get; set; }
     public bool SeparateHistories { get; set; }
     public bool InjectFuture { get; set; }
@@ -63,7 +64,7 @@ public sealed class StatelessFixture : IRiotApiClient
         if (riotMatchId == FailingMatch) throw new RiotApiException(System.Net.HttpStatusCode.ServiceUnavailable);
         if (riotMatchId == "missing") return null;
         var match = Match(riotMatchId);
-        return match with { Participants = match.Participants.Select(p => p with { ProfileIconId = ProfileIconId }).ToArray() };
+        return match with { Participants = match.Participants.Select(p => p with { ProfileIconId = ProfileIconId, ItemIds = p.Puuid == "owner" ? OwnerItems : null }).ToArray() };
     }
 
     public static RiotMatchData Match(string id)
