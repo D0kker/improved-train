@@ -4,6 +4,9 @@
     <ProjectReference Include="../LolAnalyzer.Domain/LolAnalyzer.Domain.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="AWSSDK.DynamoDBv2" />
+  </ItemGroup>
+  <ItemGroup>
     <Compile Remove="Persistence/**/*.cs;Migrations/**/*.cs;Health/**/*.cs;Caching/RedisCacheService.cs;Caching/StackExchangeRedisCacheStore.cs;Caching/IRedisCacheStore.cs" />
   </ItemGroup>
 </Project>
