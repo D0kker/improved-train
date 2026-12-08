@@ -20,8 +20,9 @@ import {
   matchDetailPath,
 } from "@/src/api";
 import { formatDashboardDate } from "@/src/dashboard-presentation";
-import { formatDate, formatDuration, queueLabel } from "@/src/format";
+import { formatDuration, queueLabel } from "@/src/format";
 import { ChampionIcon } from "@/src/champion-icon";
+import { MatchInventory, type ItemCatalog } from "@/src/match-inventory";
 import { platformRegionName } from "@/src/platform-region";
 import {
   canContinueRecentMatches,
@@ -528,10 +529,7 @@ function ActiveGameStatus({
           <h2 className="eyebrow" id="active-game-title">
             {t("activeGame")}
           </h2>
-          <p className="muted-copy">
-            {queueLabel(game.queueId, locale)} · {t("startedAt")}{" "}
-            {formatDate(game.gameStartTime, locale)}
-          </p>
+          <p className="muted-copy">{queueLabel(game.queueId, locale)}</p>
         </div>
         <div className="active-game-actions">
           <strong>
@@ -611,6 +609,32 @@ function MatchHistory({
   const common = useTranslations("common");
   const locale = useLocale();
   const [filter, setFilter] = useState("all");
+  const [itemCatalog, setItemCatalog] = useState<{
+    locale: string;
+    items: ItemCatalog;
+  } | null>(null);
+  const hasItems = matches.items.some(
+    (match) => Array.isArray(match.itemIds) && match.itemIds.length === 7,
+  );
+  useEffect(() => {
+    if (!hasItems) return;
+    const controller = new AbortController();
+    fetch(`/api/assets/item-catalog?locale=${encodeURIComponent(locale)}`, {
+      signal: controller.signal,
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error("catalog unavailable");
+        return response.json() as Promise<ItemCatalog>;
+      })
+      .then((items) => {
+        if (!controller.signal.aborted) setItemCatalog({ locale, items });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setItemCatalog({ locale, items: {} });
+      });
+    return () => controller.abort();
+  }, [hasItems, locale]);
+  const catalog = itemCatalog?.locale === locale ? itemCatalog.items : null;
   const visible = filterMatches(matches.items, filter);
   return (
     <section className="player-match-history" aria-labelledby="matches-title">
@@ -667,64 +691,62 @@ function MatchHistory({
         <div className="match-list">
           {visible.map((match) => (
             <article key={match.riotMatchId} className="competitive-match">
-              <Link
+              <div
                 className={`match-card ${match.win === true ? "win" : match.win === false ? "loss" : "unknown"}`}
-                href={matchDetailPath(
-                  match.riotMatchId,
-                  ownerPuuid,
-                  platformRegion,
-                  returnProfile,
-                )}
-                key={match.riotMatchId}
               >
-                <Badge
-                  variant={
-                    match.win === true
-                      ? "success"
+                <div className="match-result-champion">
+                  <Badge
+                    variant={
+                      match.win === true
+                        ? "success"
+                        : match.win === false
+                          ? "error"
+                          : "neutral"
+                    }
+                    className="result-badge"
+                  >
+                    {match.win === true
+                      ? common("victory")
                       : match.win === false
-                        ? "error"
-                        : "neutral"
-                  }
-                  className="result-badge"
-                >
-                  {match.win === true
-                    ? common("victory")
-                    : match.win === false
-                      ? common("defeat")
-                      : common("resultUnavailable")}
-                </Badge>
-                <div className="match-champion">
+                        ? common("defeat")
+                        : common("resultUnavailable")}
+                  </Badge>
                   <ChampionIcon
                     championId={match.championId}
                     championName={match.championName}
                   />
-                  <span className="match-champion-copy">
-                    <strong>{match.championName}</strong>
-                    <span>{queueLabel(match.queueId, locale)}</span>
+                </div>
+                <div className="match-history-info">
+                  <strong>{match.championName}</strong>
+                  <span>{queueLabel(match.queueId, locale)}</span>
+                  <span className="match-history-combat">
+                    <strong>
+                      {match.kills} / {match.deaths} / {match.assists}
+                    </strong>{" "}
+                    ·{" "}
+                    <span className="match-kda-ratio">
+                      KDA{" "}
+                      {Number.isFinite(kda(match))
+                        ? kda(match).toFixed(2)
+                        : "—"}
+                    </span>{" "}
+                    · {formatDuration(match.gameDurationSeconds, locale)}
                   </span>
                 </div>
-                <div className="kda">
-                  <strong>
-                    {match.kills} / {match.deaths} / {match.assists}
-                  </strong>
-                  <span>K / D / A</span>
-                  <span className="match-kda-ratio">
-                    KDA{" "}
-                    {Number.isFinite(kda(match)) ? kda(match).toFixed(2) : "—"}
-                  </span>
-                </div>
-                <div className="match-meta">
-                  <span>
-                    {formatDuration(match.gameDurationSeconds, locale)}
-                  </span>
-                  <span>
-                    {formatDashboardDate(match.gameStartTimestamp, locale)}
-                  </span>
-                </div>
-                <span className="card-action">
+                <MatchInventory ids={match.itemIds} catalog={catalog} />
+                <Link
+                  className="card-action"
+                  href={matchDetailPath(
+                    match.riotMatchId,
+                    ownerPuuid,
+                    platformRegion,
+                    returnProfile,
+                  )}
+                  aria-label={`${match.win === true ? common("victory") : match.win === false ? common("defeat") : common("resultUnavailable")} · ${match.championName} · ${t("analyzeEncounters")}`}
+                >
                   {t("analyzeEncounters")} <span aria-hidden="true">→</span>
-                </span>
-              </Link>
+                </Link>
+              </div>
             </article>
           ))}
         </div>

@@ -6,6 +6,7 @@ import {
   apiPath,
   fetchJson,
   analyzeSelectedMatch,
+  playerProfilePath,
   type MatchDetail,
   type MatchAnalysisResult,
   type AnalysisCoverage,
@@ -383,62 +384,101 @@ function MatchDetailContent({
                                       : undefined
                                   }
                                 >
-                                  <ChampionIcon
-                                    championId={p.championId}
-                                    championName={
-                                      p.championName || t("championUnavailable")
-                                    }
-                                  />
-                                  <div className="analysis-participant">
-                                    <strong>
-                                      {p.championName ||
-                                        t("championUnavailable")}
-                                    </strong>
-                                    <PlayerProfileLink
-                                      gameName={p.gameName}
-                                      tagLine={p.tagLine}
-                                      platformRegion={platformRegion}
-                                      compact
-                                    />
-                                    {p.puuid && p.puuid === ownerPuuid && (
-                                      <span>{common("observedPlayer")}</span>
+                                  <div className="analysis-participant-identity">
+                                    {p.gameName && p.tagLine ? (
+                                      <Link
+                                        className="analysis-participant-link"
+                                        href={playerProfilePath(
+                                          p.gameName,
+                                          p.tagLine,
+                                          platformRegion,
+                                        )}
+                                        aria-label={common("viewSummary", {
+                                          riotId: `${p.gameName}#${p.tagLine}`,
+                                        })}
+                                        title={`${p.gameName}#${p.tagLine}`}
+                                      >
+                                        <ChampionIcon
+                                          championId={p.championId}
+                                          championName={
+                                            p.championName ||
+                                            t("championUnavailable")
+                                          }
+                                        />
+                                        <span className="analysis-participant-name">
+                                          <strong>{p.gameName}</strong>
+                                          <span>#{p.tagLine}</span>
+                                          <small>
+                                            {p.championName ||
+                                              t("championUnavailable")}
+                                          </small>
+                                        </span>
+                                      </Link>
+                                    ) : (
+                                      <div className="analysis-participant-static">
+                                        <ChampionIcon
+                                          championId={p.championId}
+                                          championName={
+                                            p.championName ||
+                                            t("championUnavailable")
+                                          }
+                                        />
+                                        <span className="analysis-participant-name">
+                                          <strong>
+                                            {p.gameName ||
+                                              common("unidentifiedPlayer")}
+                                          </strong>
+                                          {p.tagLine ? (
+                                            <span>#{p.tagLine}</span>
+                                          ) : null}
+                                          <small>
+                                            {p.championName ||
+                                              t("championUnavailable")}
+                                          </small>
+                                        </span>
+                                      </div>
                                     )}
-                                    {p.puuid &&
-                                      inline?.labels
-                                        .get(p.puuid)
-                                        ?.map((label) => (
-                                          <span
-                                            className="analysis-group-badge"
-                                            key={label}
-                                          >
-                                            {t("inlineGroup", { label })}
-                                          </span>
-                                        ))}
-                                    {!isOwner && history && (
-                                      <span className="analysis-inline-history">
-                                        {history.kind === "known"
-                                          ? `${t("inlineHistory", { count: history.pair.matchesTogether, allies: history.pair.allyMatches, rivals: history.pair.enemyMatches })}${history.partial ? ` · ${t("inlinePartial")}` : ""}`
-                                          : history.kind === "empty"
-                                            ? t("inlineEmpty")
-                                            : history.kind === "partial"
-                                              ? t("inlineIncomplete")
-                                              : history.kind === "identity"
-                                                ? t("inlineIdentity")
-                                                : t("inlineUnavailable")}
-                                      </span>
-                                    )}
-                                    {allies.length > 0 && (
-                                      <span className="analysis-inline-history">
-                                        {t("inlineAllies")}:{" "}
-                                        {allies
-                                          .map(
-                                            (name) =>
-                                              name ??
-                                              common("unidentifiedPlayer"),
-                                          )
-                                          .join(", ")}
-                                      </span>
-                                    )}
+                                    <div className="analysis-participant">
+                                      {p.puuid && p.puuid === ownerPuuid && (
+                                        <span>{common("observedPlayer")}</span>
+                                      )}
+                                      {p.puuid &&
+                                        inline?.labels
+                                          .get(p.puuid)
+                                          ?.map((label) => (
+                                            <span
+                                              className="analysis-group-badge"
+                                              key={label}
+                                            >
+                                              {t("inlineGroup", { label })}
+                                            </span>
+                                          ))}
+                                      {!isOwner && history && (
+                                        <span className="analysis-inline-history">
+                                          {history.kind === "known"
+                                            ? `${t("inlineHistory", { count: history.pair.matchesTogether, allies: history.pair.allyMatches, rivals: history.pair.enemyMatches })}${history.partial ? ` · ${t("inlinePartial")}` : ""}`
+                                            : history.kind === "empty"
+                                              ? t("inlineEmpty")
+                                              : history.kind === "partial"
+                                                ? t("inlineIncomplete")
+                                                : history.kind === "identity"
+                                                  ? t("inlineIdentity")
+                                                  : t("inlineUnavailable")}
+                                        </span>
+                                      )}
+                                      {allies.length > 0 && (
+                                        <span className="analysis-inline-history">
+                                          {t("inlineAllies")}:{" "}
+                                          {allies
+                                            .map(
+                                              (name) =>
+                                                name ??
+                                                common("unidentifiedPlayer"),
+                                            )
+                                            .join(", ")}
+                                        </span>
+                                      )}
+                                    </div>
                                   </div>
                                   <div className="analysis-player-kda">
                                     <strong>

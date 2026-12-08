@@ -9,6 +9,7 @@ import {
   type ActiveGameParticipant,
 } from "@/src/api";
 import { formatDate, formatDuration, queueLabel } from "@/src/format";
+import { ChampionIcon } from "@/src/champion-icon";
 import { PlayerProfileLink } from "@/src/player-profile-link";
 import { SiteHeader } from "@/src/site-header";
 import { platformRegionLabel } from "@/src/platform-region";
@@ -28,6 +29,12 @@ export function LiveMatchView({
   const errorT = useTranslations("errors");
   const locale = useLocale();
   const beginRequest = useRequestLifetime();
+  const [catalogResult, setCatalogResult] = useState<{
+    locale: string;
+    names: Record<string, string>;
+  } | null>(null);
+  const catalogLoaded = catalogResult?.locale === locale;
+  const champions = catalogLoaded ? catalogResult.names : null;
   const [game, setGame] = useState<ActiveGame | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -96,6 +103,24 @@ export function LiveMatchView({
       requestController.current?.abort();
     };
   }, [load]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`/api/assets/champion-catalog?locale=${encodeURIComponent(locale)}`, {
+      signal: controller.signal,
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error("catalog unavailable");
+        return response.json() as Promise<Record<string, string>>;
+      })
+      .then((names) => {
+        if (!controller.signal.aborted) setCatalogResult({ locale, names });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setCatalogResult({ locale, names: {} });
+      });
+    return () => controller.abort();
+  }, [locale]);
 
   const teams = game
     ? [100, 200].map((teamId) => ({
@@ -201,6 +226,8 @@ export function LiveMatchView({
                           participant.puuid ??
                           `${participant.championId}-${index}`
                         }
+                        championName={champions?.[participant.championId]}
+                        catalogLoaded={catalogLoaded}
                         isObserved={participant.puuid === ownerPuuid}
                         participant={participant}
                         platformRegion={platformRegion}
@@ -231,10 +258,14 @@ export function LiveMatchView({
 }
 
 function LiveParticipant({
+  championName,
+  catalogLoaded,
   isObserved,
   participant,
   platformRegion,
 }: {
+  championName?: string;
+  catalogLoaded: boolean;
   isObserved: boolean;
   participant: ActiveGameParticipant;
   platformRegion?: string;
@@ -243,7 +274,23 @@ function LiveParticipant({
   const common = useTranslations("common");
   return (
     <li className={isObserved ? "live-observed-player" : undefined}>
-      <div className="live-champion-icon">{participant.championId || "?"}</div>
+      <div className="live-champion">
+        {championName ? (
+          <ChampionIcon
+            championId={participant.championId}
+            championName={championName}
+            size={64}
+          />
+        ) : (
+          <span className="live-champion-placeholder" aria-hidden="true">
+            ?
+          </span>
+        )}
+        <span>
+          {championName ||
+            (catalogLoaded ? t("championUnknown") : t("championLoading"))}
+        </span>
+      </div>
       <div>
         {participant.gameName && participant.tagLine ? (
           <PlayerProfileLink
@@ -256,9 +303,8 @@ function LiveParticipant({
         )}
         <span>
           {participant.tagLine
-            ? `#${participant.tagLine} · `
-            : `${t("riotIdUnavailable")} · `}
-          {t("championId")} {participant.championId || t("championUnavailable")}
+            ? `#${participant.tagLine}`
+            : t("riotIdUnavailable")}
         </span>
         {isObserved ? (
           <span className="observed-badge">{common("observedPlayer")}</span>

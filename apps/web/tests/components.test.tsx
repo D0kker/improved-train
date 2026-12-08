@@ -454,6 +454,38 @@ test("dashboard highlights identity, region, initial metrics and one clear actio
   assert.equal(document.activeElement, firstMatchLink);
 });
 
+test("recent matches reuse one catalog for ordered inventories", async () => {
+  const fixture = result(["LA1_0", "LA1_1"]);
+  fixture.matches.items = fixture.matches.items.map((match) => ({
+    ...match,
+    itemIds: [1001, 0, 0, 0, 0, 0, 3340],
+  }));
+  let catalogRequests = 0;
+  globalThis.fetch = async (input) => {
+    const path = String(input);
+    if (path.includes("item-catalog")) {
+      catalogRequests++;
+      return Response.json({
+        "1001": { name: "Botas", sprite: "item0.png", x: 48, y: 0 },
+        "3340": { name: "Talismán", sprite: "item4.png", x: 0, y: 48 },
+      });
+    }
+    if (path.includes("active-game")) return Response.json(null);
+    if (path.includes("ranked"))
+      return Response.json({ entries: [], observedAt: "2026-01-01T00:00:00Z" });
+    return Response.json(fixture);
+  };
+  render(<PlayerDashboard gameName="Ana" tagLine="LAN" platformRegion="la1" />);
+  const inventory = await screen.findAllByRole("list", {
+    name: "Inventario final",
+  });
+  assert.equal(inventory.length, 2);
+  await within(inventory[0]).findByRole("button", { name: "Botas" });
+  assert.ok(within(inventory[0]).getByRole("button", { name: "Talismán" }));
+  assert.equal(within(inventory[0]).getAllByRole("listitem").length, 7);
+  assert.equal(catalogRequests, 1);
+});
+
 test("dashboard empty history explains the initial window and coverage separately", async () => {
   globalThis.fetch = async (input) => {
     const path = String(input);
@@ -593,6 +625,26 @@ test("active game failure is independent and can be retried manually into a live
   const live = await screen.findByRole("link", {
     name: "Ver partida en curso →",
   });
+  const header = document.querySelector(".competitive-header")!;
+  assert.ok(header.querySelector(":scope > .player-heading"));
+  const session = header.querySelector(":scope > .competitive-session")!;
+  assert.ok(session);
+  assert.ok(within(session as HTMLElement).getByText("Partida en curso"));
+  assert.ok(
+    within(session as HTMLElement).getByText("Clasificatoria Solo/Dúo"),
+  );
+  assert.ok(
+    within(session as HTMLElement).getByText("1 min 0 s transcurridos"),
+  );
+  assert.equal(within(session as HTMLElement).queryByText(/iniciada/i), null);
+
+  assert.ok(within(session as HTMLElement).getByText("Consulta disponible"));
+  assert.equal(
+    within(session as HTMLElement)
+      .getByRole("link", { name: /Ver historial/ })
+      .getAttribute("href"),
+    "#matches-title",
+  );
   assert.match(live.getAttribute("href")!, /ownerPuuid=owner-puuid/);
   assert.equal(active, 2);
   assert.equal(document.querySelectorAll(".match-card").length, 1);

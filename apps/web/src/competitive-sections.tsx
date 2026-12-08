@@ -2,9 +2,8 @@
 import Link from "next/link";
 import { formatDashboardDate } from "./dashboard-presentation";
 import { queueLabel } from "./format";
-import { platformRegionName } from "./platform-region";
 import { matchDetailPath } from "./api";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ChampionIcon } from "./champion-icon";
 import { Card, StatCard, SectionHeader, Button } from "./design-system";
 import {
@@ -18,6 +17,74 @@ import { CoverageSummary } from "./coverage-summary";
 import { useLocale, useTranslations } from "next-intl";
 const number = (n: number | null, locale: string) =>
   n === null ? "—" : n.toLocaleString(locale, { maximumFractionDigits: 2 });
+function EncounterCounter({
+  count,
+  label,
+  kind,
+}: {
+  count: number;
+  label: string;
+  kind: "ally" | "enemy";
+}) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <span className={`recurrent-counter recurrent-counter--${kind}`}>
+      <button
+        type="button"
+        aria-label={label}
+        aria-describedby={open ? id : undefined}
+        onPointerEnter={(event) => {
+          if (event.pointerType === "mouse") setOpen(true);
+        }}
+        onPointerLeave={(event) => {
+          if (
+            event.pointerType === "mouse" &&
+            document.activeElement !== event.currentTarget
+          )
+            setOpen(false);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onClick={() => setOpen(true)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setOpen(false);
+        }}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          {kind === "ally" ? (
+            <>
+              <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="10" cy="7" r="4" />
+              <path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+            </>
+          ) : (
+            <>
+              <path d="m14.5 17.5 3 3 3-3-3-3M3 3l12 12M9.5 14.5l-3 3 3 3 3-3M21 3 9 15M4 20l4-4M20 20l-4-4" />
+            </>
+          )}
+        </svg>
+        <span>{count}</span>
+      </button>
+      {open ? (
+        <span role="tooltip" id={id} className="recurrent-tooltip">
+          {label}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 export function CompetitivePerformance({
   windows,
 }: {
@@ -28,7 +95,10 @@ export function CompetitivePerformance({
   const stats = performance(loadedMatches(windows)),
     status = coverageStatus(windows);
   return (
-    <section aria-labelledby="performance-title">
+    <section
+      className="competitive-performance-section"
+      aria-labelledby="performance-title"
+    >
       <SectionHeader title={t("performance")} titleId="performance-title" />
       {status !== "complete" && (
         <p className="warning-banner" role="status">
@@ -175,46 +245,51 @@ export function CompetitiveRelationships({
               />
             ))}
           </div>
-          <h3>{t("recurring")}</h3>
+          <h3>{t("encounteredPlayers")}</h3>
           <ul className="competitive-recurrent">
             {stats.players.slice(0, expanded ? undefined : 5).map((p) => (
               <li key={p.puuid} className="recurrent-player">
                 <div className="recurrent-main">
-                  <div className="recurrent-identity">
-                    <strong>
-                      {p.name?.trim() &&
-                      p.tag?.trim() &&
-                      region &&
-                      regions.includes(region.toLowerCase()) ? (
-                        <Link
-                          href={`/player/${encodeURIComponent(p.name)}/${encodeURIComponent(p.tag)}?platformRegion=${encodeURIComponent(region)}`}
-                        >
-                          {p.name}
-                          <span>#{p.tag}</span>
-                        </Link>
-                      ) : (
-                        <>
-                          {p.name || t("noIdentity")}
-                          {p.tag ? <span>#{p.tag}</span> : null}
-                        </>
-                      )}
-                    </strong>
-                    {region && regions.includes(region.toLowerCase()) ? (
-                      <small>{platformRegionName(region, locale)}</small>
-                    ) : null}
+                  <div className="recurrent-heading">
+                    <div className="recurrent-identity">
+                      <strong>
+                        {p.name?.trim() &&
+                        p.tag?.trim() &&
+                        region &&
+                        regions.includes(region.toLowerCase()) ? (
+                          <Link
+                            href={`/player/${encodeURIComponent(p.name)}/${encodeURIComponent(p.tag)}?platformRegion=${encodeURIComponent(region)}`}
+                          >
+                            {p.name}
+                            <span>#{p.tag}</span>
+                          </Link>
+                        ) : (
+                          <>
+                            {p.name || t("noIdentity")}
+                            {p.tag ? <span>#{p.tag}</span> : null}
+                          </>
+                        )}
+                      </strong>
+                    </div>
+                    <span className="recurrent-total">
+                      {t("sharedCount", { count: p.total })}
+                    </span>
                   </div>
-                  <dl className="recurrent-mini-stats">
-                    {[
-                      [t("shared"), p.total],
-                      [t("allies"), p.ally],
-                      [t("rivals"), p.enemy],
-                    ].map(([label, value]) => (
-                      <div key={label}>
-                        <dt>{label}</dt>
-                        <dd>{value}</dd>
-                      </div>
-                    ))}
-                  </dl>
+                  <div className="recurrent-counters">
+                    <EncounterCounter
+                      count={p.ally}
+                      kind="ally"
+                      label={t("allyCount", { count: p.ally })}
+                    />
+                    <EncounterCounter
+                      count={p.enemy}
+                      kind="enemy"
+                      label={t("rivalCount", { count: p.enemy })}
+                    />
+                  </div>
+                  {p.total !== p.ally + p.enemy ? (
+                    <p className="recurrent-unknown">{t("sideIncomplete")}</p>
+                  ) : null}
                 </div>
                 {p.sharedMatches.length > 0 ? (
                   <details className="recurrent-shared">

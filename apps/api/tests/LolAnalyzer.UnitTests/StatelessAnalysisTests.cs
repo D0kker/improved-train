@@ -36,6 +36,16 @@ public sealed class StatelessAnalysisTests
         Assert.All(result.Matches.Items, row => Assert.Equal(10, row.Evidence!.Participants.Count));
     }
 
+    [Fact]
+    public async Task SearchReturnsOwnersInventoryWithoutAdditionalMatchRequests()
+    {
+        var fixture = new StatelessFixture { OwnerItems = [1001, 0, 2003, 0, 0, 0, 3340] };
+        var result = await StatelessFixture.Service(fixture).SearchAsync("Fixture", "TEST", "LA1", TestContext.Current.CancellationToken);
+        Assert.NotNull(result);
+        Assert.All(result.Matches.Items, row => Assert.Equal(fixture.OwnerItems, row.ItemIds));
+        Assert.Equal(5, fixture.Details.Count);
+    }
+
     [Theory]
     [InlineData(5, 5)]
     [InlineData(1, 2)]

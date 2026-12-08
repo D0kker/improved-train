@@ -256,6 +256,48 @@ test("match analysis presents owner, teams, historical pairs, cautious groups an
   assert.equal(requests[0].method, "POST");
 });
 
+test("participant champion and name share an accessible profile link and missing identity stays static", async () => {
+  const data = fixture();
+  data.match.teams[1].participants[1].gameName =
+    "Nombre extremadamente largo que necesita truncarse en móvil";
+  data.match.teams[1].participants[2].gameName = undefined;
+  data.match.teams[1].participants[2].tagLine = undefined;
+  globalThis.fetch = async () => Response.json(data);
+  const user = userEvent.setup();
+  render(<MatchDetailView {...props} />);
+  const blue = await screen.findByRole("region", { name: "Equipo azul" });
+  const owner = within(blue).getAllByRole("listitem")[0];
+  const link = within(owner).getByRole("link", {
+    name: "Ver resumen de Ana#LAN",
+  });
+  assert.match(
+    link.getAttribute("href")!,
+    /\/player\/Ana\/LAN\?platformRegion=la1/,
+  );
+  assert.ok(within(link).getByText("Ana"));
+  assert.ok(within(link).getByText("Ahri"));
+  const icon = link.querySelector(".champion-icon-fallback")!;
+  assert.ok(icon);
+  let activations = 0;
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    activations++;
+  });
+  await user.click(icon);
+  await user.click(within(link).getByText("Ana"));
+  link.focus();
+  assert.equal(document.activeElement, link);
+  assert.equal(activations, 2);
+  const red = screen.getByRole("region", { name: "Equipo rojo" });
+  const rows = within(red).getAllByRole("listitem");
+  assert.match(
+    within(rows[1]).getByRole("link").getAttribute("title")!,
+    /extremadamente largo/,
+  );
+  assert.ok(within(rows[2]).getByText("Jugador no identificado"));
+  assert.equal(within(rows[2]).queryByRole("link"), null);
+});
+
 test("inline history warns about incomplete coverage rather than claiming no encounters", async () => {
   const data = fixture();
   data.coverage.status = "partial";

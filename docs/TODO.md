@@ -4,6 +4,30 @@
 
 La especificación original en `lol_network_analyzer_spec.md` conserva el detalle. Esta vista registra alcance y evidencia; no convierte ideas futuras en compromisos.
 
+## UX-MATCH-HISTORY-01
+
+- [ ] Revisar visualmente inventario, tooltips y filas a tamaños móvil, tablet y escritorio; integrar y actualizar frontend y backend de preview únicamente con autorización.
+
+## Perfil — jugadores coincidentes
+
+- [ ] Revisar visualmente y con tecnología asistiva las tarjetas, contadores y tooltips en móvil, tablet y escritorio en la preview actualizada.
+
+## RELEASE-07-RC
+
+- [x] Respaldar y reconciliar cambios locales de INTEGRATION-02 y UX-LIVE-01 en worktree persistente.
+- [x] Actualizar Next a 16.4.5 y pasar audit producción, 98 pruebas frontend, lint y tipos.
+- [ ] Resolver espacio libre, completar build web, controles .NET y build de contenedores de CI.
+- [ ] Revisar visualmente 390/768/1440, preparar preview aislado con API simulada y obtener aprobación explícita antes de publicar o desplegar.
+
+## INTEGRATION-02 — reconciliación aislada
+
+- [x] Conservar trabajo local y reconciliar UX-MATCH-01 y UX-PLAYER-01 sobre #108 sin duplicar relaciones ni perder i18n.
+- [x] Ejecutar 44 pruebas focalizadas, lint de archivos afectados y type-check.
+- [ ] Verificar visualmente 390/768/1440 con nombres largos y los tres idiomas.
+- [x] Ejecutar build frontend; terminó correctamente sin desactivar controles.
+- [ ] Resolver aceptación de las insignias de UX-MATCH-01 frente a los estados inline de #108 y completar preparación para PR; no publicar ni fusionar sin instrucción.
+- [ ] Evaluar Next 16.4.5 o posterior compatible y exposición de los avisos 2026-11; no cambiar dependencias sin autorización.
+
 ## T04.7.3 / RELEASE-07 — candidata integrada
 
 - [x] Integrar PR #106 (i18n) y #107 (relaciones inline) en `integration/t04-7-2-i18n-relationships`, manteniendo los commits fuente y resolviendo vistas/docs compartidas.
