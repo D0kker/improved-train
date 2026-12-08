@@ -27,9 +27,12 @@ de DynamoDB y todos los cambios originales permanecen intactos.
 - .NET: 132 pruebas unitarias y 35 de integración aprobadas; tres pruebas
   opt-in omitidas. Riot simulado.
 - `npm audit --omit=dev`: cero vulnerabilidades.
-- Frontend: 99 pruebas aprobadas y un archivo fallido
-  (`tests/components.test.tsx`, agotamiento sin aserción concreta).
-  Lint, type-check y build aprobados. El fallo bloquea el merge.
+- Frontend: 109/109 pruebas, lint, type-check y build aprobados después de
+  corregir el límite fijo de 12 Tabs del test de navegación del dashboard.
+  El shell añade controles y el foco estaba en Relaciones al terminar ese
+  límite. La comparación directa de nodos intentaba imprimir un árbol enorme;
+  la aserción conserva identidad de foco con diagnóstico HTML conciso.
+  No se modifican componentes, estilos, diseño, AWS ni DynamoDB.
 - Formato .NET: aprobado. Checks GitHub se verifican en el PR.
 - `docker compose config --quiet` y `git diff --check`: aprobados.
 - Aprobación visual: PO en conversación. No hay capturas ni medidas DOM
@@ -40,8 +43,8 @@ de DynamoDB y todos los cambios originales permanecen intactos.
 - Estado: [PR #149](https://github.com/D0kker/improved-train/pull/149) OPEN/Draft,
   sin conflictos al verificar. Commit funcional `a7c6045`.
   CI [48157892751](https://github.com/D0kker/improved-train/actions/runs/48157892751)
-  arrancó con web/dotnet pendientes. No fusionar mientras falle la suite local,
-  incluso si otra ejecución de CI resulta verde.
+  corresponde a la validación anterior. El commit de corrección debe pasar
+  todos los checks antes de ready/merge.
 - Main permanece en `6b452208a3aa0ed9b8ea7a94fe51b7ca32cd50bb`.
   Sandbox y producción responden HTTP 200; no se recrearon contenedores.
 

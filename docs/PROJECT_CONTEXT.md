@@ -7,10 +7,12 @@ El PO aprobó el diseño y autorizó PR/merge a main, sin despliegue. La rama
 worktree separado; excluye infraestructura, DynamoDB y persistencia ajena.
 El informe de alcance, validación y rollback está en
 [`PROJECT_ECHO_HOME_FINAL.md`](releases/PROJECT_ECHO_HOME_FINAL.md).
-PR #149 OPEN/Draft. Merge bloqueado por el fallo de
-`tests/components.test.tsx` (99 aprobadas/1 archivo fallido). .NET pasa
-132 unitarias y 35 integración; lint, tipos, build, audit y formato pasan.
-Main y despliegues permanecen sin cambios.
+PR #149: corregida la expectativa de teclado que asumía 12 Tabs pese a los
+controles nuevos del shell. La aserción conserva identidad de foco y ahora
+produce un diagnóstico conciso sin inspeccionar árboles React/DOM completos.
+Suite frontend: 109/109, lint, tipos y build aprobados. .NET de consolidación:
+132 unitarias y 35 integración. Merge sujeto a checks y revisión del PR.
+Los despliegues permanecen sin cambios.
 
 Última actualización: 2026-11-04
 

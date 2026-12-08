@@ -454,9 +454,17 @@ test("dashboard highlights identity, region, initial metrics and one clear actio
     name: /Victoria.*Annie.*Analizar encuentros/,
   })[0];
   assert.match(firstMatchLink.getAttribute("href") ?? "", /^\/match\/LA1_/);
-  for (let i = 0; i < 12 && document.activeElement !== firstMatchLink; i++)
+  // The shared shell adds navigation controls. Bound the traversal by the
+  // rendered controls rather than assuming a fixed position in the tab order.
+  const keyboardControls = document.querySelectorAll(
+    'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex="0"]',
+  ).length;
+  for (let i = 0; i <= keyboardControls && document.activeElement !== firstMatchLink; i++)
     await user.tab();
-  assert.equal(document.activeElement, firstMatchLink);
+  assert.ok(
+    document.activeElement === firstMatchLink,
+    `Expected keyboard focus on first match; actual: ${document.activeElement?.outerHTML}`,
+  );
 });
 
 test("recent matches reuse one catalog for ordered inventories", async () => {
