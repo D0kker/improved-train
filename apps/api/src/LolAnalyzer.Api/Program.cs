@@ -2,10 +2,12 @@ using System.Net;
 using LolAnalyzer.Api;
 using LolAnalyzer.Application.Analysis;
 using LolAnalyzer.Application.Caching;
+using LolAnalyzer.Application.Builds;
 using LolAnalyzer.Application.Observability;
 using LolAnalyzer.Application.Riot;
 using LolAnalyzer.Application.Stateless;
 using LolAnalyzer.Infrastructure.Caching;
+using LolAnalyzer.Infrastructure.Builds;
 using LolAnalyzer.Infrastructure.Riot;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
@@ -40,6 +42,8 @@ var premadeOptions = builder.Configuration.GetSection(PremadeDetectionOptions.Se
 premadeOptions.Validate();
 var groupOptions = builder.Configuration.GetSection(PremadeGroupDetectionOptions.SectionName).Get<PremadeGroupDetectionOptions>() ?? new PremadeGroupDetectionOptions();
 groupOptions.Validate();
+var buildApiOptions = builder.Configuration.GetSection(BuildApiOptions.SectionName).Get<BuildApiOptions>() ?? new BuildApiOptions();
+buildApiOptions.Validate();
 
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton(riotOptions);
@@ -50,11 +54,15 @@ builder.Services.AddSingleton(cacheOptions);
 builder.Services.AddSingleton(scoreOptions);
 builder.Services.AddSingleton(premadeOptions);
 builder.Services.AddSingleton(groupOptions);
+builder.Services.AddSingleton(buildApiOptions);
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddSingleton<OperationalMetrics>();
 builder.Services.AddSingleton<IRiotRateLimiter, RiotRateLimiter>();
 builder.Services.AddSingleton<ICacheService, MemoryCacheService>();
 builder.Services.AddSingleton<IRiotResponseCache, RiotResponseCache>();
+builder.Services.AddSingleton<IHistoricalBuildDataSource, DisabledHistoricalBuildDataSource>();
+builder.Services.AddSingleton<IBuildPatchVersionProvider, ConfiguredBuildPatchVersionProvider>();
+builder.Services.AddScoped<HistoricalBuildQueryService>();
 builder.Services.AddSingleton<RelationshipScoreCalculator>();
 builder.Services.AddSingleton<PlayerRelationshipAnalyzer>();
 builder.Services.AddSingleton<PossiblePremadeDetector>();
@@ -142,6 +150,29 @@ app.MapGet("/metrics", (OperationalMetrics metrics, ICacheService cache) =>
     if (cache is MemoryCacheService memory) metrics.RecordCacheSize(memory.Count, memory.EstimatedBytes);
     return Results.Ok(metrics.Snapshot());
 });
+
+app.MapGet("/api/v1/builds/champions/{championId:int}", async Task<IResult> (
+    int championId, string? patch, string? role, int? queueId, int? minimumSampleSize, int? limit, string? cursor, string? view,
+    BuildApiOptions buildOptions, HistoricalBuildQueryService service, CancellationToken token) =>
+{
+    if (!buildOptions.Enabled)
+        return Results.NotFound(new { code = "historical_builds_disabled", message = "Historical build analysis is disabled." });
+    if (!HistoricalBuildEndpointMapping.TryParseView(view, out var parsedView))
+        return Results.BadRequest(new { code = "invalid_view", message = "view must be summary, items, runes, summoner-spells or purchase-order." });
+    return Results.Ok(await service.QueryAsync(championId, patch, role, queueId, minimumSampleSize, limit, cursor, parsedView, token).ConfigureAwait(false));
+})
+.WithName("GetHistoricalBuildsByChampion")
+.WithTags("Historical Builds");
+
+app.MapGet("/api/v1/builds/patches", async Task<IResult> (
+    BuildApiOptions buildOptions, HistoricalBuildQueryService service, CancellationToken token) =>
+{
+    if (!buildOptions.Enabled)
+        return Results.NotFound(new { code = "historical_builds_disabled", message = "Historical build analysis is disabled." });
+    return Results.Ok(await service.GetPatchesAsync(token).ConfigureAwait(false));
+})
+.WithName("GetHistoricalBuildPatches")
+.WithTags("Historical Builds");
 
 app.MapGet("/api/v1/players/by-riot-id/{gameName}/{tagLine}/analysis", async Task<IResult> (
     string gameName, string tagLine, string? platformRegion, OnDemandAnalysisService service, RiotOptions configuration, ILogger<Program> logger, CancellationToken token) =>
