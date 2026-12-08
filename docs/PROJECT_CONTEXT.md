@@ -1,6 +1,92 @@
 # Contexto vivo del proyecto
 
-Última actualización: 2026-11-03
+Última actualización: 2026-12-08
+
+Checkpoint final previo a F4B: el PO autorizó commits exclusivamente locales.
+Los checkpoints de modelos, persistencia, estadísticas y API se compilaron desde
+copias del índice sin cambios posteriores y pasaron las pruebas correspondientes.
+El inventario original fue respaldado con SHA-256; ver
+[BUILD_INTELLIGENCE_CHECKPOINT.md](BUILD_INTELLIGENCE_CHECKPOINT.md).
+ResourceMemoryTests es una prueba previamente intermitente: la causa original
+no está demostrada. #114 sigue bloqueando activación. F4B no ha comenzado.
+
+F4A.1 añade TTL epoch configurable, filtros de expiración, límites on-demand de
+tabla/GSI y estimación por atributos. Build Release, 138 unitarias, 45 integraciones,
+DynamoDB Local, cfn-lint y Compose pasan; el test GC pasó 12 repeticiones tras
+aislar la pila del análisis. Checkpoints propuestos, mediciones y límites en
+[BUILD_INTELLIGENCE_HARDENING.md](BUILD_INTELLIGENCE_HARDENING.md). No hay commits
+ni F4B, AWS/Riot o frontend; #114 mantiene el bloqueo.
+
+## BUILD-INTEL — primera fase backend aislada (2026-12-08)
+
+Se creó el worktree `/tmp/improved-train-build-intel` sobre `origin/main`
+`6b45220`, en la rama `feature/build-intel-dynamodb`; el checkout
+`release/release-07-rc` conserva sus cambios UX y no fue modificado. La primera
+fase de #114–#120/#134 añade contratos `build-v1`, normalización Match-V5 para
+participantes, perks, hechizos, objetos, rol y timeline opcional, repositorio
+DynamoDB desacoplado y plantilla CloudFormation declarativa. La feature flag
+está apagada por defecto; no se aprovisionó AWS, no se activó ingesta/backfill,
+no se hizo push/merge y no se modificó frontend.
+
+La matriz y el plan están en
+[`docs/BUILD_INTELLIGENCE_DYNAMODB.md`](BUILD_INTELLIGENCE_DYNAMODB.md). La
+revisión oficial consultada de Riot exige registro/auditoría, boilerplate
+visible, HTTPS y secreto protegido, y prohíbe desanonimizar jugadores ocultos o
+dar ventaja injusta; completar #114 queda pendiente antes de conectar ingesta.
+Restore y suite backend pasan; la plantilla no se ejecutó contra AWS.
+
+## BUILD-INTEL — fase 2: integridad local (2026-12-08)
+
+En la misma rama se completó el procesamiento sintético de timelines: compras,
+ventas, undo, destrucción, transformaciones y upgrades tienen orden estable,
+metadatos de completitud y reconstrucción neta separada del inventario final.
+El repositorio DynamoDB ahora abstrae el cliente low-level, aplica condiciones
+para reemplazar solo registros incompletos, retry con backoff/jitter, fallos
+parciales, límite de tamaño, consulta GSI paginada y telemetría sin PUUID.
+Las pruebas usan un emulador determinista compatible con las operaciones
+ejercitadas; no hay DynamoDB Local instalado (falta Java) y no se contactó AWS.
+
+Se añadió un motor estadístico interno y no expuesto que segmenta estrictamente
+por parche/campeón/rol/cola y calcula frecuencias, muestra, win rate y Wilson
+95%. CloudFormation incluye políticas IAM runtime/provisioning separadas; no se
+adjuntan ni se aprovisionan. La feature flag sigue apagada y #114 continúa
+bloqueando la ingesta real.
+
+## BUILD-INTEL — fase 3: API histórica y preparación local (2026-12-08)
+
+Se añadió el contrato interno `GET /api/v1/builds/champions/{championId}` con
+vistas parametrizadas y `GET /api/v1/builds/patches`, proveedor de versiones
+desacoplado, caché segmentada por parche/vista/filtros y límite de paginación.
+La API y DynamoDB permanecen fail-closed por defecto; las pruebas activan la API
+solo en un host de integración con datos sintéticos. OpenAPI y ejemplos para Echo
+UI están en [`docs/BUILD_INTELLIGENCE_API.md`](BUILD_INTELLIGENCE_API.md).
+
+El script `scripts/test-dynamodb-local.sh` usa exclusivamente la imagen oficial
+fijada `amazon/dynamodb-local:2.6.1`, puerto 18000, red Compose propia y
+credenciales ficticias. La prueba crea y elimina una tabla/GSI temporal en el
+emulador; no reproduce IAM, throttling, capacidad ni consistencia de AWS real.
+CloudFormation fue validado con cfn-lint en contenedor aislado, sin AWS CLI,
+ChangeSet ni despliegue. #114 sigue siendo bloqueo de activación y no hubo
+llamadas a Riot, AWS, ingesta, backfill, recomendaciones, commit, push o merge.
+
+## BUILD-INTEL — fase 4A: preparación AWS sin conexión (2026-12-08)
+
+Se auditó el inventario completo de fases 1–3 y la rama continúa en
+`6b452208a3aa`, sin commits locales. `origin/main` apunta a la misma base; Echo
+UI permanece en el worktree `/data/projects/improved-train` sobre
+`release/release-07-rc`, que no fue modificado. No hay archivos frontend,
+secretos, perfiles AWS ni variables AWS en el worktree/host.
+
+La plantilla usa como candidatos `us-east-1`, stack
+`improved-train-build-intel-dev` y tabla `improved-train-builds-dev`, pero no se
+crearon recursos. AWS CLI no está instalado; Docker 29.1.3 y
+`AWSSDK.DynamoDBv2 4.1.0.4` están disponibles. El procedimiento personal,
+credenciales temporales, costos por escenarios, retención sintética de 30 días,
+rollback y limpieza de `Retain` están en
+[`docs/BUILD_INTELLIGENCE_AWS_PREPARATION.md`](BUILD_INTELLIGENCE_AWS_PREPARATION.md).
+
+No se ejecutó STS ni ninguna llamada AWS autenticada. #114 sigue bloqueando
+datos Riot reales, ingesta, backfill y exposición pública.
 
 ## T04.6 — integrada a main; RELEASE-06 pendiente de despliegue
 

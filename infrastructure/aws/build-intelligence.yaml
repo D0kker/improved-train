@@ -1,0 +1,142 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: DynamoDB resources for historical Champion Build Intelligence. Review only; never deploy automatically.
+
+Parameters:
+  TableMaxWriteRequestUnits:
+    Type: Number
+    Default: 10
+    MinValue: 1
+  TableMaxReadRequestUnits:
+    Type: Number
+    Default: 20
+    MinValue: 1
+  IndexMaxWriteRequestUnits:
+    Type: Number
+    Default: 10
+    MinValue: 1
+  IndexMaxReadRequestUnits:
+    Type: Number
+    Default: 20
+    MinValue: 1
+  ProjectName:
+    Type: String
+    Default: improved-train
+    AllowedPattern: '^[a-z0-9-]+$'
+  Environment:
+    Type: String
+    Default: dev
+    AllowedPattern: '^[a-z0-9-]+$'
+  EnablePointInTimeRecovery:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+
+Conditions:
+  IsPitrEnabled: !Equals [!Ref EnablePointInTimeRecovery, 'true']
+
+Resources:
+  BuildTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub ${ProjectName}-builds-${Environment}
+      BillingMode: PAY_PER_REQUEST
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+      OnDemandThroughput:
+        MaxWriteRequestUnits: !Ref TableMaxWriteRequestUnits
+        MaxReadRequestUnits: !Ref TableMaxReadRequestUnits
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: !If [IsPitrEnabled, true, false]
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+        - AttributeName: gsi1pk
+          AttributeType: S
+        - AttributeName: gsi1sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: by-build-dimension
+          OnDemandThroughput:
+            MaxWriteRequestUnits: !Ref IndexMaxWriteRequestUnits
+            MaxReadRequestUnits: !Ref IndexMaxReadRequestUnits
+          KeySchema:
+            - AttributeName: gsi1pk
+              KeyType: HASH
+            - AttributeName: gsi1sk
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      Tags:
+        - Key: Project
+          Value: improved-train
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: ManagedBy
+          Value: CloudFormation
+        - Key: DataClass
+          Value: historical-builds
+
+  BuildRuntimePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub ${ProjectName}-builds-runtime-${Environment}
+      Description: Minimum runtime access for historical build snapshots and dimension queries.
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: ReadWriteHistoricalBuilds
+            Effect: Allow
+            Action:
+              - dynamodb:PutItem
+              - dynamodb:Query
+              - dynamodb:DescribeTable
+            Resource:
+              - !GetAtt BuildTable.Arn
+              - !Sub ${BuildTable.Arn}/index/by-build-dimension
+
+  BuildProvisioningPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub ${ProjectName}-builds-provisioning-${Environment}
+      Description: Separate deployment permissions for the build table stack; attach only to the provisioning identity.
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: CreateOnlyNamedBuildTable
+            Effect: Allow
+            Action:
+              - dynamodb:CreateTable
+            Resource: '*'
+            Condition:
+              StringEquals:
+                dynamodb:TableName: !Sub ${ProjectName}-builds-${Environment}
+          - Sid: ManageOnlyBuildTable
+            Effect: Allow
+            Action:
+              - dynamodb:DescribeTable
+              - dynamodb:UpdateTable
+              - dynamodb:UpdateContinuousBackups
+              - dynamodb:TagResource
+            Resource: !GetAtt BuildTable.Arn
+
+Outputs:
+  TableName:
+    Value: !Ref BuildTable
+  QueryIndexName:
+    Value: by-build-dimension
+  RuntimePolicyArn:
+    Value: !Ref BuildRuntimePolicy
+  ProvisioningPolicyArn:
+    Value: !Ref BuildProvisioningPolicy
