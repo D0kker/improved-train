@@ -1,3 +1,12 @@
+## RELEASE-09 — cierre visual aprobado por el PO
+
+- [x] Aprobación visual de UX-02/03/04 y autorización de integración; frontend aprobado como base, mejoras menores pendientes.
+- [x] Integrar UX-02 mediante #154 conservando ancestry.
+- [x] Reorientar #156 a main y comprobar que solo añade UX-03/04 y documentación de cierre.
+- [ ] Verificar SUCCESS de web/.NET/containers del HEAD final y fusionar #156; su merge commit será la línea base RELEASE-09.
+- [ ] Resolver el HTTP 403 de Riot Account-V1 y validar las funcionalidades con datos reales en una historia posterior.
+- [ ] Continuar historias funcionales desde origin/main actualizado en worktrees independientes.
+
 ## ECHO-MATCH-UX-04 — compactación estructural y alineación
 
 - [x] Basar la rama nueva en UX-03 `275d4b0` y verificar ancestry de UX-02/main.

@@ -1,3 +1,11 @@
+## RELEASE-09 — consolidación de Match UX (2026-12-09)
+
+El PO aprobó UX-02, UX-03 y UX-04 como base visual del frontend Echo, con mejoras menores pendientes; las siguientes historias se enfocan en funcionalidades. UX-02 se integró mediante PR #154 en `9abcc206e1c8c61aa26a4a051a6deb96037b949b`. PR #156 continúa la integración de UX-03/04 hacia main, con CI web, .NET y containers obligatorio antes del merge. El merge commit de #156 será la nueva línea base de RELEASE-09; consultar `origin/main` actualizado para su SHA final.
+
+El árbol de aplicación de `3bf9709` coincide con la revisión desplegada `75cd505`; los cambios posteriores solo documentan evidencia. El HTTP 403 de Riot Account-V1 continúa sin resolver y la validación de datos reales sigue limitada. No se autorizó despliegue para esta release: 8080–8083, imágenes, contenedores y rollback se conservan. Las nuevas historias deben partir del último origin/main con ramas y worktrees independientes.
+
+Auditoría npm de producción: cero vulnerabilidades. Dependabot está deshabilitado en el repositorio; restore/validación .NET se comprueba en Actions. No se incorporan AWS, DynamoDB, cambios de dependencias ni funcionalidades ajenas.
+
 ## ECHO-MATCH-UX-04 — compactación estructural (2026-12-09)
 
 Rama `feature/echo-match-ux-04` creada desde UX-03 `275d4b0a3d22b26ce113cda10d07b9b9929fbe47`, cuyo ancestry conserva UX-02 `612f321` y `origin/main` `196cd707`. Se midió primero el dashboard Home y Match: la fila independiente de retorno más el gap del contenedor desplazaban el resumen 33–58 px; el selector `.analysis-team li` también aplicaba grid, padding y bordes a los slots internos de `MatchInventory`. El retorno ahora comparte encabezado con título/cobertura y el layout de filas usa áreas Grid identidad/inventario/KDA con selectors limitados al roster. No cambia contrato, lógica de inventario, API ni llamadas Riot.
