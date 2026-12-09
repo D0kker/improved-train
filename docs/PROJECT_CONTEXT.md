@@ -1,5 +1,33 @@
 # Contexto vivo del proyecto
 
+## ECHO — encabezado compacto del historial (2026-12-09)
+
+El bloque de partidas recientes ya no muestra el eyebrow «HISTORIAL». El título
+usa los tokens tipográficos de la tarjeta de campeones; filtros Echo y contador
+se comparten en una fila compacta, con wrap en tablet y disposición vertical en
+móvil. Las reglas se limitan a la tarjeta de historial. Prueba focalizada,
+suite frontend (115/115), lint, type-check, build, Compose config y diff-check
+pasaron. Web del sandbox publicada en 8082 (HTTP 200, contenedor healthy); API
+healthy y sin recrear. 8080/8081 responden HTTP 200 y conservan sus contenedores.
+Las capturas visuales de este ajuste del Home no se generaron en la validación
+anterior; la revisión visual manual de la tarjeta de historial sigue pendiente.
+
+## ECHO-MATCH-REDESIGN-01 — Resumen de partida (2026-12-09)
+
+Trabajo aislado en `feature/echo-match-redesign-01`, basado en la revisión
+ECHO-HISTORY-FIX. Se compactó el encabezado y la tarjeta principal, se aplicaron
+badges Echo a resultados/cobertura, se organizaron los equipos en dos columnas
+desktop y filas responsive, y se consolidó el estado repetido de «sin
+coincidencias» por equipo con los nombres asociados. No se alteró el cálculo de
+relaciones ni la respuesta API. Prueba de Match Detail: 13/13; suite web:
+116/116; lint, type-check, build y diff-check aprobados. Chromium aislado
+capturó 1672/1366/1024/768/390 con fixtures sintéticos; no hubo errores JS ni
+overflow horizontal. Evidencia y medidas: [capturas ECHO-MATCH-REDESIGN-01](releases/echo-match-redesign-01-captures/README.md).
+El sandbox 8082 sirve esta rama con web/API healthy. Se reconstruyó únicamente
+la web, conservando el Home pendiente y el contenedor API; 8080/8081 no se
+tocaron. El build informa una advertencia de trazas fuera de
+`outputFileTracingRoot` al usar el enlace local de dependencias.
+
 ## ECHO-HISTORY-FIX — sandbox
 
 Rama fix/echo-history-boots-tooltips: botas dedicadas primero y trinket al

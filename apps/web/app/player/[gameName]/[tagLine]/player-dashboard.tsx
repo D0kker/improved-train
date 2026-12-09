@@ -662,38 +662,36 @@ function MatchHistory({
   const visible = filterMatches(matches.items, filter);
   return (
     <section className="player-match-history" aria-labelledby="matches-title">
-      <div className="section-title-row">
-        <div>
-          <p className="eyebrow">{t("history")}</p>
-          <h2 id="matches-title">{t("recentMatches")}</h2>
-        </div>
-        <p className="section-note">
-          {t("loadedMatches", {
-            count: matches.items.length.toLocaleString(locale),
-          })}
-        </p>
-      </div>
-
-      <div
-        className="competitive-filters"
-        role="group"
-        aria-label={t("filterResults")}
-      >
-        {[
-          ["all", t("all")],
-          ["wins", t("wins")],
-          ["losses", t("losses")],
-        ].map(([value, label]) => (
-          <Button
-            key={value}
-            variant="ghost"
-            aria-pressed={filter === value}
-            onClick={() => setFilter(value)}
+      <header className="section-title-row player-history-header">
+        <h2 id="matches-title">{t("recentMatches")}</h2>
+        <div className="player-history-actions">
+          <div
+            className="competitive-filters player-history-filters"
+            role="group"
+            aria-label={t("filterResults")}
           >
-            {label}
-          </Button>
-        ))}
-      </div>
+            {[
+              ["all", t("all")],
+              ["wins", t("wins")],
+              ["losses", t("losses")],
+            ].map(([value, label]) => (
+              <Button
+                key={value}
+                variant="ghost"
+                aria-pressed={filter === value}
+                onClick={() => setFilter(value)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+          <p className="section-note">
+            {t("loadedMatches", {
+              count: matches.items.length.toLocaleString(locale),
+            })}
+          </p>
+        </div>
+      </header>
       {matches.items.length > 0 && !visible.length && (
         <p role="status">{t("filterEmpty")}</p>
       )}

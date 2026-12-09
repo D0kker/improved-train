@@ -445,6 +445,28 @@ test("dashboard highlights identity, region, initial metrics and one clear actio
   assert.ok(within(summary).getByText("Derrotas"));
 
   const history = screen.getByRole("region", { name: "Partidas recientes" });
+  const historyTitle = within(history).getByRole("heading", {
+    level: 2,
+    name: "Partidas recientes",
+  });
+  const historyHeader = history.querySelector("header");
+  assert.ok(historyHeader);
+  assert.equal(historyHeader.classList.contains("player-history-header"), true);
+  assert.equal(historyHeader.contains(historyTitle), true);
+  assert.equal(within(historyHeader).queryByText("HISTORIAL"), null);
+  assert.deepEqual(
+    within(historyHeader)
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+    ["Todas", "Victorias", "Derrotas"],
+  );
+  assert.ok(within(historyHeader).getByText("5 partidas cargadas"));
+  assert.equal(
+    historyHeader
+      .querySelector(".player-history-filters")
+      ?.parentElement?.classList.contains("player-history-actions"),
+    true,
+  );
   assert.equal(within(history).getAllByText("Victoria").length, 4);
   assert.equal(within(history).getAllByText("Derrota").length, 1);
   assert.equal(within(history).getAllByText(/Analizar encuentros/).length, 5);
