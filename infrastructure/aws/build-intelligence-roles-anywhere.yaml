@@ -1,0 +1,115 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: F4C runtime identity for Champion Build Intelligence using a self-managed CA.
+
+Parameters:
+  EnableRuntimeIdentity:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['false', 'true']
+  CaCertificatePem:
+    Type: String
+    Description: PEM-encoded public certificate of the private CA used as the trust anchor.
+    MaxLength: 4096
+    AllowedPattern: '-----BEGIN CERTIFICATE-----\r?\n[A-Za-z0-9+/=\r\n]+-----END CERTIFICATE-----\r?\n?'
+    ConstraintDescription: Supply one PEM certificate, including its BEGIN and END lines.
+  RuntimeCertificateCommonName:
+    Type: String
+    Default: improved-train-builds-runtime-dev
+    Description: Exact subject CN on the workload certificate.
+    MaxLength: 61
+    AllowedPattern: '[a-zA-Z0-9_.@+=-]+'
+  RuntimeCertificateSanUri:
+    Type: String
+    Default: spiffe://improved-train/dev/worker-1/build-runtime
+    Description: Exact URI SAN on the workload certificate (first URI SAN if multiple).
+    MaxLength: 256
+    AllowedPattern: '[a-zA-Z][a-zA-Z0-9+.-]*:[a-zA-Z0-9_.:/@+=-]+'
+Conditions:
+  IdentityEnabled: !Equals [!Ref EnableRuntimeIdentity, 'true']
+
+Resources:
+  RuntimeTrustAnchor:
+    Type: AWS::RolesAnywhere::TrustAnchor
+    Properties:
+      Name: improved-train-build-intel-dev-ca
+      Enabled: !If [IdentityEnabled, true, false]
+      Tags:
+        - Key: Project
+          Value: improved-train
+        - Key: Environment
+          Value: dev
+        - Key: Workload
+          Value: build-intelligence
+      Source:
+        SourceType: CERTIFICATE_BUNDLE
+        SourceData:
+          X509CertificateData: !Ref CaCertificatePem
+
+  RuntimeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: improved-train-builds-runtime-dev
+      Tags:
+        - Key: Project
+          Value: improved-train
+        - Key: Environment
+          Value: dev
+        - Key: Workload
+          Value: build-intelligence
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: rolesanywhere.amazonaws.com
+            Action:
+              - sts:AssumeRole
+              - sts:SetSourceIdentity
+              - sts:TagSession
+            Condition:
+              ArnEquals:
+                aws:SourceArn: !GetAtt RuntimeTrustAnchor.TrustAnchorArn
+              StringEquals:
+                aws:SourceAccount: '549509005555'
+                aws:PrincipalTag/x509Subject/CN: !Ref RuntimeCertificateCommonName
+                aws:PrincipalTag/x509SAN/URI: !Ref RuntimeCertificateSanUri
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/improved-train-builds-runtime-dev
+
+  RuntimeProfile:
+    Type: AWS::RolesAnywhere::Profile
+    Properties:
+      Name: improved-train-builds-runtime-dev
+      Enabled: !If [IdentityEnabled, true, false]
+      Tags:
+        - Key: Project
+          Value: improved-train
+        - Key: Environment
+          Value: dev
+        - Key: Workload
+          Value: build-intelligence
+      DurationSeconds: 900
+      AcceptRoleSessionName: false
+      RoleArns:
+        - !GetAtt RuntimeRole.Arn
+      AttributeMappings:
+        - CertificateField: x509Subject
+          MappingRules:
+            - Specifier: CN
+        - CertificateField: x509SAN
+          MappingRules:
+            - Specifier: URI
+
+Outputs:
+  TrustAnchorArn:
+    Value: !GetAtt RuntimeTrustAnchor.TrustAnchorArn
+  ProfileArn:
+    Value: !GetAtt RuntimeProfile.ProfileArn
+  RuntimeRoleArn:
+    Value: !GetAtt RuntimeRole.Arn
+  Region:
+    Value: !Ref AWS::Region
+  AccountId:
+    Value: !Ref AWS::AccountId
+  TableName:
+    Value: improved-train-builds-dev

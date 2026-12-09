@@ -1,6 +1,5 @@
 using Amazon.DynamoDBv2;
 using Amazon.DynamoDBv2.Model;
-using Amazon.Runtime;
 using Amazon;
 using LolAnalyzer.Application.Builds;
 using LolAnalyzer.Application.Riot;
@@ -19,14 +18,11 @@ public sealed class DynamoDbLocalIntegrationTests
     {
         var endpoint = new Uri(Environment.GetEnvironmentVariable("DYNAMODB_LOCAL_ENDPOINT")!);
         var tableName = $"build-intel-test-{Environment.ProcessId}";
-        var client = new AmazonDynamoDBClient(new BasicAWSCredentials("fakeMyKeyId", "fakeSecretAccessKey"), new AmazonDynamoDBConfig
+        using var client = BuildRuntimeClient.Create(new BuildRuntimeOptions
         {
-            AuthenticationRegion = "us-east-1",
-            RegionEndpoint = RegionEndpoint.USEast1,
-            UseHttp = true,
-            EndpointDiscoveryEnabled = false,
-            ServiceURL = endpoint.AbsoluteUri
-        });
+            Mode = BuildRuntimeMode.Local,
+            LocalEndpoint = endpoint.AbsoluteUri
+        }, tableName, development: true);
         try
         {
             await client.CreateTableAsync(new CreateTableRequest
@@ -78,7 +74,6 @@ public sealed class DynamoDbLocalIntegrationTests
         finally
         {
             try { await client.DeleteTableAsync(tableName, TestContext.Current.CancellationToken); } catch (ResourceNotFoundException) { }
-            client.Dispose();
         }
     }
 

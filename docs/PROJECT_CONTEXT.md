@@ -1,5 +1,14 @@
 # Contexto vivo del proyecto
 
+## F4C — identidad runtime candidata
+
+IAM Roles Anywhere con CA autogestionada, sesiones de 900 s y rol con la
+política runtime existente. El backend valida STS por sesión y dispone de
+sonda DescribeTable, Compose aislado y procedimientos de PKI.
+[Diseño y ChangeSet candidato](BUILD_INTELLIGENCE_F4C_RUNTIME.md).
+Pendientes el aprovisionamiento y la validación real de la identidad.
+#114 sigue bloqueando los datos Riot reales.
+
 ## F4B.4C — integración sintética cerrada
 
 GO para F4B.4. DynamoDB Local y AWS Development aprobaron persistencia,

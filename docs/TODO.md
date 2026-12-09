@@ -6,7 +6,10 @@
   estabilización del alcance del test GC; ver BUILD_INTELLIGENCE_HARDENING.md.
 - [x] Compilar y probar checkpoints de modelos, persistencia, estadísticas y API
   en copias aisladas del índice antes de confirmar cada commit local.
-- [ ] F4B: requiere autorización independiente antes de cualquier operación AWS.
+- [x] F4B.4: validar DynamoDB Development con datos sintéticos.
+- [x] F4C: preparar y validar localmente identidad runtime, PKI y Compose aislado.
+- [ ] F4C: revisar, autorizar y aprovisionar la candidata, luego validar emisión y
+  renovación en AWS sin activar datos reales.
 - [ ] Aprobar benchmark de timeline agrupado y caché sensible a expiración.
 
 La especificación original en `lol_network_analyzer_spec.md` conserva el detalle. Esta vista registra alcance y evidencia; no convierte ideas futuras en compromisos.

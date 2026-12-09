@@ -1,4 +1,5 @@
 using System.Net;
+using Amazon.DynamoDBv2;
 using LolAnalyzer.Api;
 using LolAnalyzer.Application.Analysis;
 using LolAnalyzer.Application.Caching;
@@ -60,7 +61,7 @@ builder.Services.AddSingleton<OperationalMetrics>();
 builder.Services.AddSingleton<IRiotRateLimiter, RiotRateLimiter>();
 builder.Services.AddSingleton<ICacheService, MemoryCacheService>();
 builder.Services.AddSingleton<IRiotResponseCache, RiotResponseCache>();
-builder.Services.AddSingleton<IHistoricalBuildDataSource, DisabledHistoricalBuildDataSource>();
+builder.Services.AddBuildRuntime(builder.Configuration, builder.Environment.IsDevelopment());
 builder.Services.AddSingleton<IBuildPatchVersionProvider, ConfiguredBuildPatchVersionProvider>();
 builder.Services.AddScoped<HistoricalBuildQueryService>();
 builder.Services.AddSingleton<RelationshipScoreCalculator>();
@@ -113,6 +114,10 @@ app.Use(async (context, next) =>
         context.RequestAborted = disconnected;
         await Results.Problem(statusCode: 504, title: "Analysis time budget exceeded. Try again; cached Riot data may reduce the duration.").ExecuteAsync(context);
     }
+    catch (BuildRuntimeUnavailableException)
+    { await Results.Problem(statusCode: 503, title: "Historical build storage is unavailable.").ExecuteAsync(context); }
+    catch (AmazonDynamoDBException) when (context.Request.Path.StartsWithSegments("/api/v1/builds"))
+    { await Results.Problem(statusCode: 503, title: "Historical build storage is unavailable.").ExecuteAsync(context); }
     catch (RiotApiException error)
     {
         var status = error.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden ? 502 : 503;

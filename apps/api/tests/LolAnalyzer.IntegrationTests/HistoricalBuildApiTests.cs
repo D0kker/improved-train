@@ -24,6 +24,27 @@ public sealed class HistoricalBuildApiTests
     }
 
     [Fact]
+    public async Task ReadinessRejectsMissingRuntimeProfileAndBuildEndpointStaysDisabled()
+    {
+        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("BuildIntelligence:Runtime:ProbeEnabled", "true");
+            builder.UseSetting("BuildIntelligence:Runtime:Mode", "RolesAnywhere");
+            builder.UseSetting("BuildIntelligence:Runtime:AccountId", "549509005555");
+            builder.UseSetting("BuildIntelligence:Runtime:Region", "us-east-1");
+            builder.UseSetting("BuildIntelligence:Runtime:RoleName", "improved-train-builds-runtime-dev");
+            builder.UseSetting("BuildIntelligence:Runtime:ProfileName", "improved-train-runtime");
+            builder.UseSetting("BuildIntelligence:Runtime:ProfilePath", Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")));
+        });
+        using var client = factory.CreateClient();
+        using var readiness = await client.GetAsync("/health/ready", TestContext.Current.CancellationToken);
+        using var builds = await client.GetAsync("/api/v1/builds/champions/1", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, readiness.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, builds.StatusCode);
+    }
+
+    [Fact]
     public async Task EnabledHistoricalBuildApiReturnsSyntheticContractWithoutPuuids()
     {
         await using var factory = new HistoricalBuildApiFactory();
