@@ -353,3 +353,8 @@ Las secciones siguientes conservan hitos históricos. Sus referencias a EF, Redi
 ## Mantenimiento detectado en T04.11
 
 - [ ] **P1 — Zod transitivo de desarrollo:** revisar GHSA-mrhx-c7xc-m3w5 y actualización compatible a versión corregida (4.6.6+). Alcance: lockfile/toolchain frontend; aceptación: audit completo sin ese aviso y pruebas/lint/tipos/build aprobados. Depende de revisar el consumidor transitivo; sin cambios mayores, `audit fix --force` ni ampliación funcional. Producción actualmente conserva cero vulnerabilidades.
+
+## ECHO-HOME-FIX (2026-12-09)
+
+- [x] Encabezado con altura intrínseca y grupos responsive; Spectator con PUUID directo y pruebas simuladas.
+- [ ] Revisión del PO de capturas y Draft; confirmar partida real y plataforma cuando la credencial permita Account-V1 (403 actual).

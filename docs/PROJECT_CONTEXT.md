@@ -8,6 +8,14 @@ El aparente bloqueo era la inspección de un nodo DOM en una aserción de cierre
 incorrecta tras Tab; el siguiente botón abría su tooltip correctamente.
 Detalle en [ECHO_HISTORY_FIX.md](design/ECHO_HISTORY_FIX.md).
 Publicación limitada a sandbox 8082 y PR Draft, pendiente de aprobación PO.
+## ECHO-HOME-FIX — revisión pendiente (2026-12-09)
+
+Corrección aislada del encabezado y del PUUID de Spectator-V5 desde main,
+sin incorporar PR #150/#151 ni parches locales del historial. Preview
+independiente en 8083; 8080/8081/8082 conservados. Frontend 115 pruebas y
+.NET 198 pruebas aprobadas. Consulta real bloqueada por HTTP 403 en
+Account-V1/americas: no confirma plataforma ni partida de la cuenta.
+Informe, evidencia y siguiente paso: [ECHO_HOME_FIX](releases/ECHO_HOME_FIX.md).
 
 ## Consolidación Home final — RELEASE-07
 

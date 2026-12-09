@@ -84,7 +84,8 @@ const es = {
     noMatches: "Sin partidas recuperadas",
     activeGame: "Partida en curso",
     checkingActive: "Comprobando si hay una partida en curso…",
-    noActive: "No se detectó una partida en curso",
+    noActive: "No se encontró partida activa",
+    activeRestricted: "Información no disponible o restringida",
     notDisconnected:
       "Este estado corresponde a la última consulta y no indica que el jugador esté desconectado.",
     checkAgain: "Volver a comprobar",
@@ -480,7 +481,8 @@ const en = {
     noMatches: "No matches retrieved",
     activeGame: "Active game",
     checkingActive: "Checking for an active game…",
-    noActive: "No active game detected",
+    noActive: "No active game found",
+    activeRestricted: "Information unavailable or restricted",
     notDisconnected:
       "This status reflects the latest check and does not mean the player is disconnected.",
     checkAgain: "Check again",
@@ -869,7 +871,8 @@ const ptBR = {
     noMatches: "Nenhuma partida recuperada",
     activeGame: "Partida em andamento",
     checkingActive: "Verificando se há uma partida em andamento…",
-    noActive: "Nenhuma partida em andamento detectada",
+    noActive: "Nenhuma partida em andamento encontrada",
+    activeRestricted: "Informação indisponível ou restrita",
     notDisconnected:
       "Este status corresponde à consulta mais recente e não significa que o jogador esteja desconectado.",
     checkAgain: "Verificar novamente",

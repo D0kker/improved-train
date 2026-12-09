@@ -234,39 +234,9 @@ public sealed class RiotApiClient(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(puuid);
 
-        var summonerPath = $"lol/summoner/v4/summoners/by-puuid/{Uri.EscapeDataString(puuid)}";
-        using var summonerResponse = await SendGetAsync(
-            summonerPath,
-            "summoner",
-            cancellationToken,
-            options.GetPlatformBaseUri())
-            .ConfigureAwait(false);
-        if (summonerResponse.StatusCode == HttpStatusCode.NotFound)
-        {
-            return null;
-        }
-
-        if (!summonerResponse.IsSuccessStatusCode)
-        {
-            throw new RiotApiException(summonerResponse.StatusCode);
-        }
-
-        var summoner = await summonerResponse.Content.ReadFromJsonAsync<SummonerResponse>(
-            cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (summoner is null)
-        {
-            throw new RiotApiException(HttpStatusCode.BadGateway);
-        }
-
-        var spectatorIdentity = !string.IsNullOrWhiteSpace(summoner.Id)
-            ? summoner.Id
-            : summoner.Puuid;
-        if (string.IsNullOrWhiteSpace(spectatorIdentity))
-        {
-            throw new RiotApiException(HttpStatusCode.BadGateway);
-        }
-
-        var activePath = $"lol/spectator/v5/active-games/by-summoner/{Uri.EscapeDataString(spectatorIdentity)}";
+        // Spectator-V5 getCurrentGameInfoByPuuid takes encryptedPUUID despite the by-summoner path.
+        // https://developer.riotgames.com/apis#spectator-v5/GET_getCurrentGameInfoByPuuid
+        var activePath = $"lol/spectator/v5/active-games/by-summoner/{Uri.EscapeDataString(puuid)}";
         using var activeResponse = await SendGetAsync(
             activePath,
             "active_game",
