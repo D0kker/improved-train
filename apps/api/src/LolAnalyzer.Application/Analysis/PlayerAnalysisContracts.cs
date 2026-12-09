@@ -136,7 +136,11 @@ public sealed record MatchParticipantDetail(
     int Kills,
     int Deaths,
     int Assists,
-    bool Win);
+    bool Win)
+{
+    public IReadOnlyList<int>? ItemIds { get; init; }
+    public int? RoleBoundItemId { get; init; }
+}
 
 public sealed record MatchTeamDetail(
     int TeamId,

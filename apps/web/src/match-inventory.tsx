@@ -11,6 +11,49 @@ type Item = {
 };
 export type ItemCatalog = Record<string, Item>;
 
+const itemCatalogRequests = new Map<string, Promise<ItemCatalog>>();
+
+function requestItemCatalog(locale: string): Promise<ItemCatalog> {
+  const key = `schema=2:${locale}`;
+  const pending = itemCatalogRequests.get(key);
+  if (pending) return pending;
+  const request = fetch(
+    `/api/assets/item-catalog?locale=${encodeURIComponent(locale)}&schema=2`,
+  )
+    .then((response) => {
+      if (!response.ok) throw new Error("catalog unavailable");
+      return response.json() as Promise<ItemCatalog>;
+    })
+    .catch((error: unknown) => {
+      itemCatalogRequests.delete(key);
+      throw error;
+    });
+  itemCatalogRequests.set(key, request);
+  return request;
+}
+
+export function useItemCatalog(locale: string, enabled: boolean) {
+  const [loaded, setLoaded] = useState<{
+    locale: string;
+    items: ItemCatalog;
+  } | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    void requestItemCatalog(locale)
+      .then((items) => {
+        if (active) setLoaded({ locale, items });
+      })
+      .catch(() => {
+        if (active) setLoaded({ locale, items: {} });
+      });
+    return () => {
+      active = false;
+    };
+  }, [enabled, locale]);
+  return loaded?.locale === locale ? loaded.items : null;
+}
+
 function Slot({
   item,
   label,

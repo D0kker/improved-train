@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using LolAnalyzer.Application.Jobs;
+using LolAnalyzer.Application.Analysis;
 using LolAnalyzer.Application.Riot;
 using LolAnalyzer.Application.Stateless;
 using LolAnalyzer.Testing;
@@ -18,6 +19,40 @@ namespace LolAnalyzer.IntegrationTests;
 
 public sealed class StatelessEndpointTests
 {
+    [Fact]
+    public async Task MatchDetailIncludesEachParticipantsInventoryAndPositionWithAndWithoutOwner()
+    {
+        await using var factory = new StatelessApiFactory();
+        factory.Riot.InventoryForEveryParticipant = true;
+        using var client = factory.CreateClient();
+
+        var direct = await client.GetFromJsonAsync<MatchDetail>(
+            "/api/v1/matches/LA1_TARGET?platformRegion=LA1",
+            TestContext.Current.CancellationToken);
+        var directParticipants = direct!.Teams.SelectMany(team => team.Participants).ToArray();
+        Assert.Equal(10, directParticipants.Length);
+        Assert.Equal("TOP", directParticipants[0].TeamPosition);
+        Assert.Equal("JUNGLE", directParticipants[1].TeamPosition);
+        Assert.Equal("MIDDLE", directParticipants[2].TeamPosition);
+        Assert.Equal("BOTTOM", directParticipants[3].TeamPosition);
+        Assert.Equal("UTILITY", directParticipants[4].TeamPosition);
+        Assert.Equal(Enumerable.Range(0, 7).Select(slot => 1030 + slot), directParticipants[3].ItemIds);
+        Assert.Equal(3006, directParticipants[3].RoleBoundItemId);
+        Assert.Null(directParticipants[8].ItemIds);
+        Assert.Null(directParticipants[8].RoleBoundItemId);
+
+        var analyzed = await client.GetFromJsonAsync<MatchDetail>(
+            "/api/v1/matches/LA1_TARGET?ownerPuuid=owner&platformRegion=LA1",
+            TestContext.Current.CancellationToken);
+        var analyzedParticipants = analyzed!.Teams.SelectMany(team => team.Participants).ToArray();
+        Assert.Equal(10, analyzedParticipants.Length);
+        Assert.Equal(Enumerable.Range(0, 7).Select(slot => 1000 + slot), analyzedParticipants[0].ItemIds);
+        Assert.Equal("UTILITY", analyzedParticipants[4].TeamPosition);
+        Assert.Equal(3006, analyzedParticipants[3].RoleBoundItemId);
+        Assert.Null(analyzedParticipants[8].ItemIds);
+        Assert.Equal(2, factory.Riot.Details["LA1_TARGET"]);
+    }
+
     [Fact]
     public async Task SearchReturnsFiveMatchesAndNoJobIsCreated()
     {

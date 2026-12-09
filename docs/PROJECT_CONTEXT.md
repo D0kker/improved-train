@@ -1,3 +1,18 @@
+## ECHO-MATCH-UX-02 — detalle de partida unificado (2026-12-09)
+
+Implementación aislada `feature/echo-match-ux-02` desde `origin/main`
+`196cd7075472d7f85ac364336144bc936cad77dd`. El detalle usa superficies y
+patrones Echo, dos paneles de equipo responsive y diez inventarios finales
+reutilizando el catálogo por locale y `MatchInventory`; relaciones históricas
+secundarias quedan en disclosures accesibles. El contrato de participante
+expone `itemIds` y `roleBoundItemId` opcionales desde Match-V5 sin nuevas
+llamadas Riot. Capturas de fixture sintético y matriz Chromium 1672/1440/1366/
+1024/768/390 en [ECHO-MATCH-UX-02](design/ECHO_MATCH_UX_02/README.md).
+Validación local: frontend 134 tests, lint, type-check, build; .NET 153
+unitarias (2 omitidas), 51 integración (1 omitida), build API y diff-check.
+Rama y PR Draft pendientes de publicación/revisión. No se desplegó; 8080,
+8082 y 8083 permanecieron intactos.
+
 # Contexto vivo del proyecto
 
 ## ECHO-INVENTORY-FIX — botas verificadas por posición

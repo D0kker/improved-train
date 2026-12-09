@@ -23,6 +23,7 @@ import { presentMatchRelations } from "@/src/match-relations";
 import { useLocale, useTranslations } from "next-intl";
 import { apiErrorMessageKey } from "@/src/i18n/errors";
 import { inlineMatchRelations } from "@/src/inline-match-relations";
+import { MatchInventory, useItemCatalog } from "@/src/match-inventory";
 
 type MatchDetailProps = {
   matchId: string;
@@ -185,6 +186,32 @@ function MatchDetailContent({
   const inline = match
     ? inlineMatchRelations(match, relationships, coverage, ownerPuuid)
     : null;
+  const hasInventories = Boolean(
+    match?.teams.some((team) =>
+      team.participants.some(
+        (participant) =>
+          Array.isArray(participant.itemIds) &&
+          participant.itemIds.length === 7,
+      ),
+    ),
+  );
+  const itemCatalog = useItemCatalog(locale, hasInventories);
+  const roleLabel = (position?: string) => {
+    switch (position) {
+      case "TOP":
+        return t("roleTop");
+      case "JUNGLE":
+        return t("roleJungle");
+      case "MIDDLE":
+        return t("roleMiddle");
+      case "BOTTOM":
+        return t("roleBottom");
+      case "UTILITY":
+        return t("roleSupport");
+      default:
+        return t("roleUnavailable");
+    }
+  };
   const coverageVariant =
     coverage?.status === "complete"
       ? "success"
@@ -351,10 +378,7 @@ function MatchDetailContent({
             </section>
             <section aria-labelledby="match-teams-title">
               <header className="analysis-section-heading">
-                <div>
-                  <p className="eyebrow">{t("participants")}</p>
-                  <h2 id="match-teams-title">{t("teams")}</h2>
-                </div>
+                <h2 id="match-teams-title">{t("teamsHeading")}</h2>
               </header>
               {match.teams.length ? (
                 <div className="analysis-teams-grid">
@@ -413,8 +437,17 @@ function MatchDetailContent({
                             {team.participants.map((p, i) => {
                               const history = inline?.history(p.puuid);
                               const allies = inline?.priorAllies(p.puuid) ?? [];
+                              const groupLabels = p.puuid
+                                ? (inline?.labels.get(p.puuid) ?? [])
+                                : [];
                               const isOwner =
                                 !!p.puuid && p.puuid === ownerPuuid;
+                              const hasHistoryDetails = Boolean(
+                                ownerPuuid &&
+                                (history?.kind !== "empty" ||
+                                  groupLabels.length > 0 ||
+                                  allies.length > 0),
+                              );
                               return (
                                 <li
                                   key={p.puuid || `${p.championId}-${i}`}
@@ -445,7 +478,8 @@ function MatchDetailContent({
                                           <span>#{p.tagLine}</span>
                                           <small>
                                             {p.championName ||
-                                              t("championUnavailable")}
+                                              t("championUnavailable")}{" "}
+                                            · {roleLabel(p.teamPosition)}
                                           </small>
                                         </span>
                                       </PlayerProfileLink>
@@ -468,7 +502,8 @@ function MatchDetailContent({
                                           ) : null}
                                           <small>
                                             {p.championName ||
-                                              t("championUnavailable")}
+                                              t("championUnavailable")}{" "}
+                                            · {roleLabel(p.teamPosition)}
                                           </small>
                                         </span>
                                       </div>
@@ -481,57 +516,6 @@ function MatchDetailContent({
                                         >
                                           {common("observedPlayer")}
                                         </Badge>
-                                      )}
-                                      {p.puuid &&
-                                        inline?.labels
-                                          .get(p.puuid)
-                                          ?.map((label) => (
-                                            <Badge
-                                              variant="partial"
-                                              className="analysis-group-badge"
-                                              key={label}
-                                            >
-                                              {t("inlineGroup", { label })}
-                                            </Badge>
-                                          ))}
-                                      {!isOwner &&
-                                        history &&
-                                        history.kind !== "empty" && (
-                                          <Badge
-                                            variant={
-                                              history.kind === "known"
-                                                ? history.partial
-                                                  ? "partial"
-                                                  : "info"
-                                                : history.kind === "partial"
-                                                  ? "partial"
-                                                  : history.kind ===
-                                                      "unavailable"
-                                                    ? "warning"
-                                                    : "neutral"
-                                            }
-                                            className={`analysis-inline-history analysis-inline-history--${history.kind}`}
-                                          >
-                                            {history.kind === "known"
-                                              ? `${t("inlineHistory", { count: history.pair.matchesTogether, allies: history.pair.allyMatches, rivals: history.pair.enemyMatches })}${history.partial ? ` · ${t("inlinePartial")}` : ""}`
-                                              : history.kind === "partial"
-                                                ? t("inlineIncomplete")
-                                                : history.kind === "identity"
-                                                  ? t("inlineIdentity")
-                                                  : t("inlineUnavailable")}
-                                          </Badge>
-                                        )}
-                                      {allies.length > 0 && (
-                                        <span className="analysis-inline-history">
-                                          {t("inlineAllies")}:{" "}
-                                          {allies
-                                            .map(
-                                              (name) =>
-                                                name ??
-                                                common("unidentifiedPlayer"),
-                                            )
-                                            .join(", ")}
-                                        </span>
                                       )}
                                     </div>
                                   </div>
@@ -548,6 +532,68 @@ function MatchDetailContent({
                                     </strong>
                                     <span>K / D / A</span>
                                   </div>
+                                  <div className="analysis-participant-inventory">
+                                    <MatchInventory
+                                      ids={p.itemIds}
+                                      roleBoundItemId={p.roleBoundItemId}
+                                      teamPosition={p.teamPosition}
+                                      catalog={itemCatalog}
+                                    />
+                                  </div>
+                                  {hasHistoryDetails && history ? (
+                                    <details className="analysis-participant-history">
+                                      <summary>{t("historyDetails")}</summary>
+                                      <div className="analysis-participant-history-content">
+                                        {!isOwner &&
+                                          history.kind !== "empty" && (
+                                            <Badge
+                                              variant={
+                                                history.kind === "known"
+                                                  ? history.partial
+                                                    ? "partial"
+                                                    : "info"
+                                                  : history.kind === "partial"
+                                                    ? "partial"
+                                                    : history.kind ===
+                                                        "unavailable"
+                                                      ? "warning"
+                                                      : "neutral"
+                                              }
+                                              className={`analysis-inline-history analysis-inline-history--${history.kind}`}
+                                            >
+                                              {history.kind === "known"
+                                                ? `${t("inlineHistory", { count: history.pair.matchesTogether, allies: history.pair.allyMatches, rivals: history.pair.enemyMatches })}${history.partial ? ` · ${t("inlinePartial")}` : ""}`
+                                                : history.kind === "partial"
+                                                  ? t("inlineIncomplete")
+                                                  : history.kind === "identity"
+                                                    ? t("inlineIdentity")
+                                                    : t("inlineUnavailable")}
+                                            </Badge>
+                                          )}
+                                        {allies.length > 0 && (
+                                          <Badge variant="neutral">
+                                            {t("inlineAllies")}:{" "}
+                                            {allies
+                                              .map(
+                                                (name) =>
+                                                  name ??
+                                                  common("unidentifiedPlayer"),
+                                              )
+                                              .join(", ")}
+                                          </Badge>
+                                        )}
+                                        {groupLabels.map((label) => (
+                                          <Badge
+                                            variant="partial"
+                                            className="analysis-group-badge"
+                                            key={label}
+                                          >
+                                            {t("inlineGroup", { label })}
+                                          </Badge>
+                                        ))}
+                                      </div>
+                                    </details>
+                                  ) : null}
                                 </li>
                               );
                             })}

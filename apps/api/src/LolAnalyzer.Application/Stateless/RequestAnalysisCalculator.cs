@@ -21,7 +21,11 @@ public sealed class RequestAnalysisCalculator(
             .Select(team => new MatchTeamDetail(team.Key, team.OrderBy(player => player.ParticipantId)
                 .Select(player => new MatchParticipantDetail(player.Puuid, player.GameName ?? "", player.TagLine ?? "",
                     player.TeamId, player.ParticipantId, player.ChampionId, player.ChampionName,
-                    player.TeamPosition, player.Kills, player.Deaths, player.Assists, player.Win)).ToArray())).ToArray());
+                    player.TeamPosition, player.Kills, player.Deaths, player.Assists, player.Win)
+                {
+                    ItemIds = player.ItemIds,
+                    RoleBoundItemId = player.RoleBoundItemId,
+                }).ToArray())).ToArray());
 
     public static DashboardMatchEvidence Evidence(RiotMatchData match, string ownerPuuid, string platform)
     {

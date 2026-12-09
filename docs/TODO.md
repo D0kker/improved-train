@@ -1,3 +1,11 @@
+## ECHO-MATCH-UX-02 — detalle de partida e inventarios
+
+- [x] Basar rama/worktree aislados en `origin/main` `196cd707` y conservar los demás worktrees y stashes.
+- [x] Unificar el detalle con Echo, diez inventarios Match-V5, roles históricos, relaciones accesibles e i18n.
+- [x] Validar 134 pruebas frontend, lint, type-check, build; .NET 153 unitarias (2 omitidas), 51 integración (1 omitida), build API y diff-check.
+- [x] Capturar fixtures sintéticos y comprobar 1672/1440/1366/1024/768/390 px; evidencia: [capturas](design/ECHO_MATCH_UX_02/README.md).
+- [ ] Publicar la rama por remoto SSH verificado y abrir PR Draft; esperar revisión/CI del PO. No fusionar ni desplegar.
+
 # Roadmap
 
 ## RELEASE-07 — Home final
