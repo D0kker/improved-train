@@ -55,12 +55,13 @@ observaciones del rol MIDDLE y calculó una victoria.
 | WRU total | 141 | 121 |
 | Almacenamiento tabla + GSI, estimado por atributos | 70.613 bytes | 52.229 bytes |
 | RRU tabla, consulta inicial incluida la captura | 6,5 | no comparable |
-| RRU tabla, diez consultas repetidas | 65,5 | no comparable |
+| RRU tabla, diez consultas repetidas y una lectura de verificación | 65,5 | no comparable |
 | Latencia consulta inicial | 14.358,1 ms | no comparable |
 | Latencia diez consultas repetidas | 1.619,7 ms | no comparable |
 
 Los RRU iniciales incluyen búsquedas de snapshot y estado de completitud. Los
-RRU repetidos se deben a leer el snapshot completo para cada jugador; no hubo
+RRU repetidos incluyen 21 `Query`: cada una de las diez consultas leyó
+snapshot y estado META, y la aserción final leyó otro snapshot. No hubo
 llamadas redundantes al mock Riot. El almacenamiento es estimación del tamaño
 de los atributos DynamoDB, no una métrica de facturación. La referencia F4B.4
 usaba también diez participantes y cien eventos. No se hizo prueba de carga.

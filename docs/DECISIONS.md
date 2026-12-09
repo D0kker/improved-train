@@ -9,14 +9,18 @@
   compañeros y adversarios desde Team ID; el rival de línea solo se guarda ante
   una posición única. Detalle e historial de objetos tienen completitud
   independiente; los eventos se ordenan por timestamp y orden de origen, sin
-  fabricar datos ausentes.
+  fabricar datos ausentes. La captura Build Intelligence admite únicamente
+  partidas finalizadas `CLASSIC`/`MATCHED_GAME` en mapa 11 y colas públicas
+  400/420/430/440/480/490; custom y modos no revisados quedan fuera.
 - Razón: una consulta de cualquiera de los participantes debe producir una
   observación para cada jugador sin duplicar la partida ni volver a descargar
   detalles completos.
 - Consecuencias: `pk` queda `MATCH#{matchId}` y la región es atributo. El orden
   estable forma parte de la clave timeline. La lectura de snapshots completos
   cuesta más RRU que consultar solo el GSI; las estimaciones locales están en
-  `docs/BUILD_INTELLIGENCE_DYNAMODB.md` y no sustituyen una medición AWS.
+  `docs/BUILD_INTELLIGENCE_DYNAMODB.md` y no sustituyen una medición AWS. La
+  restricción de colas reduce el alcance del piloto y requiere revisar el
+  catálogo oficial si Riot cambia IDs; no acredita aprobación de Riot.
 
 ## D-050 — PKI local Docker y acceso IAM F4C acotado
 

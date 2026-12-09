@@ -176,7 +176,11 @@ public sealed class OnDemandAnalysisService(
         foreach (var match in matches.DistinctBy(item => item.RiotMatchId, StringComparer.Ordinal))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (match.GameEndTimestamp == default || match.Participants.Count != 10
+            // The pilot only captures completed, public Summoner's Rift 5v5 queues.
+            // Custom matches require explicit player opt-in before public history use.
+            if (match.GameEndTimestamp == default || match.GameMode != "CLASSIC" ||
+                match.GameType != "MATCHED_GAME" || match.MapId != 11 ||
+                match.QueueId is not (400 or 420 or 430 or 440 or 480 or 490) || match.Participants.Count != 10
                 || match.Participants.Select(player => player.Puuid).Distinct(StringComparer.Ordinal).Count() != 10
                 || match.Participants.Select(player => player.ParticipantId).Distinct().Count() != 10
                 || match.Participants.GroupBy(player => player.TeamId).Count() != 2

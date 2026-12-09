@@ -1,5 +1,20 @@
 # Contexto vivo del proyecto
 
+## F5B — activación real preparada, aún NO-GO (2026-12-09)
+
+Se contrastó la matriz de #114 con General Policies, League, Portal y API
+Terms vigentes; [matriz, latencia, piloto y costos](BUILD_INTELLIGENCE_F5A_COMPLIANCE.md)
+y [solicitud en inglés para Riot](BUILD_INTELLIGENCE_RIOT_APPLICATION.md).
+La captura ahora excluye custom y modos no revisados con una guarda de colas
+Summoner's Rift 5v5 probada con mocks. No hay evidencia del estado de registro
+ni respuesta de Riot para almacenar diez participantes/timeline y relaciones.
+Antes de datos reales faltan cupo diario durable de 100 Match ID nuevos,
+borrado verificable por PUUID, métricas F5A runtime, retención aprobada, clave
+adecuada y autorización PO. La primera consulta sintética F5A tardó 14,36 s;
+el pacing de 111 escrituras a 125 ms domina el tiempo. El piloto propuesto es
+privado, sin backfill ni API Build Intelligence pública, con meta USD 5/mes.
+Todas las flags reales siguen apagadas. F4C permanece aplazada en #155.
+
 ## F5A — captura integral sintética validada en Development (2026-12-09)
 
 SSO DataTester verificado por STS; backend temporal en Development respondió

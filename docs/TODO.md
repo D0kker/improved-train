@@ -19,6 +19,21 @@
   eventos, métricas, recuperación parcial y limpieza por manifiesto. Ver
   [resultados F5A](BUILD_INTELLIGENCE_F5A_RESULTS.md). #114 sigue bloqueando
   ingesta Riot real, backfill y API pública.
+- [x] F5B: contrastar #114 con políticas oficiales, preparar solicitud en
+  inglés, analizar latencia y costos F5A, y documentar un piloto privado;
+  [matriz y guardas](BUILD_INTELLIGENCE_F5A_COMPLIANCE.md).
+- [x] F5B: excluir de captura Build Intelligence custom, ARAM, colas ausentes y
+  modos no revisados; prueba focalizada con mocks.
+- [ ] #114: el PO registra/actualiza el producto y obtiene respuesta de Riot
+  sobre diez participantes, timeline, relaciones, publicación y retención;
+  confirmar clave adecuada para piloto privado.
+- [ ] Antes de ingesta real: aprobar retención y borrado, implementar cupo
+  diario durable de 100 Match ID nuevos, localización/borrado por PUUID y
+  métricas F5A runtime; verificar atribución Riot visible en toda interfaz
+  piloto y minimizar PUUID en respuestas públicas; probar las guardas con
+  fixtures.
+- [ ] PO autoriza por separado una ventana piloto privada, presupuesto meta
+  USD 5/mes y custodia del secreto; mantener backfill y API pública apagados.
 - [ ] Aprobar benchmark de timeline agrupado y caché sensible a expiración.
 
 La especificación original en `lol_network_analyzer_spec.md` conserva el detalle. Esta vista registra alcance y evidencia; no convierte ideas futuras en compromisos.
