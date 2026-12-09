@@ -49,11 +49,14 @@ public sealed class BuildRuntimeOptions
     }
 }
 
+public sealed record BuildRuntimeSessionObservation(DateTimeOffset VerifiedAt, DateTime? ExpiresAt);
+
 public static class BuildRuntimeClient
 {
     private const string Helper = "/usr/local/bin/aws_signing_helper credential-process ";
 
-    public static AmazonDynamoDBClient Create(BuildRuntimeOptions options, string table, bool development)
+    public static AmazonDynamoDBClient Create(BuildRuntimeOptions options, string table, bool development,
+        Action<BuildRuntimeSessionObservation>? observeSession = null)
     {
         options.Validate(table, development);
         if (options.Mode == BuildRuntimeMode.Local)
@@ -65,7 +68,7 @@ public static class BuildRuntimeClient
                 MaxErrorRetry = 0
             });
 
-        return new AmazonDynamoDBClient(new VerifiedBuildCredentials(CreateSource(options, Environment.GetEnvironmentVariable), VerifyWithStsAsync),
+        return new AmazonDynamoDBClient(new VerifiedBuildCredentials(CreateSource(options, Environment.GetEnvironmentVariable), VerifyWithStsAsync, observeSession),
             new AmazonDynamoDBConfig
             {
                 RegionEndpoint = RegionEndpoint.USEast1,
@@ -123,7 +126,8 @@ public static class BuildRuntimeClient
 // The SDK owns expiration and refresh. Validate the exact resulting session before
 // handing it to the signer, including each replacement issued after a refresh.
 internal sealed class VerifiedBuildCredentials(AWSCredentials source,
-    Func<ImmutableCredentials, Task<(string? Account, string? Arn)>> verify) : AWSCredentials
+    Func<ImmutableCredentials, Task<(string? Account, string? Arn)>> verify,
+    Action<BuildRuntimeSessionObservation>? observeSession = null) : AWSCredentials
 {
     private ImmutableCredentials? verified;
     private readonly object sync = new();
@@ -165,6 +169,8 @@ internal sealed class VerifiedBuildCredentials(AWSCredentials source,
         if (account != BuildRuntimeOptions.DevelopmentAccount || arn is null ||
             !arn.StartsWith(prefix, StringComparison.Ordinal) || arn.Length == prefix.Length || arn[prefix.Length..].Contains('/'))
             throw new InvalidOperationException("Unexpected build runtime session.");
+        observeSession?.Invoke(new BuildRuntimeSessionObservation(
+            DateTimeOffset.UtcNow, (source as RefreshingAWSCredentials)?.Expiration?.ToUniversalTime()));
         lock (sync) verified = current.Copy();
     }
 

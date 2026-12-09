@@ -121,11 +121,12 @@ public sealed class BuildRuntimeIdentityTests
     {
         var source = new SimulatedSdkProvider();
         var checks = 0;
+        var observations = new List<BuildRuntimeSessionObservation>();
         var provider = new VerifiedBuildCredentials(source, _ =>
         {
             checks++;
             return Task.FromResult<(string?, string?)>((Account, Arn));
-        });
+        }, observations.Add);
         Assert.Equal("first", (await provider.GetCredentialsAsync()).Token);
         Assert.Equal("first", (await provider.GetCredentialsAsync()).Token);
         Assert.Equal(1, checks);
@@ -134,6 +135,7 @@ public sealed class BuildRuntimeIdentityTests
         source.Token = "replacement";
         Assert.Equal("replacement", (await provider.GetCredentialsAsync()).Token);
         Assert.Equal(2, checks);
+        Assert.Equal(2, observations.Count);
     }
 
     private sealed class SimulatedSdkProvider : AWSCredentials

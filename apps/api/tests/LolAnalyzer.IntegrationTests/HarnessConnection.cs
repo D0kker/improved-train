@@ -64,15 +64,20 @@ public sealed class HarnessConnection : IDisposable
 
     internal static void GuardAws(string profile, string roleName, Func<string, string?> environment)
     {
-        foreach (var variable in new[] { "CI", "GITHUB_ACTIONS", "GITLAB_CI", "TF_BUILD", "JENKINS_URL", "BUILDKITE", "CIRCLECI", "CODEBUILD_BUILD_ID" })
-            if (!string.IsNullOrEmpty(environment(variable)))
-                throw new InvalidOperationException("AWS harness is forbidden in CI.");
+        RejectCi(environment);
         if (environment("BUILD_INTEL_AWS_OPT_IN") != "true")
             throw new InvalidOperationException("AWS harness requires BUILD_INTEL_AWS_OPT_IN=true.");
         if (!string.Equals(profile, Profile, StringComparison.Ordinal))
             throw new InvalidOperationException("An explicit dedicated profile is required.");
         if (string.IsNullOrWhiteSpace(roleName) || !Regex.IsMatch(roleName, "^AWSReservedSSO_ImprovedTrain-DataTester_[0-9a-fA-F]+$", RegexOptions.CultureInvariant))
             throw new InvalidOperationException("The exact dedicated SSO role name is required.");
+    }
+
+    internal static void RejectCi(Func<string, string?> environment)
+    {
+        foreach (var variable in new[] { "CI", "GITHUB_ACTIONS", "GITLAB_CI", "TF_BUILD", "JENKINS_URL", "BUILDKITE", "CIRCLECI", "CODEBUILD_BUILD_ID" })
+            if (!string.IsNullOrEmpty(environment(variable)))
+                throw new InvalidOperationException("AWS harness is forbidden in CI.");
     }
 
     internal static void ValidateIdentity(string? account, string? arn, string expectedRoleName)

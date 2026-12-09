@@ -35,6 +35,18 @@ USER app
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "LolAnalyzer.Api.dll"]
 
+# Explicit test target, separate from the API image and used only for F4C.2.
+FROM build AS roles-anywhere-test-build
+COPY apps/api/tests/LolAnalyzer.IntegrationTests apps/api/tests/LolAnalyzer.IntegrationTests
+COPY apps/api/tests/LolAnalyzer.UnitTests/StatelessFixture.cs apps/api/tests/LolAnalyzer.UnitTests/
+RUN dotnet publish apps/api/tests/LolAnalyzer.IntegrationTests/LolAnalyzer.IntegrationTests.csproj \
+    --configuration Release --output /app/tests
+
+FROM roles-anywhere-runtime AS roles-anywhere-runtime-test
+WORKDIR /tests
+COPY --from=roles-anywhere-test-build /app/tests ./
+ENTRYPOINT ["dotnet", "LolAnalyzer.IntegrationTests.dll", "-class", "LolAnalyzer.IntegrationTests.BuildRuntimeAwsTests"]
+
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS runtime
 WORKDIR /app
 COPY --from=build --chown=app:app /app/publish ./

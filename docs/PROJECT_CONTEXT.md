@@ -1,5 +1,13 @@
 # Contexto vivo del proyecto
 
+## F4C.2 — preflight y pruebas locales listos
+
+El escenario runtime y la limpieza DataTester están separados. Build Release,
+DynamoDB Local y guardas pasan. El aprovisionamiento está pendiente del
+permiso para el stack runtime y la aprobación de la CA definitiva.
+[Estado y procedimiento F4C.2](BUILD_INTELLIGENCE_F4C2_STATUS.md).
+#114 sigue bloqueando datos Riot reales.
+
 ## F4C — identidad runtime candidata
 
 IAM Roles Anywhere con CA autogestionada, sesiones de 900 s y rol con la

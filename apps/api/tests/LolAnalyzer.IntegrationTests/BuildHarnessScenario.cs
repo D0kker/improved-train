@@ -195,10 +195,10 @@ internal sealed class BuildHarnessScenario : IDisposable
         }
     }
 
-    private MatchBuildSnapshot Snapshot(string suffix, bool complete, DateTimeOffset timestamp, string patch = "16.1") => new(
+    private MatchBuildSnapshot Snapshot(string suffix, bool complete, DateTimeOffset timestamp, string patch = "16.1", int? syntheticChampion = null) => new(
         "build-v1", $"QA-{runId}-{suffix}", "la1", $"{patch}.1", patch, null, 420, timestamp, 1800,
         Enumerable.Range(1, 10).Select(i => new ParticipantBuildSnapshot(
-            $"synthetic-{runId}-{i}", i, i <= 5 ? 100 : 200, championId, "MIDDLE", "fixture", i % 2 == 0,
+            $"synthetic-{runId}-{i}", i, i <= 5 ? 100 : 200, syntheticChampion ?? championId, "MIDDLE", "fixture", i % 2 == 0,
             3, 2, 5, 100, 9000, 10000, 12, 4, 14,
             new RuneSnapshot("8000", "8100", [8005, 9111], [5008, 5008, 5001]), [1001, 3031, 0, 0, 0, 0, 3340], null)).ToArray(),
         complete ? [new PurchaseTimelineEvent(1000, 1, "ITEM_PURCHASED", 1001, null, false)] : [], complete);
@@ -324,12 +324,79 @@ internal sealed class BuildHarnessScenario : IDisposable
         Assert.False(File.Exists(manifestPath));
     }
 
+    internal static int RuntimeChampion(string id) =>
+        1_000_000_000 + (int)(uint.Parse(id.AsSpan(0, 8), System.Globalization.NumberStyles.HexNumber,
+            System.Globalization.CultureInfo.InvariantCulture) % 800_000_000);
+
+    public async Task RunRuntimeAsync(Func<bool> renewalObserved, string expectedArn, CancellationToken token)
+    {
+        var repository = new DynamoDbBuildRepository(Store, new DynamoDbBuildRepositoryOptions
+        {
+            Enabled = true, TableName = table, RetentionDays = 30, MaxAttempts = 2, DelayAsync = RetryDelayAsync
+        });
+        var champion = RuntimeChampion(runId);
+        var snapshot = Snapshot("runtime", true, DateTimeOffset.UtcNow, syntheticChampion: champion);
+        var description = await client.DescribeTableAsync(table, token);
+        Assert.Equal(TableStatus.ACTIVE, description.Table.TableStatus);
+        Assert.Equal(expectedArn, description.Table.TableArn);
+
+        var first = await repository.SaveAsync(snapshot, token);
+        Assert.Equal(12, first.Written);
+        Assert.Equal(0, first.Failed);
+        var duplicate = await repository.SaveAsync(snapshot, token);
+        Assert.Equal(12, duplicate.AlreadyPresent);
+        Assert.Equal(0, duplicate.Failed);
+        await AssertRuntimePageAsync(repository, champion, snapshot.MatchId, token);
+
+        while (!renewalObserved())
+        {
+            await Task.Delay(TimeSpan.FromSeconds(30), token);
+            await AssertRuntimePageAsync(repository, champion, snapshot.MatchId, token);
+        }
+    }
+
+    private static async Task AssertRuntimePageAsync(DynamoDbBuildRepository repository, int champion, string matchId, CancellationToken token)
+    {
+        for (var attempt = 0; attempt < 8; attempt++)
+        {
+            var page = await repository.QueryByDimensionAsync("16.1", champion, "MIDDLE", 420, 50, null, token);
+            if (page.Items.Count(x => x.MatchId == matchId) == 10) return;
+            if (attempt < 7) await Task.Delay(250 * (attempt + 1), token);
+        }
+        throw new InvalidOperationException("Runtime GSI did not return the ten synthetic participants.");
+    }
+
+    public static Task CleanupRuntimeAsync(IAmazonDynamoDB dataTester, string path, string expectedTable, CancellationToken cancellationToken) =>
+        CleanupCoreAsync(dataTester, path, expectedTable, null, cancellationToken, async (manifest, token) =>
+        {
+            var champion = RuntimeChampion(manifest.RunId);
+            for (var attempt = 0; attempt < 8; attempt++)
+            {
+                var response = await dataTester.QueryAsync(new QueryRequest
+                {
+                    TableName = expectedTable, IndexName = "by-build-dimension", Limit = 50,
+                    ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES,
+                    KeyConditionExpression = "gsi1pk = :dimension",
+                    FilterExpression = "matchId = :match",
+                    ExpressionAttributeValues = new()
+                    {
+                        [":dimension"] = new() { S = $"BUILD#16.1#{champion}#MIDDLE#420" },
+                        [":match"] = new() { S = $"QA-{manifest.RunId}-runtime" }
+                    }
+                }, token);
+                if (response.Items.Count == 0 && (response.LastEvaluatedKey is null || response.LastEvaluatedKey.Count == 0)) return;
+                if (attempt < 7) await Task.Delay(250 * (attempt + 1), token);
+            }
+            throw new TimeoutException("Runtime GSI cleanup did not converge; manifest retained.");
+        });
+
     public Task CleanupAsync(CancellationToken cancellationToken) => CleanupCoreAsync(client, manifestPath, table, this, cancellationToken);
 
     public static Task CleanupAsync(IAmazonDynamoDB client, string path, string expectedTable, CancellationToken cancellationToken) =>
         CleanupCoreAsync(client, path, expectedTable, null, cancellationToken);
 
-    private static async Task CleanupCoreAsync(IAmazonDynamoDB client, string path, string expectedTable, BuildHarnessScenario? owner, CancellationToken cancellationToken)
+    private static async Task CleanupCoreAsync(IAmazonDynamoDB client, string path, string expectedTable, BuildHarnessScenario? owner, CancellationToken cancellationToken,
+        Func<HarnessManifest, CancellationToken, Task>? checkRuntimeIndex = null)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(2));
@@ -344,6 +411,10 @@ internal sealed class BuildHarnessScenario : IDisposable
                 !(key.Sk == "META#build-v1" || key.Sk.StartsWith($"PARTICIPANT#synthetic-{manifest.RunId}-", StringComparison.Ordinal) || key.Sk.StartsWith("TIMELINE#", StringComparison.Ordinal)))
                 throw new InvalidOperationException("Unsafe synthetic key.");
         }
+        if (checkRuntimeIndex is not null && (manifest.Keys.Count > 12 ||
+            manifest.Keys.Any(key => key.Pk != $"MATCH#la1#QA-{manifest.RunId}-runtime")))
+            throw new InvalidOperationException("Manifest does not belong to the runtime scenario.");
+
         foreach (var key in manifest.Keys)
         {
             if (owner != null && Interlocked.Add(ref owner.cleanupRequests, 2) > MaxCleanupRequests)
@@ -351,6 +422,7 @@ internal sealed class BuildHarnessScenario : IDisposable
             var keyMap = new Dictionary<string, AttributeValue> { ["pk"] = new() { S = key.Pk }, ["sk"] = new() { S = key.Sk } };
             var delete = new DeleteItemRequest { TableName = expectedTable, Key = keyMap, ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES };
             var get = new GetItemRequest { TableName = expectedTable, Key = keyMap, ConsistentRead = true, ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES };
+            if (checkRuntimeIndex is not null) await Task.Delay(125, token);
             if (owner != null) await owner.PaceWriteAsync(token);
             if (owner == null) await client.DeleteItemAsync(delete, token);
             else await owner.MeasureAsync("cleanup", "DeleteItem", () => client.DeleteItemAsync(delete, token), x => x.ConsumedCapacity);
@@ -359,6 +431,7 @@ internal sealed class BuildHarnessScenario : IDisposable
             if (result.Item is { Count: > 0 }) throw new InvalidOperationException("Synthetic cleanup verification failed.");
         }
         if (owner?.BeforeManifestDelete is { } beforeDelete) await beforeDelete(token);
+        if (checkRuntimeIndex is not null) await checkRuntimeIndex(manifest, token);
         File.Delete(path);
     }
 

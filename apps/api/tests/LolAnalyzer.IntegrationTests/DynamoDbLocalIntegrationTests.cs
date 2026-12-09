@@ -70,6 +70,14 @@ public sealed class DynamoDbLocalIntegrationTests
             using var scenario = new BuildHarnessScenario(client, tableName, manifestDirectory);
             await scenario.RunAsync(TestContext.Current.CancellationToken);
             await BuildReferenceBenchmark.RunAsync(client, tableName, manifestDirectory, _ => { }, TestContext.Current.CancellationToken, false);
+            using var runtime = new BuildHarnessScenario(client, tableName, manifestDirectory);
+            using var cleaner = HarnessConnection.CreateLocal(endpoint.AbsoluteUri);
+            var token = TestContext.Current.CancellationToken;
+            var localTable = (await client.DescribeTableAsync(tableName, token)).Table;
+            await runtime.RunRuntimeAsync(() => true, localTable.TableArn, token);
+            Assert.True(File.Exists(runtime.ManifestPath));
+            await BuildHarnessScenario.CleanupRuntimeAsync(cleaner.Client, runtime.ManifestPath, tableName, token);
+            Assert.False(File.Exists(runtime.ManifestPath));
         }
         finally
         {
