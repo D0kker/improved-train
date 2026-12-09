@@ -1,8 +1,14 @@
 "use client";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 
-type Item = { name: string; sprite: string; x: number; y: number };
+type Item = {
+  name: string;
+  sprite: string;
+  x: number;
+  y: number;
+  isBoots?: true;
+};
 export type ItemCatalog = Record<string, Item>;
 
 function Slot({
@@ -16,11 +22,24 @@ function Slot({
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const closeOnScroll = () => setOpen(false);
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("scroll", closeOnScroll, true);
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      window.removeEventListener("scroll", closeOnScroll, true);
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
   return (
     <li
       className={className ? `inventory-slot ${className}` : "inventory-slot"}
-      onMouseEnter={() => setOpen(true)}
-      onMouseOver={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onPointerLeave={() => setOpen(false)}
     >
       <button
         type="button"
@@ -30,9 +49,14 @@ function Slot({
         onPointerEnter={() => setOpen(true)}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
-        onClick={() => setOpen(true)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") setOpen(false);
+        onClick={({ nativeEvent }) => {
+          // Touch may focus the button before dispatching the same gesture's click.
+          if (
+            "pointerType" in nativeEvent &&
+            nativeEvent.pointerType === "touch"
+          )
+            setOpen(true);
+          else setOpen((current) => !current);
         }}
       >
         {item &&
@@ -56,12 +80,7 @@ function Slot({
         )}
       </button>
       {open ? (
-        <span
-          role="tooltip"
-          id={id}
-          className="inventory-tooltip"
-          onMouseEnter={() => setOpen(true)}
-        >
+        <span role="tooltip" id={id} className="inventory-tooltip">
           {label}
         </span>
       ) : null}
@@ -71,14 +90,17 @@ function Slot({
 export function MatchInventory({
   ids,
   roleBoundItemId,
+  teamPosition,
   catalog,
 }: {
   ids?: number[] | null;
   roleBoundItemId?: number | null;
+  teamPosition?: string | null;
   catalog: ItemCatalog | null;
 }) {
   const t = useTranslations("dashboard");
   const roleBoundId =
+    teamPosition === "BOTTOM" &&
     typeof roleBoundItemId === "number" &&
     Number.isInteger(roleBoundItemId) &&
     roleBoundItemId > 0 &&
@@ -93,30 +115,34 @@ export function MatchInventory({
     return (
       <span className="inventory-unavailable">{t("inventoryUnavailable")}</span>
     );
+  const roleBoundItem =
+    roleBoundId === null ? undefined : catalog?.[roleBoundId];
+  const unresolvedItem = catalog ? t("unknownItem") : t("loadingItem");
   return (
     <ul className="match-inventory" aria-label={t("inventory")}>
+      {roleBoundItem?.isBoots === true ? (
+        <Slot
+          key="role-bound"
+          item={roleBoundItem}
+          label={roleBoundItem.name}
+          className="inventory-role-bound"
+        />
+      ) : null}
       {ids.map((id, index) => {
         const item = id > 0 ? catalog?.[id] : undefined;
         const label =
-          id === 0
-            ? t("emptyItemSlot")
-            : item?.name || (catalog ? t("unknownItem") : t("loadingItem"));
+          id === 0 ? t("emptyItemSlot") : item?.name || unresolvedItem;
         return (
           <Slot
             key={index}
             item={item}
             label={label}
-            className={index === ids.length - 1 ? "inventory-trinket" : undefined}
+            className={
+              index === ids.length - 1 ? "inventory-trinket" : undefined
+            }
           />
         );
       })}
-      {roleBoundId !== null ? (
-        <Slot
-          item={catalog?.[roleBoundId]}
-          label={t("bootsItemSlot")}
-          className="inventory-role-bound"
-        />
-      ) : null}
     </ul>
   );
 }

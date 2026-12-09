@@ -363,3 +363,10 @@ Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos n
 - Decisión: incorporar al historial los siete identificadores opcionales del participante consultado y representar los objetos mediante catálogo Data Dragon localizado y láminas same-origin cacheadas.
 - Razón: presentar la evidencia ya disponible sin una consulta Riot nueva ni descargar un recurso externo por cada objeto.
 - Consecuencias: campos ausentes o inválidos producen inventario desconocido; un objeto no presente en el catálogo versionado permanece desconocido. No cambia el cálculo histórico ni garantiza cobertura de objetos de versiones distintas.
+
+## ECHO-HOME-FIX — Spectator-V5 con PUUID (2026-12-09)
+
+- Estado: implementada en rama, pendiente de revisión.
+- Decisión: consultar Spectator-V5 directamente con encryptedPUUID; solo 404 del endpoint de Spectator representa ausencia. El endpoint local active-game presenta 401/403 upstream como 403 seguro; el resto conserva middleware y límites existentes.
+- Razón: el contrato oficial requiere PUUID pese al nombre histórico by-summoner. Un Summoner ID puede producir falsos negativos y el lookup previo agrega otra fuente de ausencia incorrecta.
+- Consecuencias: se elimina un lookup del owner; sin caché de estado activo, sin cambios a participantes anónimos ni a otros endpoints. 403 no distingue credencial de restricción. Validación real pendiente por 403 de Account-V1. [Evidencia](releases/ECHO_HOME_FIX.md).

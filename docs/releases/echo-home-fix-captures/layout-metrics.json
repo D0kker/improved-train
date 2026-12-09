@@ -1,0 +1,590 @@
+[
+  {
+    "overlaps": [],
+    "viewport": 1672,
+    "scrollWidth": 1672,
+    "card": {
+      "x": 110,
+      "y": 87,
+      "width": 1538,
+      "height": 152.03125,
+      "right": 1648,
+      "bottom": 239.03125
+    },
+    "groups": {
+      ".competitive-profile-main": {
+        "x": 135,
+        "y": 100,
+        "width": 759.59375,
+        "height": 126.03125,
+        "right": 894.59375,
+        "bottom": 226.03125
+      },
+      ".player-identity-copy": {
+        "x": 243,
+        "y": 129.78125,
+        "width": 395.59375,
+        "height": 66.453125,
+        "right": 638.59375,
+        "bottom": 196.234375
+      },
+      ".player-ranked": {
+        "x": 654.59375,
+        "y": 100,
+        "width": 240,
+        "height": 126.03125,
+        "right": 894.59375,
+        "bottom": 226.03125
+      },
+      ".ranked-value": {
+        "x": 675.59375,
+        "y": 144,
+        "width": 219,
+        "height": 82.03125,
+        "right": 894.59375,
+        "bottom": 226.03125
+      },
+      ".ranked-value strong": {
+        "x": 749.59375,
+        "y": 144,
+        "width": 145,
+        "height": 55.1875,
+        "right": 894.59375,
+        "bottom": 199.1875
+      },
+      ".ranked-value span": {
+        "x": 749.59375,
+        "y": 203.1875,
+        "width": 145,
+        "height": 22.84375,
+        "right": 894.59375,
+        "bottom": 226.03125
+      },
+      ".profile-actions": {
+        "x": 914.59375,
+        "y": 130.921875,
+        "width": 308.59375,
+        "height": 64.1875,
+        "right": 1223.1875,
+        "bottom": 195.109375
+      },
+      ".profile-session-inline": {
+        "x": 1243.1875,
+        "y": 109.515625,
+        "width": 379.8125,
+        "height": 106.984375,
+        "right": 1623,
+        "bottom": 216.5
+      }
+    },
+    "outside": [],
+    "clipped": [],
+    "label": "1672x941",
+    "jsErrors": [],
+    "longNameNoHorizontalOverflow": true
+  },
+  {
+    "overlaps": [],
+    "viewport": 1440,
+    "scrollWidth": 1440,
+    "card": {
+      "x": 110,
+      "y": 87,
+      "width": 1306,
+      "height": 153.984375,
+      "right": 1416,
+      "bottom": 240.984375
+    },
+    "groups": {
+      ".competitive-profile-main": {
+        "x": 135,
+        "y": 100.96875,
+        "width": 637.890625,
+        "height": 126.03125,
+        "right": 772.890625,
+        "bottom": 227
+      },
+      ".player-identity-copy": {
+        "x": 243,
+        "y": 130.75,
+        "width": 273.890625,
+        "height": 66.453125,
+        "right": 516.890625,
+        "bottom": 197.203125
+      },
+      ".player-ranked": {
+        "x": 532.890625,
+        "y": 100.96875,
+        "width": 240,
+        "height": 126.03125,
+        "right": 772.890625,
+        "bottom": 227
+      },
+      ".ranked-value": {
+        "x": 553.890625,
+        "y": 144.96875,
+        "width": 219,
+        "height": 82.03125,
+        "right": 772.890625,
+        "bottom": 227
+      },
+      ".ranked-value strong": {
+        "x": 627.890625,
+        "y": 144.96875,
+        "width": 145,
+        "height": 55.1875,
+        "right": 772.890625,
+        "bottom": 200.15625
+      },
+      ".ranked-value span": {
+        "x": 627.890625,
+        "y": 204.15625,
+        "width": 145,
+        "height": 22.84375,
+        "right": 772.890625,
+        "bottom": 227
+      },
+      ".profile-actions": {
+        "x": 792.890625,
+        "y": 131.890625,
+        "width": 259.15625,
+        "height": 64.1875,
+        "right": 1052.046875,
+        "bottom": 196.078125
+      },
+      ".profile-session-inline": {
+        "x": 1072.046875,
+        "y": 100,
+        "width": 318.953125,
+        "height": 127.984375,
+        "right": 1391,
+        "bottom": 227.984375
+      }
+    },
+    "outside": [],
+    "clipped": [],
+    "label": "1440x900",
+    "jsErrors": [],
+    "longNameNoHorizontalOverflow": true
+  },
+  {
+    "overlaps": [],
+    "viewport": 1366,
+    "scrollWidth": 1366,
+    "card": {
+      "x": 110,
+      "y": 87,
+      "width": 1232,
+      "height": 268.03125,
+      "right": 1342,
+      "bottom": 355.03125
+    },
+    "groups": {
+      ".competitive-profile-main": {
+        "x": 135,
+        "y": 100,
+        "width": 1182,
+        "height": 126.03125,
+        "right": 1317,
+        "bottom": 226.03125
+      },
+      ".player-identity-copy": {
+        "x": 243,
+        "y": 129.78125,
+        "width": 818,
+        "height": 66.453125,
+        "right": 1061,
+        "bottom": 196.234375
+      },
+      ".player-ranked": {
+        "x": 1077,
+        "y": 100,
+        "width": 240,
+        "height": 126.03125,
+        "right": 1317,
+        "bottom": 226.03125
+      },
+      ".ranked-value": {
+        "x": 1098,
+        "y": 144,
+        "width": 219,
+        "height": 82.03125,
+        "right": 1317,
+        "bottom": 226.03125
+      },
+      ".ranked-value strong": {
+        "x": 1172,
+        "y": 144,
+        "width": 145,
+        "height": 55.1875,
+        "right": 1317,
+        "bottom": 199.1875
+      },
+      ".ranked-value span": {
+        "x": 1172,
+        "y": 203.1875,
+        "width": 145,
+        "height": 22.84375,
+        "right": 1317,
+        "bottom": 226.03125
+      },
+      ".profile-actions": {
+        "x": 135,
+        "y": 274.03125,
+        "width": 581,
+        "height": 40,
+        "right": 716,
+        "bottom": 314.03125
+      },
+      ".profile-session-inline": {
+        "x": 736,
+        "y": 246.03125,
+        "width": 581,
+        "height": 96,
+        "right": 1317,
+        "bottom": 342.03125
+      }
+    },
+    "outside": [],
+    "clipped": [],
+    "label": "1366x768",
+    "jsErrors": [],
+    "longNameNoHorizontalOverflow": true
+  },
+  {
+    "overlaps": [],
+    "viewport": 1024,
+    "scrollWidth": 1024,
+    "card": {
+      "x": 80,
+      "y": 87,
+      "width": 928,
+      "height": 277.03125,
+      "right": 1008,
+      "bottom": 364.03125
+    },
+    "groups": {
+      ".competitive-profile-main": {
+        "x": 105,
+        "y": 100,
+        "width": 878,
+        "height": 135.03125,
+        "right": 983,
+        "bottom": 235.03125
+      },
+      ".player-identity-copy": {
+        "x": 213,
+        "y": 134.28125,
+        "width": 514,
+        "height": 66.453125,
+        "right": 727,
+        "bottom": 200.734375
+      },
+      ".player-ranked": {
+        "x": 743,
+        "y": 100,
+        "width": 240,
+        "height": 135.03125,
+        "right": 983,
+        "bottom": 235.03125
+      },
+      ".ranked-value": {
+        "x": 764,
+        "y": 153,
+        "width": 219,
+        "height": 82.03125,
+        "right": 983,
+        "bottom": 235.03125
+      },
+      ".ranked-value strong": {
+        "x": 838,
+        "y": 153,
+        "width": 145,
+        "height": 55.1875,
+        "right": 983,
+        "bottom": 208.1875
+      },
+      ".ranked-value span": {
+        "x": 838,
+        "y": 212.1875,
+        "width": 145,
+        "height": 22.84375,
+        "right": 983,
+        "bottom": 235.03125
+      },
+      ".profile-actions": {
+        "x": 105,
+        "y": 283.03125,
+        "width": 429,
+        "height": 40,
+        "right": 534,
+        "bottom": 323.03125
+      },
+      ".profile-session-inline": {
+        "x": 554,
+        "y": 255.03125,
+        "width": 429,
+        "height": 96,
+        "right": 983,
+        "bottom": 351.03125
+      }
+    },
+    "outside": [],
+    "clipped": [],
+    "label": "1024x768",
+    "jsErrors": [],
+    "longNameNoHorizontalOverflow": true
+  },
+  {
+    "overlaps": [],
+    "viewport": 768,
+    "scrollWidth": 768,
+    "card": {
+      "x": 80,
+      "y": 87,
+      "width": 672,
+      "height": 300.015625,
+      "right": 752,
+      "bottom": 387.015625
+    },
+    "groups": {
+      ".competitive-profile-main": {
+        "x": 105,
+        "y": 100,
+        "width": 622,
+        "height": 126.03125,
+        "right": 727,
+        "bottom": 226.03125
+      },
+      ".player-identity-copy": {
+        "x": 213,
+        "y": 129.78125,
+        "width": 258,
+        "height": 66.453125,
+        "right": 471,
+        "bottom": 196.234375
+      },
+      ".player-ranked": {
+        "x": 487,
+        "y": 100,
+        "width": 240,
+        "height": 126.03125,
+        "right": 727,
+        "bottom": 226.03125
+      },
+      ".ranked-value": {
+        "x": 508,
+        "y": 144,
+        "width": 219,
+        "height": 82.03125,
+        "right": 727,
+        "bottom": 226.03125
+      },
+      ".ranked-value strong": {
+        "x": 582,
+        "y": 144,
+        "width": 145,
+        "height": 55.1875,
+        "right": 727,
+        "bottom": 199.1875
+      },
+      ".ranked-value span": {
+        "x": 582,
+        "y": 203.1875,
+        "width": 145,
+        "height": 22.84375,
+        "right": 727,
+        "bottom": 226.03125
+      },
+      ".profile-actions": {
+        "x": 105,
+        "y": 277.921875,
+        "width": 301,
+        "height": 64.1875,
+        "right": 406,
+        "bottom": 342.109375
+      },
+      ".profile-session-inline": {
+        "x": 426,
+        "y": 246.03125,
+        "width": 301,
+        "height": 127.984375,
+        "right": 727,
+        "bottom": 374.015625
+      }
+    },
+    "outside": [],
+    "clipped": [],
+    "label": "768x1024",
+    "jsErrors": [],
+    "longNameNoHorizontalOverflow": true
+  },
+  {
+    "overlaps": [],
+    "viewport": 390,
+    "scrollWidth": 390,
+    "card": {
+      "x": 16,
+      "y": 77,
+      "width": 358,
+      "height": 468.171875,
+      "right": 374,
+      "bottom": 545.171875
+    },
+    "groups": {
+      ".competitive-profile-main": {
+        "x": 33,
+        "y": 94,
+        "width": 324,
+        "height": 201,
+        "right": 357,
+        "bottom": 295
+      },
+      ".player-identity-copy": {
+        "x": 113,
+        "y": 95.078125,
+        "width": 244,
+        "height": 61.84375,
+        "right": 357,
+        "bottom": 156.921875
+      },
+      ".player-ranked": {
+        "x": 33,
+        "y": 174,
+        "width": 324,
+        "height": 121,
+        "right": 357,
+        "bottom": 295
+      },
+      ".ranked-value": {
+        "x": 33,
+        "y": 231,
+        "width": 324,
+        "height": 64,
+        "right": 357,
+        "bottom": 295
+      },
+      ".ranked-value strong": {
+        "x": 107,
+        "y": 235.78125,
+        "width": 149,
+        "height": 27.59375,
+        "right": 256,
+        "bottom": 263.375
+      },
+      ".ranked-value span": {
+        "x": 107,
+        "y": 267.375,
+        "width": 149,
+        "height": 22.84375,
+        "right": 256,
+        "bottom": 290.21875
+      },
+      ".profile-actions": {
+        "x": 33,
+        "y": 309,
+        "width": 324,
+        "height": 64.1875,
+        "right": 357,
+        "bottom": 373.1875
+      },
+      ".profile-session-inline": {
+        "x": 33,
+        "y": 387.1875,
+        "width": 324,
+        "height": 140.984375,
+        "right": 357,
+        "bottom": 528.171875
+      }
+    },
+    "outside": [],
+    "clipped": [],
+    "label": "390x844",
+    "jsErrors": [],
+    "longNameNoHorizontalOverflow": true
+  },
+  {
+    "overlaps": [],
+    "viewport": 683,
+    "scrollWidth": 683,
+    "card": {
+      "x": 16,
+      "y": 77,
+      "width": 651,
+      "height": 402.84375,
+      "right": 667,
+      "bottom": 479.84375
+    },
+    "groups": {
+      ".competitive-profile-main": {
+        "x": 33,
+        "y": 94,
+        "width": 617,
+        "height": 201,
+        "right": 650,
+        "bottom": 295
+      },
+      ".player-identity-copy": {
+        "x": 113,
+        "y": 95.078125,
+        "width": 537,
+        "height": 61.84375,
+        "right": 650,
+        "bottom": 156.921875
+      },
+      ".player-ranked": {
+        "x": 33,
+        "y": 174,
+        "width": 617,
+        "height": 121,
+        "right": 650,
+        "bottom": 295
+      },
+      ".ranked-value": {
+        "x": 33,
+        "y": 231,
+        "width": 617,
+        "height": 64,
+        "right": 650,
+        "bottom": 295
+      },
+      ".ranked-value strong": {
+        "x": 107,
+        "y": 235.78125,
+        "width": 149,
+        "height": 27.59375,
+        "right": 256,
+        "bottom": 263.375
+      },
+      ".ranked-value span": {
+        "x": 107,
+        "y": 267.375,
+        "width": 149,
+        "height": 22.84375,
+        "right": 256,
+        "bottom": 290.21875
+      },
+      ".profile-actions": {
+        "x": 33,
+        "y": 309,
+        "width": 617,
+        "height": 40,
+        "right": 650,
+        "bottom": 349
+      },
+      ".profile-session-inline": {
+        "x": 33,
+        "y": 363,
+        "width": 617,
+        "height": 99.84375,
+        "right": 650,
+        "bottom": 462.84375
+      }
+    },
+    "outside": [],
+    "clipped": [],
+    "label": "zoom-200",
+    "jsErrors": [],
+    "longNameNoHorizontalOverflow": true
+  }
+]

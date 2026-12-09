@@ -36,13 +36,23 @@ public sealed class StatelessAnalysisTests
         Assert.All(result.Matches.Items, row => Assert.Equal(10, row.Evidence!.Participants.Count));
     }
 
-    [Fact]
-    public async Task SearchReturnsOwnersInventoryWithoutAdditionalMatchRequests()
+    [Theory]
+    [InlineData("TOP")]
+    [InlineData("JUNGLE")]
+    [InlineData("MIDDLE")]
+    [InlineData("BOTTOM")]
+    [InlineData("UTILITY")]
+    [InlineData(null)]
+    public async Task SearchReturnsOwnersInventoryAndTeamPositionWithoutAdditionalMatchRequests(string? teamPosition)
     {
-        var fixture = new StatelessFixture { OwnerItems = [1001, 0, 2003, 0, 0, 0, 3340] };
+        var fixture = new StatelessFixture { OwnerItems = [1001, 0, 2003, 0, 0, 0, 3340], OwnerTeamPosition = teamPosition };
         var result = await StatelessFixture.Service(fixture).SearchAsync("Fixture", "TEST", "LA1", TestContext.Current.CancellationToken);
         Assert.NotNull(result);
-        Assert.All(result.Matches.Items, row => Assert.Equal(fixture.OwnerItems, row.ItemIds));
+        Assert.All(result.Matches.Items, row =>
+        {
+            Assert.Equal(fixture.OwnerItems, row.ItemIds);
+            Assert.Equal(teamPosition, row.TeamPosition);
+        });
         Assert.Equal(5, fixture.Details.Count);
     }
 

@@ -2,6 +2,7 @@ import { dataDragonVersion } from "@/src/data-dragon";
 
 type Entry = {
   name?: unknown;
+  tags?: unknown;
   image?: {
     sprite?: unknown;
     x?: unknown;
@@ -25,7 +26,7 @@ export async function GET(request: Request) {
     const body = (await response.json()) as { data?: Record<string, Entry> };
     const items: Record<
       string,
-      { name: string; sprite: string; x: number; y: number }
+      { name: string; sprite: string; x: number; y: number; isBoots?: true }
     > = {};
     for (const [id, value] of Object.entries(body.data ?? {})) {
       const image = value.image;
@@ -50,6 +51,9 @@ export async function GET(request: Request) {
           sprite: image.sprite,
           x: Number(image.x),
           y: Number(image.y),
+          ...(Array.isArray(value.tags) && value.tags.includes("Boots")
+            ? { isBoots: true }
+            : {}),
         };
       }
     }

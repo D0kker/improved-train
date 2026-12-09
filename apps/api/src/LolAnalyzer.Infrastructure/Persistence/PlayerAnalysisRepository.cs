@@ -314,7 +314,10 @@ public sealed class PlayerAnalysisRepository(LolAnalyzerDbContext dbContext) : I
                 participant.Kills,
                 participant.Deaths,
                 participant.Assists,
-                participant.Win))
+                participant.Win)
+            {
+                TeamPosition = participant.TeamPosition,
+            })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

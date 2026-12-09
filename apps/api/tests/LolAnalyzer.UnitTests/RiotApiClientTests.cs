@@ -125,6 +125,7 @@ public sealed class RiotApiClientTests
         Assert.Equal(29, match!.Participants[0].ProfileIconId);
         Assert.Equal(ExpectedInventory, match.Participants[0].ItemIds);
         Assert.Equal(1001, match.Participants[0].RoleBoundItemId);
+        Assert.Equal("MIDDLE", match.Participants[0].TeamPosition);
 
         Assert.NotNull(match);
         Assert.Equal("TEST_1", match.RiotMatchId);

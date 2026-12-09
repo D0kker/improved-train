@@ -6,7 +6,6 @@ import {
   apiPath,
   fetchJson,
   analyzeSelectedMatch,
-  playerProfilePath,
   type MatchDetail,
   type MatchAnalysisResult,
   type AnalysisCoverage,
@@ -17,7 +16,7 @@ import { CoverageSummary } from "@/src/coverage-summary";
 import { ChampionIcon } from "@/src/champion-icon";
 import { PlayerProfileLink } from "@/src/player-profile-link";
 import { SiteHeader } from "@/src/site-header";
-import { Button, Card } from "@/src/design-system";
+import { Badge, Button, Card, EchoIcon, StatCard } from "@/src/design-system";
 import { platformRegionName } from "@/src/platform-region";
 import { useRequestLifetime } from "@/src/use-request-lifetime";
 import { presentMatchRelations } from "@/src/match-relations";
@@ -186,6 +185,14 @@ function MatchDetailContent({
   const inline = match
     ? inlineMatchRelations(match, relationships, coverage, ownerPuuid)
     : null;
+  const coverageVariant =
+    coverage?.status === "complete"
+      ? "success"
+      : coverage?.status === "partial"
+        ? "partial"
+        : coverage?.status === "error"
+          ? "error"
+          : "insufficient";
   return (
     <main className="dashboard-shell" id="main-content" tabIndex={-1}>
       <SiteHeader />
@@ -240,20 +247,21 @@ function MatchDetailContent({
               aria-labelledby="match-summary-title"
               className="match-summary-section"
             >
-              <header className="analysis-section-heading">
-                <div>
-                  <p className="eyebrow">{t("analysis")}</p>
-                  <h1 id="match-summary-title">{t("summary")}</h1>
-                </div>
+              <header className="analysis-section-heading match-page-heading">
+                <h1 id="match-summary-title">{t("summary")}</h1>
                 {coverage ? (
-                  <a
-                    className={`analysis-coverage analysis-coverage--${coverage.status}`}
-                    href="#match-coverage"
-                  >
-                    {coverageText(coverage.status)}
+                  <a className="analysis-coverage-link" href="#match-coverage">
+                    <Badge
+                      variant={coverageVariant}
+                      className={`analysis-coverage analysis-coverage--${coverage.status}`}
+                    >
+                      {coverageText(coverage.status)}
+                    </Badge>
                   </a>
                 ) : (
-                  <span className="analysis-coverage">{t("notRequested")}</span>
+                  <Badge variant="neutral" className="analysis-coverage">
+                    {t("notRequested")}
+                  </Badge>
                 )}
               </header>
               {coverage && coverage.status !== "complete" && (
@@ -261,7 +269,7 @@ function MatchDetailContent({
                   {coverageText(coverage.status)}. {t("partialWarning")}
                 </p>
               )}
-              <Card className="analysis-match-summary">
+              <Card className="analysis-match-summary echo-match-summary">
                 <div className="analysis-owner">
                   {owner && (
                     <ChampionIcon
@@ -285,39 +293,54 @@ function MatchDetailContent({
                         compact
                       />
                     )}
-                    <span>
+                    <Badge
+                      variant={
+                        owner?.win === true
+                          ? "success"
+                          : owner?.win === false
+                            ? "error"
+                            : "neutral"
+                      }
+                      className="analysis-owner-result"
+                    >
                       {owner?.win === true
                         ? common("victory")
                         : owner?.win === false
                           ? common("defeat")
                           : common("resultUnavailable")}
-                    </span>
+                    </Badge>
                   </div>
                 </div>
                 <div className="analysis-summary-stats">
-                  <div>
-                    <span>K / D / A</span>
-                    <strong>
-                      {combatValid && owner
+                  <StatCard
+                    className="analysis-summary-stat"
+                    label="K / D / A"
+                    value={
+                      combatValid && owner
                         ? `${owner.kills} / ${owner.deaths} / ${owner.assists}`
-                        : "—"}
-                    </strong>
-                  </div>
-                  <div>
-                    <span>KDA</span>
-                    <strong>{kda ?? "—"}</strong>
-                  </div>
-                  <div>
-                    <span>{t("duration")}</span>
-                    <strong>
-                      {typeof match.gameDurationSeconds === "number" &&
+                        : "—"
+                    }
+                    icon={<EchoIcon name="swords" size={20} />}
+                  />
+                  <StatCard
+                    className="analysis-summary-stat"
+                    label="KDA"
+                    value={kda ?? "—"}
+                    icon={<EchoIcon name="flame" size={20} />}
+                  />
+                  <StatCard
+                    className="analysis-summary-stat"
+                    label={t("duration")}
+                    value={
+                      typeof match.gameDurationSeconds === "number" &&
                       Number.isFinite(match.gameDurationSeconds)
                         ? formatDuration(match.gameDurationSeconds, locale)
-                        : "—"}
-                    </strong>
-                  </div>
+                        : "—"
+                    }
+                    icon={<EchoIcon name="stopwatch" size={20} />}
+                  />
                 </div>
-                <p>
+                <p className="analysis-match-meta">
                   {queueLabel(match.queueId, locale)} ·{" "}
                   {formatDashboardDate(match.gameStartTimestamp, locale)}
                   {platformRegion
@@ -346,6 +369,12 @@ function MatchDetailContent({
                           ? common("victory")
                           : common("defeat")
                         : common("resultUnavailable");
+                    const emptyHistoryParticipants = team.participants.filter(
+                      (p) =>
+                        !!p.puuid &&
+                        p.puuid !== ownerPuuid &&
+                        inline?.history(p.puuid).kind === "empty",
+                    );
                     return (
                       <section
                         className={`analysis-team analysis-team--${team.teamId === 100 ? "blue" : team.teamId === 200 ? "red" : "neutral"}`}
@@ -366,7 +395,18 @@ function MatchDetailContent({
                                 ? common("redTeam")
                                 : `${t("team")} ${index + 1}`}
                           </h3>
-                          <span>{result}</span>
+                          <Badge
+                            variant={
+                              result === common("victory")
+                                ? "success"
+                                : result === common("defeat")
+                                  ? "error"
+                                  : "neutral"
+                            }
+                            className="analysis-team-result"
+                          >
+                            {result}
+                          </Badge>
                         </header>
                         {team.participants.length ? (
                           <ol>
@@ -386,16 +426,11 @@ function MatchDetailContent({
                                 >
                                   <div className="analysis-participant-identity">
                                     {p.gameName && p.tagLine ? (
-                                      <Link
+                                      <PlayerProfileLink
                                         className="analysis-participant-link"
-                                        href={playerProfilePath(
-                                          p.gameName,
-                                          p.tagLine,
-                                          platformRegion,
-                                        )}
-                                        aria-label={common("viewSummary", {
-                                          riotId: `${p.gameName}#${p.tagLine}`,
-                                        })}
+                                        gameName={p.gameName}
+                                        tagLine={p.tagLine}
+                                        platformRegion={platformRegion}
                                         title={`${p.gameName}#${p.tagLine}`}
                                       >
                                         <ChampionIcon
@@ -413,7 +448,7 @@ function MatchDetailContent({
                                               t("championUnavailable")}
                                           </small>
                                         </span>
-                                      </Link>
+                                      </PlayerProfileLink>
                                     ) : (
                                       <div className="analysis-participant-static">
                                         <ChampionIcon
@@ -440,32 +475,52 @@ function MatchDetailContent({
                                     )}
                                     <div className="analysis-participant">
                                       {p.puuid && p.puuid === ownerPuuid && (
-                                        <span>{common("observedPlayer")}</span>
+                                        <Badge
+                                          variant="info"
+                                          className="analysis-observed-badge"
+                                        >
+                                          {common("observedPlayer")}
+                                        </Badge>
                                       )}
                                       {p.puuid &&
                                         inline?.labels
                                           .get(p.puuid)
                                           ?.map((label) => (
-                                            <span
+                                            <Badge
+                                              variant="partial"
                                               className="analysis-group-badge"
                                               key={label}
                                             >
                                               {t("inlineGroup", { label })}
-                                            </span>
+                                            </Badge>
                                           ))}
-                                      {!isOwner && history && (
-                                        <span className="analysis-inline-history">
-                                          {history.kind === "known"
-                                            ? `${t("inlineHistory", { count: history.pair.matchesTogether, allies: history.pair.allyMatches, rivals: history.pair.enemyMatches })}${history.partial ? ` · ${t("inlinePartial")}` : ""}`
-                                            : history.kind === "empty"
-                                              ? t("inlineEmpty")
+                                      {!isOwner &&
+                                        history &&
+                                        history.kind !== "empty" && (
+                                          <Badge
+                                            variant={
+                                              history.kind === "known"
+                                                ? history.partial
+                                                  ? "partial"
+                                                  : "info"
+                                                : history.kind === "partial"
+                                                  ? "partial"
+                                                  : history.kind ===
+                                                      "unavailable"
+                                                    ? "warning"
+                                                    : "neutral"
+                                            }
+                                            className={`analysis-inline-history analysis-inline-history--${history.kind}`}
+                                          >
+                                            {history.kind === "known"
+                                              ? `${t("inlineHistory", { count: history.pair.matchesTogether, allies: history.pair.allyMatches, rivals: history.pair.enemyMatches })}${history.partial ? ` · ${t("inlinePartial")}` : ""}`
                                               : history.kind === "partial"
                                                 ? t("inlineIncomplete")
                                                 : history.kind === "identity"
                                                   ? t("inlineIdentity")
                                                   : t("inlineUnavailable")}
-                                        </span>
-                                      )}
+                                          </Badge>
+                                        )}
                                       {allies.length > 0 && (
                                         <span className="analysis-inline-history">
                                           {t("inlineAllies")}:{" "}
@@ -499,6 +554,20 @@ function MatchDetailContent({
                           </ol>
                         ) : (
                           <p>{t("noParticipants")}</p>
+                        )}
+                        {emptyHistoryParticipants.length > 0 && (
+                          <p className="analysis-empty-history">
+                            <Badge variant="neutral">{t("inlineEmpty")}</Badge>
+                            <span>
+                              {emptyHistoryParticipants
+                                .map((p) =>
+                                  p.gameName
+                                    ? `${p.gameName}${p.tagLine ? `#${p.tagLine}` : ""}`
+                                    : common("unidentifiedPlayer"),
+                                )
+                                .join(", ")}
+                            </span>
+                          </p>
                         )}
                       </section>
                     );

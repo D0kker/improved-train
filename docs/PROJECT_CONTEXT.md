@@ -1,5 +1,70 @@
 # Contexto vivo del proyecto
 
+## ECHO-INVENTORY-FIX — botas verificadas por posición
+
+El historial propaga `teamPosition` de Match-V5 hasta el Home. Solo se
+renderiza la posición adicional si la fila indica `BOTTOM`, el ID de misión
+es válido y el catálogo Data Dragon marca ese objeto con la etiqueta
+`Boots`. Si el catálogo está cargando o no clasifica el ID, quedan las siete
+posiciones normales. No se usa el campeón ni `individualPosition` para
+inferir el rol. Validado en 133 pruebas frontend y 203 pruebas .NET, y en
+Chromium con cinco roles simulados a 1440 y 390 px. Revisión local, todavía
+sin desplegar.
+
+## ECHO-INVENTORY-FIX — versión previa del slot extra
+
+El inventario añade una primera posición solo con un ID adicional válido de
+la API. Usa el nombre del catálogo, y conserva un marcador mientras carga o
+cuando el ID no figura en él. Los seis slots principales y el trinket
+mantienen su orden. Suite web 132/132, lint, type-check y build aprobados.
+Chromium validó cinco inventarios simulados en escritorio y móvil, incluyendo
+tooltip por foco y toque. Base integrada del sandbox: `c6e0d47`.
+
+## ECHO — encabezado compacto del historial (2026-12-09)
+
+El bloque de partidas recientes ya no muestra el eyebrow «HISTORIAL». El título
+usa los tokens tipográficos de la tarjeta de campeones; filtros Echo y contador
+se comparten en una fila compacta, con wrap en tablet y disposición vertical en
+móvil. Las reglas se limitan a la tarjeta de historial. Prueba focalizada,
+suite frontend (115/115), lint, type-check, build, Compose config y diff-check
+pasaron. Web del sandbox publicada en 8082 (HTTP 200, contenedor healthy); API
+healthy y sin recrear. 8080/8081 responden HTTP 200 y conservan sus contenedores.
+Las capturas visuales de este ajuste del Home no se generaron en la validación
+anterior; la revisión visual manual de la tarjeta de historial sigue pendiente.
+
+## ECHO-MATCH-REDESIGN-01 — Resumen de partida (2026-12-09)
+
+Trabajo aislado en `feature/echo-match-redesign-01`, basado en la revisión
+ECHO-HISTORY-FIX. Se compactó el encabezado y la tarjeta principal, se aplicaron
+badges Echo a resultados/cobertura, se organizaron los equipos en dos columnas
+desktop y filas responsive, y se consolidó el estado repetido de «sin
+coincidencias» por equipo con los nombres asociados. No se alteró el cálculo de
+relaciones ni la respuesta API. Prueba de Match Detail: 13/13; suite web:
+116/116; lint, type-check, build y diff-check aprobados. Chromium aislado
+capturó 1672/1366/1024/768/390 con fixtures sintéticos; no hubo errores JS ni
+overflow horizontal. Evidencia y medidas: [capturas ECHO-MATCH-REDESIGN-01](releases/echo-match-redesign-01-captures/README.md).
+El sandbox 8082 sirve esta rama con web/API healthy. Se reconstruyó únicamente
+la web, conservando el Home pendiente y el contenedor API; 8080/8081 no se
+tocaron. El build informa una advertencia de trazas fuera de
+`outputFileTracingRoot` al usar el enlace local de dependencias.
+
+## ECHO-HISTORY-FIX — sandbox
+
+Rama fix/echo-history-boots-tooltips: botas dedicadas primero y trinket al
+final, cierres de tooltips por salida/foco/Escape/scroll. Suite 115/115.
+El aparente bloqueo era la inspección de un nodo DOM en una aserción de cierre
+incorrecta tras Tab; el siguiente botón abría su tooltip correctamente.
+Detalle en [ECHO_HISTORY_FIX.md](design/ECHO_HISTORY_FIX.md).
+Publicación limitada a sandbox 8082 y PR Draft, pendiente de aprobación PO.
+## ECHO-HOME-FIX — revisión pendiente (2026-12-09)
+
+Corrección aislada del encabezado y del PUUID de Spectator-V5 desde main,
+sin incorporar PR #150/#151 ni parches locales del historial. Preview
+independiente en 8083; 8080/8081/8082 conservados. Frontend 115 pruebas y
+.NET 198 pruebas aprobadas. Consulta real bloqueada por HTTP 403 en
+Account-V1/americas: no confirma plataforma ni partida de la cuenta.
+Informe, evidencia y siguiente paso: [ECHO_HOME_FIX](releases/ECHO_HOME_FIX.md).
+
 ## Consolidación Home final — RELEASE-07
 
 El PO aprobó el diseño y autorizó PR/merge a main, sin despliegue. La rama

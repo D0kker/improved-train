@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { apiErrorMessageKey, type ApiErrorMessageKey } from "@/src/i18n/errors";
 import {
   fetchJson,
+  ApiError,
   playerActiveGamePath,
   type ActiveGame,
   type AnalysisCoverage,
@@ -94,6 +95,51 @@ export function PlayerDashboard({
   const requestController = useRef<AbortController | null>(null);
   const historyController = useRef<AbortController | null>(null);
   const historyRequestInFlight = useRef(false);
+  const activeRequest = useRef<AbortSignal | null>(null);
+
+  const checkActiveGame = useCallback(
+    async (player: PlayerLookup, signal: AbortSignal) => {
+      if (
+        signal.aborted ||
+        (activeRequest.current && !activeRequest.current.aborted)
+      )
+        return;
+      activeRequest.current = signal;
+      setActiveGameError(null);
+      setIsLoadingActiveGame(true);
+      try {
+        const activeGame = await fetchJson<ActiveGame | null>(
+          playerActiveGamePath(player.puuid, player.platformRegion),
+          { signal },
+        );
+        if (!signal.aborted)
+          setData((current) =>
+            current &&
+            isCurrentPlayerRequest(
+              current.player.puuid,
+              player.puuid,
+              signal.aborted,
+            )
+              ? { ...current, activeGame }
+              : current,
+          );
+      } catch (error: unknown) {
+        if (!signal.aborted)
+          setActiveGameError(
+            error instanceof ApiError &&
+              (error.status === 401 || error.status === 403)
+              ? t("activeRestricted")
+              : t("noActiveError"),
+          );
+      } finally {
+        if (activeRequest.current === signal) {
+          activeRequest.current = null;
+          if (!signal.aborted) setIsLoadingActiveGame(false);
+        }
+      }
+    },
+    [t],
+  );
 
   const load = useCallback(async () => {
     requestController.current?.abort();
@@ -142,34 +188,7 @@ export function PlayerDashboard({
           : null,
       );
 
-      setIsLoadingActiveGame(true);
-      void fetchJson<ActiveGame | null>(
-        playerActiveGamePath(result.player.puuid, result.player.platformRegion),
-        { signal },
-      )
-        .then((activeGame) => {
-          if (signal.aborted) return;
-          setData((current) =>
-            current &&
-            isCurrentPlayerRequest(
-              current.player.puuid,
-              result.player.puuid,
-              signal.aborted,
-            )
-              ? { ...current, activeGame }
-              : current,
-          );
-        })
-        .catch((activeGameRequestError: unknown) => {
-          if (!signal.aborted) {
-            setActiveGameError(
-              messageFor(activeGameRequestError, t("noActiveError"), errorT),
-            );
-          }
-        })
-        .finally(() => {
-          if (!signal.aborted) setIsLoadingActiveGame(false);
-        });
+      void checkActiveGame(result.player, signal);
     } catch (requestError) {
       if (signal?.aborted) return;
       setIsStale(true);
@@ -177,7 +196,7 @@ export function PlayerDashboard({
     } finally {
       if (!signal?.aborted) setIsLoading(false);
     }
-  }, [gameName, platformRegion, tagLine, t, errorT]);
+  }, [gameName, platformRegion, tagLine, t, errorT, checkActiveGame]);
 
   useEffect(() => {
     let isCurrentEffect = true;
@@ -343,76 +362,46 @@ export function PlayerDashboard({
                     </p>
                   ) : null}
                 </div>
-            <aside
-              className="competitive-session profile-session-inline"
-              aria-label={t("sessionStatus")}
-            >
-              {data ? (
-                <>
-                  <ActiveGameStatus
-                    game={data.activeGame}
-                    error={activeGameError}
-                    isLoading={isLoadingActiveGame}
-                    ownerPuuid={data.player.puuid}
-                    platformRegion={data.player.platformRegion}
-                    onRetry={() => {
-                      const controller = requestController.current;
-                      if (!controller || controller.signal.aborted) return;
-                      setActiveGameError(null);
-                      setIsLoadingActiveGame(true);
-                      void fetchJson<ActiveGame | null>(
-                        playerActiveGamePath(
-                          data.player.puuid,
-                          data.player.platformRegion,
-                        ),
-                        { signal: controller.signal },
-                      )
-                        .then((game) =>
-                          setData((current) =>
-                            !controller.signal.aborted &&
-                            current?.player.puuid === data.player.puuid
-                              ? { ...current, activeGame: game }
-                              : current,
-                          ),
-                        )
-                        .catch((activeError: unknown) => {
-                          if (!controller.signal.aborted)
-                            setActiveGameError(
-                              messageFor(
-                                activeError,
-                                t("noActiveError"),
-                                errorT,
-                              ),
-                            );
-                        })
-                        .finally(() => {
-                          if (!controller.signal.aborted)
-                            setIsLoadingActiveGame(false);
-                        });
-                    }}
-                  />
-                  <div className="competitive-session-meta">
-                    <p>
-                      {isLoading
-                        ? t("loadingActive")
-                        : isStale
-                          ? t("staleKept")
-                          : t("available")}
-                    </p>
-                    <a href="#matches-title">
-                      <span>
-                        {t("loadedMatches", {
-                          count: data.matches.items.length,
-                        })}
-                      </span>
-                      <span>{t("historyLink")}</span>
-                    </a>
-                  </div>
-                </>
-              ) : (
-                <p>{t("waiting")}</p>
-              )}
-            </aside>
+                <aside
+                  className="competitive-session profile-session-inline"
+                  aria-label={t("sessionStatus")}
+                >
+                  {data ? (
+                    <>
+                      <ActiveGameStatus
+                        game={data.activeGame}
+                        error={activeGameError}
+                        isLoading={isLoadingActiveGame}
+                        ownerPuuid={data.player.puuid}
+                        platformRegion={data.player.platformRegion}
+                        onRetry={() => {
+                          const controller = requestController.current;
+                          if (!controller || controller.signal.aborted) return;
+                          void checkActiveGame(data.player, controller.signal);
+                        }}
+                      />
+                      <div className="competitive-session-meta">
+                        <p>
+                          {isLoading
+                            ? t("loadingActive")
+                            : isStale
+                              ? t("staleKept")
+                              : t("available")}
+                        </p>
+                        <a href="#matches-title">
+                          <span>
+                            {t("loadedMatches", {
+                              count: data.matches.items.length,
+                            })}
+                          </span>
+                          <span>{t("historyLink")}</span>
+                        </a>
+                      </div>
+                    </>
+                  ) : (
+                    <p>{t("waiting")}</p>
+                  )}
+                </aside>
               </Card>
             </section>
           </div>
@@ -453,7 +442,8 @@ export function PlayerDashboard({
                 <section className="dashboard-history-column">
                   {additionalError ? (
                     <p className="warning-banner" role="status">
-                      {additionalError} Puedes volver a intentar este mismo bloque.
+                      {additionalError} Puedes volver a intentar este mismo
+                      bloque.
                     </p>
                   ) : null}
                   <MatchHistory
@@ -534,7 +524,7 @@ function ActiveGameStatus({
             <span className="sr-only">{t("notDisconnected")}</span>
           ) : null}
         </div>
-        {error ? (
+        {!isLoading ? (
           <Button
             variant="secondary"
             disabled={isLoading}
@@ -559,7 +549,9 @@ function ActiveGameStatus({
           <h2 className="eyebrow" id="active-game-title">
             {t("activeGame")}
           </h2>
-          <p className="muted-copy">{queueLabel(game.queueId, locale)}</p>
+          <p className="muted-copy">
+            {isLoading ? t("checkingActive") : queueLabel(game.queueId, locale)}
+          </p>
         </div>
         <div className="active-game-actions">
           <strong>
@@ -651,9 +643,12 @@ function MatchHistory({
   useEffect(() => {
     if (!hasItems) return;
     const controller = new AbortController();
-    fetch(`/api/assets/item-catalog?locale=${encodeURIComponent(locale)}`, {
-      signal: controller.signal,
-    })
+    fetch(
+      `/api/assets/item-catalog?locale=${encodeURIComponent(locale)}&schema=2`,
+      {
+        signal: controller.signal,
+      },
+    )
       .then((response) => {
         if (!response.ok) throw new Error("catalog unavailable");
         return response.json() as Promise<ItemCatalog>;
@@ -670,38 +665,36 @@ function MatchHistory({
   const visible = filterMatches(matches.items, filter);
   return (
     <section className="player-match-history" aria-labelledby="matches-title">
-      <div className="section-title-row">
-        <div>
-          <p className="eyebrow">{t("history")}</p>
-          <h2 id="matches-title">{t("recentMatches")}</h2>
-        </div>
-        <p className="section-note">
-          {t("loadedMatches", {
-            count: matches.items.length.toLocaleString(locale),
-          })}
-        </p>
-      </div>
-
-      <div
-        className="competitive-filters"
-        role="group"
-        aria-label={t("filterResults")}
-      >
-        {[
-          ["all", t("all")],
-          ["wins", t("wins")],
-          ["losses", t("losses")],
-        ].map(([value, label]) => (
-          <Button
-            key={value}
-            variant="ghost"
-            aria-pressed={filter === value}
-            onClick={() => setFilter(value)}
+      <header className="section-title-row player-history-header">
+        <h2 id="matches-title">{t("recentMatches")}</h2>
+        <div className="player-history-actions">
+          <div
+            className="competitive-filters player-history-filters"
+            role="group"
+            aria-label={t("filterResults")}
           >
-            {label}
-          </Button>
-        ))}
-      </div>
+            {[
+              ["all", t("all")],
+              ["wins", t("wins")],
+              ["losses", t("losses")],
+            ].map(([value, label]) => (
+              <Button
+                key={value}
+                variant="ghost"
+                aria-pressed={filter === value}
+                onClick={() => setFilter(value)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+          <p className="section-note">
+            {t("loadedMatches", {
+              count: matches.items.length.toLocaleString(locale),
+            })}
+          </p>
+        </div>
+      </header>
       {matches.items.length > 0 && !visible.length && (
         <p role="status">{t("filterEmpty")}</p>
       )}
@@ -768,6 +761,7 @@ function MatchHistory({
                 <MatchInventory
                   ids={match.itemIds}
                   roleBoundItemId={match.roleBoundItemId}
+                  teamPosition={match.teamPosition}
                   catalog={catalog}
                 />
                 <Link
