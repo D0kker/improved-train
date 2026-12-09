@@ -774,7 +774,7 @@ p {
   grid-template-rows: 1fr;
   align-items: center;
   min-height: 7.25rem;
-  max-height: 7.25rem;
+  max-height: none;
   padding: 0.75rem 1.5rem;
   border-radius: 1rem;
   gap: 1.25rem;
@@ -4582,7 +4582,7 @@ td > span,
   grid-template-columns: minmax(18rem, 1.45fr) minmax(13rem, 0.8fr) minmax(18rem, 1fr);
   grid-template-rows: 1fr;
   min-height: 7.25rem;
-  max-height: 7.25rem;
+  max-height: none;
   padding: 0.75rem 1.5rem;
   border-radius: 1rem;
   gap: 1.25rem;
@@ -4763,5 +4763,106 @@ td > span,
   .player-dashboard-shell .competitive-performance-metrics .ui-stat-card__label {
     white-space: normal;
     text-align: center;
+  }
+}
+
+/* ECHO-HOME-FIX: intrinsic sizing, current sidebar and wrapping profile groups. */
+.player-dashboard-shell .dashboard-content {
+  margin-inline-start: 5.375rem;
+}
+.player-dashboard-shell .competitive-header .player-identity-card {
+  grid-template-columns: minmax(31rem, 1.6fr) minmax(11rem, 0.65fr) minmax(14rem, 0.8fr);
+  grid-template-rows: auto;
+  height: auto;
+  max-height: none;
+}
+.player-dashboard-shell .competitive-profile-main,
+.player-dashboard-shell .competitive-profile-main:has(.player-ranked) {
+  grid-template-columns: 5.75rem minmax(0, 1fr) minmax(13rem, 15rem);
+  min-width: 0;
+}
+.player-dashboard-shell .player-ranked {
+  grid-column: auto;
+  height: auto;
+  align-self: center;
+}
+.player-dashboard-shell .ranked-value {
+  align-items: center;
+  justify-content: flex-start;
+}
+.player-dashboard-shell .ranked-value > div { min-width: 0; }
+.player-dashboard-shell .ranked-value strong {
+  overflow-wrap: normal;
+  word-break: normal;
+  line-height: 1.2;
+}
+.player-dashboard-shell .ranked-value span { white-space: nowrap; }
+.player-dashboard-shell .competitive-header .player-identity-copy h1 {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.player-dashboard-shell .competitive-header .profile-region {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+.player-dashboard-shell .competitive-header .profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: var(--echo-space-2);
+}
+.player-dashboard-shell .competitive-header .profile-actions .ui-button {
+  max-width: 100%;
+  white-space: normal;
+}
+.player-dashboard-shell .competitive-header .profile-freshness {
+  flex: 1 1 9rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.player-dashboard-shell .profile-session-inline {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--echo-space-3);
+}
+.player-dashboard-shell .profile-session-inline .active-game-status {
+  display: grid;
+  gap: var(--echo-space-2);
+  justify-items: start;
+}
+.player-dashboard-shell .profile-session-inline .active-game-status .ui-button {
+  min-height: 2.25rem;
+  white-space: normal;
+}
+@media (max-width: 1439px) {
+  .player-dashboard-shell .competitive-header .player-identity-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .player-dashboard-shell .competitive-profile-main { grid-column: 1 / -1; }
+  .player-dashboard-shell .competitive-header .profile-actions { border: 0; padding: 0; }
+  .player-dashboard-shell .profile-session-inline {
+    grid-column: auto;
+    padding: 0 0 0 1rem;
+    border-top: 0;
+    border-inline-start: 1px solid var(--echo-border);
+  }
+}
+@media (max-width: 1199px) {
+  .player-dashboard-shell .dashboard-content { margin-inline-start: 4rem; }
+}
+@media (max-width: 767px) {
+  .player-dashboard-shell .dashboard-content { margin-inline-start: 0; }
+  .player-dashboard-shell .competitive-header .player-identity-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .player-dashboard-shell .competitive-profile-main,
+  .player-dashboard-shell .competitive-profile-main:has(.player-ranked) {
+    grid-template-columns: 4rem minmax(0, 1fr);
+  }
+  .player-dashboard-shell .player-ranked { grid-column: 1 / -1; }
+  .player-dashboard-shell .profile-session-inline {
+    padding: 0.75rem 0 0;
+    border-inline-start: 0;
+    border-top: 1px solid var(--echo-border);
   }
 }

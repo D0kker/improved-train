@@ -459,7 +459,11 @@ test("dashboard highlights identity, region, initial metrics and one clear actio
   const keyboardControls = document.querySelectorAll(
     'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex="0"]',
   ).length;
-  for (let i = 0; i <= keyboardControls && document.activeElement !== firstMatchLink; i++)
+  for (
+    let i = 0;
+    i <= keyboardControls && document.activeElement !== firstMatchLink;
+    i++
+  )
     await user.tab();
   assert.ok(
     document.activeElement === firstMatchLink,
@@ -544,7 +548,7 @@ test("dashboard shows history before a pending active-game request resolves", as
     /Comprobando/,
   );
   resolveActiveGame?.(Response.json(null));
-  assert.ok(await screen.findByText("No se detectó una partida en curso"));
+  assert.ok(await screen.findByText("No se encontró partida activa"));
 });
 
 test("competitive filters and expansion use loaded data without changing performance", async () => {
@@ -738,7 +742,9 @@ test("refined dashboard keeps historical profile, compact region, date and seven
     7,
   );
   assert.equal(
-    document.querySelectorAll(".competitive-performance-metrics .ui-stat-card__icon svg").length,
+    document.querySelectorAll(
+      ".competitive-performance-metrics .ui-stat-card__icon svg",
+    ).length,
     7,
   );
   const champions = screen.getByRole("heading", {
@@ -752,9 +758,19 @@ test("refined dashboard keeps historical profile, compact region, date and seven
   assert.ok(lowerGrid?.querySelector(".dashboard-history-column"));
   assert.ok(lowerGrid?.querySelector(".dashboard-secondary-column"));
   assert.equal(lowerGrid?.querySelector('[data-ad-slot="rail"]'), null);
-  assert.ok(document.querySelector('.echo-ad-leaderboard [data-ad-placement="leaderboard"]'));
-  assert.ok(document.querySelector('.echo-ad-in-feed [data-ad-placement="in-feed"]'));
-  assert.ok(document.querySelector('.echo-ad-rectangle [data-ad-placement="rectangle"]'));
+  assert.ok(
+    document.querySelector(
+      '.echo-ad-leaderboard [data-ad-placement="leaderboard"]',
+    ),
+  );
+  assert.ok(
+    document.querySelector('.echo-ad-in-feed [data-ad-placement="in-feed"]'),
+  );
+  assert.ok(
+    document.querySelector(
+      '.echo-ad-rectangle [data-ad-placement="rectangle"]',
+    ),
+  );
   assert.equal(document.querySelector(".dashboard-jump-nav"), null);
   assert.ok(screen.getByText("Según las partidas cargadas"));
   for (const card of document.querySelectorAll(".competitive-champion-card")) {
@@ -802,7 +818,52 @@ test("pending rank never blocks history, active game or loaded performance", asy
   await screen.findByText("Consultando rango…");
   assert.ok(screen.getByRole("region", { name: "Rendimiento competitivo" }));
   assert.equal(document.querySelectorAll(".match-card").length, 1);
-  await screen.findByText("No se detectó una partida en curso");
+  await screen.findByText("No se encontró partida activa");
   view.unmount();
   assert.ok(rankSignal!.aborted);
+});
+
+for (const status of [401, 403, 429, 500]) {
+  test(`active-game HTTP ${status} never claims no active game`, async () => {
+    globalThis.fetch = async (input) =>
+      String(input).includes("/active-game")
+        ? new Response("", { status })
+        : Response.json(result([]));
+    render(
+      <PlayerDashboard gameName="Ana" tagLine="LAN" platformRegion="la1" />,
+    );
+    assert.ok(
+      await screen.findByText(
+        status === 401 || status === 403
+          ? "Información no disponible o restringida"
+          : "No se pudo comprobar si hay una partida en curso.",
+      ),
+    );
+    assert.equal(screen.queryByText("No se encontró partida activa"), null);
+    assert.ok(screen.getByRole("button", { name: "Volver a comprobar" }));
+  });
+}
+
+test("no active game supports keyboard retry and prevents concurrent checks", async () => {
+  let calls = 0;
+  let resolveCheck: ((response: Response) => void) | undefined;
+  globalThis.fetch = async (input) => {
+    if (!String(input).includes("/active-game"))
+      return Response.json(result([]));
+    calls++;
+    if (calls === 1) return Response.json(null);
+    return new Promise<Response>((resolve) => {
+      resolveCheck = resolve;
+    });
+  };
+  const user = userEvent.setup();
+  render(<PlayerDashboard gameName="Ana" tagLine="LAN" platformRegion="la1" />);
+  await screen.findByText("No se encontró partida activa");
+  const retry = screen.getByRole("button", { name: "Volver a comprobar" });
+  retry.focus();
+  await user.keyboard("{Enter}{Enter}");
+  assert.equal(calls, 2);
+  assert.ok(screen.getByText("Comprobando si hay una partida en curso…"));
+  resolveCheck!(Response.json(null));
+  await screen.findByText("No se encontró partida activa");
 });
