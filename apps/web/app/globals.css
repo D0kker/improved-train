@@ -5422,6 +5422,41 @@ td > span,
   }
 }
 
+/* ECHO-MATCH-UX-03: compact the detail shell and participant rhythm. */
+.dashboard-content.detail-content.match-analysis {
+  padding-block-start: clamp(1.5rem, 3vw, 2.5rem);
+}
+.match-analysis {
+  gap: var(--echo-space-5);
+}
+.match-analysis .analysis-section-heading {
+  margin-bottom: var(--echo-space-3);
+}
+.analysis-team ol {
+  padding-block: 0.125rem;
+}
+.analysis-team li {
+  row-gap: var(--echo-space-1);
+  padding-block: var(--echo-space-1);
+}
+.analysis-participant-identity {
+  gap: 0;
+}
+.analysis-participant-history:not([open]) {
+  border-top-color: transparent;
+}
+@media (max-width: 600px) {
+  .dashboard-content.detail-content.match-analysis {
+    padding-block-start: var(--echo-space-5);
+  }
+  .match-analysis {
+    gap: var(--echo-space-4);
+  }
+  .analysis-team li {
+    padding-block: var(--echo-space-1);
+  }
+}
+
 /* ECHO-HOME-FIX: intrinsic sizing, current sidebar and wrapping profile groups. */
 .player-dashboard-shell .dashboard-content {
   margin-inline-start: 5.375rem;

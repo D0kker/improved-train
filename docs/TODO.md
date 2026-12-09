@@ -4,7 +4,17 @@
 - [x] Unificar el detalle con Echo, diez inventarios Match-V5, roles históricos, relaciones accesibles e i18n.
 - [x] Validar 134 pruebas frontend, lint, type-check, build; .NET 153 unitarias (2 omitidas), 51 integración (1 omitida), build API y diff-check.
 - [x] Capturar fixtures sintéticos y comprobar 1672/1440/1366/1024/768/390 px; evidencia: [capturas](design/ECHO_MATCH_UX_02/README.md).
-- [ ] Publicar la rama por remoto SSH verificado y abrir PR Draft; esperar revisión/CI del PO. No fusionar ni desplegar.
+- [x] Publicar la rama y abrir PR #154 Draft hacia main; checks `dotnet`, `web` y `containers` aprobados.
+- [x] Desplegar commit `612f321` al sandbox 8082 para revisión visual, conservando contenedor/imágenes anteriores y rollback.
+- [ ] Obtener revisión/aprobación del PO; no fusionar.
+
+## ECHO-MATCH-UX-03 — compactación del detalle
+
+- [x] Crear worktree `feature/echo-match-ux-03` desde el head remoto de UX-02 `612f321`, conservando worktrees y stash.
+- [x] Reducir el espacio superior y la altura/gaps de filas sin alterar inventario, tooltips, relaciones ni targets accesibles.
+- [x] Ejecutar 134 pruebas, lint, type-check, build, Prettier dirigido (CSS/README) y diff-check.
+- [x] Validar Chromium 1672/1440/1366/1024/768/390 con fixtures, sin overflow ni solapamientos; capturas: [UX-03](design/ECHO_MATCH_UX_03/README.md).
+- [ ] Revisar visualmente con el PO y decidir publicación/preview compartido. No se actualizó 8082.
 
 # Roadmap
 

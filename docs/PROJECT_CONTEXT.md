@@ -1,3 +1,17 @@
+## ECHO-MATCH-UX-03 — compactación visual (2026-12-09)
+
+Rama/worktree aislados `feature/echo-match-ux-03`, desde el head remoto de
+ECHO-MATCH-UX-02 `612f321ae37b8f16308755d9668998745953f3d4`. El resumen inicia
+36 px antes en desktop y 12 px antes en móvil. Filas estándar bajan de 204 a
+177 px en desktop y de 199 a 177 px en móvil; el inventario queda a 4 px de la
+identidad, conservando targets de 44 px, catálogo, slots y disclosures.
+Frontend 134/134, lint, type-check, build, Prettier dirigido (CSS y captura README)
+y diff-check aprobados.
+Chromium validó 1672/1440/1366/1024/768/390 sin overflow ni solapamientos.
+Capturas y matriz: [ECHO-MATCH-UX-03](design/ECHO_MATCH_UX_03/README.md).
+Revisión con preview temporal en 127.0.0.1:18085, ya detenido; el sandbox
+8082 conserva ECHO-MATCH-UX-02, sin cambios a 8080/8081/8083.
+
 ## ECHO-MATCH-UX-02 — detalle de partida unificado (2026-12-09)
 
 Implementación aislada `feature/echo-match-ux-02` desde `origin/main`
@@ -10,8 +24,8 @@ llamadas Riot. Capturas de fixture sintético y matriz Chromium 1672/1440/1366/
 1024/768/390 en [ECHO-MATCH-UX-02](design/ECHO_MATCH_UX_02/README.md).
 Validación local: frontend 134 tests, lint, type-check, build; .NET 153
 unitarias (2 omitidas), 51 integración (1 omitida), build API y diff-check.
-Rama y PR Draft pendientes de publicación/revisión. No se desplegó; 8080,
-8082 y 8083 permanecieron intactos.
+PR #154 Draft abierto; commit `612f321` desplegado en el sandbox 8082 para
+revisión. El contenedor/API anterior permanece preservado para rollback.
 
 # Contexto vivo del proyecto
 
