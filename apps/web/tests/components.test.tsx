@@ -507,7 +507,13 @@ test("recent matches reuse one catalog for ordered inventories", async () => {
     if (path.includes("item-catalog")) {
       catalogRequests++;
       return Response.json({
-        "3006": { name: "Grebas", sprite: "item0.png", x: 0, y: 0, isBoots: true },
+        "3006": {
+          name: "Grebas",
+          sprite: "item0.png",
+          x: 0,
+          y: 0,
+          isBoots: true,
+        },
         "1001": { name: "Botas", sprite: "item0.png", x: 48, y: 0 },
         "3340": { name: "Talismán", sprite: "item4.png", x: 0, y: 48 },
       });
@@ -522,12 +528,21 @@ test("recent matches reuse one catalog for ordered inventories", async () => {
     name: "Inventario final",
   });
   assert.equal(inventory.length, 2);
-  await waitFor(() => assert.equal(inventory[0].querySelectorAll(".inventory-icon").length, 2));
-  assert.equal(within(inventory[0]).getAllByRole("button", { name: "Botas" }).length, 1);
+  await waitFor(() =>
+    assert.equal(inventory[0].querySelectorAll(".inventory-icon").length, 2),
+  );
+  assert.equal(
+    within(inventory[0]).getAllByRole("button", { name: "Botas" }).length,
+    1,
+  );
   assert.ok(within(inventory[0]).getByRole("button", { name: "Talismán" }));
   assert.equal(within(inventory[0]).getAllByRole("listitem").length, 7);
   assert.equal(within(inventory[1]).getAllByRole("listitem").length, 8);
-  assert.ok(within(inventory[1]).getByRole("button", { name: "Grebas" }).closest(".inventory-role-bound"));
+  assert.ok(
+    within(inventory[1])
+      .getByRole("button", { name: "Grebas" })
+      .closest(".inventory-role-bound"),
+  );
   assert.equal(catalogRequests, 1);
 });
 

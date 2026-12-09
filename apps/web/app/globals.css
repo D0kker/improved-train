@@ -64,8 +64,15 @@ a:focus-visible {
   z-index: -1;
   inset: 0;
   background-image:
-    linear-gradient(color-mix(in srgb, var(--echo-cyan) 4%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--echo-cyan) 4%, transparent) 1px, transparent 1px);
+    linear-gradient(
+      color-mix(in srgb, var(--echo-cyan) 4%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--echo-cyan) 4%, transparent) 1px,
+      transparent 1px
+    );
   background-size: 4rem 4rem;
   content: "";
   mask-image: linear-gradient(to bottom, black, transparent 82%);
@@ -770,7 +777,10 @@ p {
 
 /* ECHO-POLISH-05 / ECHO-FIDELITY-06: compact approved header and KPI band. */
 .player-dashboard-shell .competitive-header .player-identity-card {
-  grid-template-columns: minmax(18rem, 1.45fr) minmax(13rem, 0.8fr) minmax(18rem, 1fr);
+  grid-template-columns: minmax(18rem, 1.45fr) minmax(13rem, 0.8fr) minmax(
+      18rem,
+      1fr
+    );
   grid-template-rows: 1fr;
   align-items: center;
   min-height: 7.25rem;
@@ -906,11 +916,20 @@ p {
   height: 1.5rem;
   color: var(--echo-cyan);
 }
-.player-dashboard-shell .competitive-performance-metrics .ui-stat-card:nth-child(2) .ui-stat-card__icon {
+.player-dashboard-shell
+  .competitive-performance-metrics
+  .ui-stat-card:nth-child(2)
+  .ui-stat-card__icon {
   color: var(--echo-gold);
 }
-.player-dashboard-shell .competitive-performance-metrics .ui-stat-card:nth-child(3) .ui-stat-card__icon,
-.player-dashboard-shell .competitive-performance-metrics .ui-stat-card:nth-child(6) .ui-stat-card__icon {
+.player-dashboard-shell
+  .competitive-performance-metrics
+  .ui-stat-card:nth-child(3)
+  .ui-stat-card__icon,
+.player-dashboard-shell
+  .competitive-performance-metrics
+  .ui-stat-card:nth-child(6)
+  .ui-stat-card__icon {
   color: var(--echo-text-muted);
 }
 .player-dashboard-shell .competitive-performance-metrics .ui-stat-card__value {
@@ -967,7 +986,9 @@ p {
   line-height: 1.2;
   white-space: nowrap;
 }
-.player-dashboard-shell .player-history-filters .ui-button[aria-pressed="true"] {
+.player-dashboard-shell
+  .player-history-filters
+  .ui-button[aria-pressed="true"] {
   border-color: color-mix(in srgb, var(--echo-gold) 55%, transparent);
   background: color-mix(in srgb, var(--echo-gold) 12%, var(--echo-ink-800));
   color: var(--echo-gold);
@@ -1078,7 +1099,9 @@ p {
   .player-dashboard-shell .competitive-ring-copy p {
     white-space: normal;
   }
-  .player-dashboard-shell .competitive-performance-metrics .ui-stat-card__label {
+  .player-dashboard-shell
+    .competitive-performance-metrics
+    .ui-stat-card__label {
     white-space: normal;
     text-align: center;
   }
@@ -1110,10 +1133,13 @@ p {
   white-space: normal;
   margin: 0;
 }
-.player-dashboard-shell.player-dashboard-shell .competitive-performance-metrics {
+.player-dashboard-shell.player-dashboard-shell
+  .competitive-performance-metrics {
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
-.player-dashboard-shell.player-dashboard-shell .competitive-performance-metrics .ui-stat-card {
+.player-dashboard-shell.player-dashboard-shell
+  .competitive-performance-metrics
+  .ui-stat-card {
   grid-template-columns: 24px max-content;
   grid-template-rows: auto auto;
   justify-content: center;
@@ -1122,16 +1148,22 @@ p {
   gap: 6px 8px;
   min-height: 0;
 }
-.player-dashboard-shell.player-dashboard-shell .competitive-performance-metrics .ui-stat-card__icon {
+.player-dashboard-shell.player-dashboard-shell
+  .competitive-performance-metrics
+  .ui-stat-card__icon {
   grid-column: 1;
   grid-row: 1;
 }
-.player-dashboard-shell.player-dashboard-shell .competitive-performance-metrics .ui-stat-card__value {
+.player-dashboard-shell.player-dashboard-shell
+  .competitive-performance-metrics
+  .ui-stat-card__value {
   grid-column: 2;
   grid-row: 1;
   margin: 0;
 }
-.player-dashboard-shell.player-dashboard-shell .competitive-performance-metrics .ui-stat-card__label {
+.player-dashboard-shell.player-dashboard-shell
+  .competitive-performance-metrics
+  .ui-stat-card__label {
   grid-column: 1 / -1;
   grid-row: 2;
   max-width: 100%;
@@ -1139,7 +1171,8 @@ p {
   overflow-wrap: normal;
 }
 @media (max-width: 1439px) {
-  .player-dashboard-shell.player-dashboard-shell .competitive-performance-metrics {
+  .player-dashboard-shell.player-dashboard-shell
+    .competitive-performance-metrics {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
@@ -1151,7 +1184,8 @@ p {
     border-right: 0;
     border-bottom: 1px solid var(--echo-border);
   }
-  .player-dashboard-shell.player-dashboard-shell .competitive-performance-metrics {
+  .player-dashboard-shell.player-dashboard-shell
+    .competitive-performance-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -2520,7 +2554,6 @@ td > span,
   .coverage-panel {
     grid-template-columns: 1fr;
   }
-
 }
 
 @media (max-width: 620px) {
@@ -3300,7 +3333,10 @@ td > span,
 }
 .player-dashboard-shell .competitive-header .player-identity-card {
   display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(15rem, 0.8fr) minmax(17rem, 1fr);
+  grid-template-columns: minmax(0, 1.65fr) minmax(15rem, 0.8fr) minmax(
+      17rem,
+      1fr
+    );
   grid-template-rows: auto;
   align-items: center;
   gap: 1.25rem;
@@ -3388,7 +3424,9 @@ td > span,
   min-width: 0;
 }
 .player-dashboard-shell .competitive-performance-metrics .ui-stat-card,
-.player-dashboard-shell .competitive-performance-metrics .ui-stat-card:nth-child(-n + 3) {
+.player-dashboard-shell
+  .competitive-performance-metrics
+  .ui-stat-card:nth-child(-n + 3) {
   grid-column: span 1;
   min-height: 100%;
   justify-content: center;
@@ -3398,7 +3436,9 @@ td > span,
   border-radius: 0;
   text-align: center;
 }
-.player-dashboard-shell .competitive-performance-metrics .ui-stat-card:last-child {
+.player-dashboard-shell
+  .competitive-performance-metrics
+  .ui-stat-card:last-child {
   border-right: 0;
 }
 .player-dashboard-shell .competitive-performance-metrics .ui-stat-card__value {
@@ -3434,7 +3474,9 @@ td > span,
   background: var(--echo-ink-900);
 }
 .player-dashboard-shell .dashboard-history-column .player-match-history,
-.player-dashboard-shell .dashboard-secondary-column .competitive-champions-panel {
+.player-dashboard-shell
+  .dashboard-secondary-column
+  .competitive-champions-panel {
   margin: 0;
 }
 .player-dashboard-shell .dashboard-history-column .section-title-row {
@@ -3449,7 +3491,10 @@ td > span,
 .player-dashboard-shell .competitive-champions-panel .competitive-subsection {
   margin: 0 0 0.75rem;
 }
-.player-dashboard-shell .competitive-champions-panel .competitive-subsection h3 {
+.player-dashboard-shell
+  .competitive-champions-panel
+  .competitive-subsection
+  h3 {
   margin: 0;
   font-family: var(--echo-font-display);
   font-size: 1.45rem;
@@ -3467,11 +3512,19 @@ td > span,
   border-radius: 0;
   background: transparent;
 }
-.player-dashboard-shell .competitive-champions .competitive-champion-card:last-child {
+.player-dashboard-shell
+  .competitive-champions
+  .competitive-champion-card:last-child {
   border-bottom: 0;
 }
-.player-dashboard-shell .competitive-champions .competitive-champion-card .champion-icon,
-.player-dashboard-shell .competitive-champions .competitive-champion-card .champion-icon-fallback {
+.player-dashboard-shell
+  .competitive-champions
+  .competitive-champion-card
+  .champion-icon,
+.player-dashboard-shell
+  .competitive-champions
+  .competitive-champion-card
+  .champion-icon-fallback {
   width: 4rem;
   height: 4rem;
 }
@@ -3560,7 +3613,9 @@ td > span,
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .player-dashboard-shell .competitive-performance-metrics .ui-stat-card,
-  .player-dashboard-shell .competitive-performance-metrics .ui-stat-card:nth-child(-n + 3) {
+  .player-dashboard-shell
+    .competitive-performance-metrics
+    .ui-stat-card:nth-child(-n + 3) {
     min-height: 5.5rem;
     border-bottom: 1px solid var(--echo-border);
   }
@@ -4553,7 +4608,9 @@ td > span,
   box-sizing: border-box;
 }
 .player-dashboard-shell .player-match-history .match-card {
-  grid-template-columns: minmax(5rem, auto) minmax(8rem, 1fr) minmax(0, auto) minmax(0, auto);
+  grid-template-columns:
+    minmax(5rem, auto) minmax(8rem, 1fr) minmax(0, auto)
+    minmax(0, auto);
   grid-template-areas: "result info inventory action";
   min-height: 4.25rem;
   padding: 0.75rem 1rem;
@@ -4622,7 +4679,10 @@ td > span,
     min-height: 0;
   }
   .player-dashboard-shell .player-match-history .match-card {
-    grid-template-columns: minmax(4.875rem, auto) minmax(8rem, 1fr) minmax(0, auto);
+    grid-template-columns: minmax(4.875rem, auto) minmax(8rem, 1fr) minmax(
+        0,
+        auto
+      );
     grid-template-areas: "result info action" "inventory inventory inventory";
   }
   .player-dashboard-shell .player-match-history .match-inventory {
@@ -4673,7 +4733,10 @@ td > span,
 /* Final cascade for ECHO-POLISH-05 / ECHO-FIDELITY-06. */
 .player-dashboard-shell .competitive-header .player-identity-card {
   display: grid;
-  grid-template-columns: minmax(18rem, 1.45fr) minmax(13rem, 0.8fr) minmax(18rem, 1fr);
+  grid-template-columns: minmax(18rem, 1.45fr) minmax(13rem, 0.8fr) minmax(
+      18rem,
+      1fr
+    );
   grid-template-rows: 1fr;
   min-height: 7.25rem;
   max-height: none;
@@ -4780,11 +4843,20 @@ td > span,
   place-items: center;
   color: var(--echo-cyan);
 }
-.player-dashboard-shell .competitive-performance-metrics .ui-stat-card:nth-child(2) .ui-stat-card__icon {
+.player-dashboard-shell
+  .competitive-performance-metrics
+  .ui-stat-card:nth-child(2)
+  .ui-stat-card__icon {
   color: var(--echo-gold);
 }
-.player-dashboard-shell .competitive-performance-metrics .ui-stat-card:nth-child(3) .ui-stat-card__icon,
-.player-dashboard-shell .competitive-performance-metrics .ui-stat-card:nth-child(6) .ui-stat-card__icon {
+.player-dashboard-shell
+  .competitive-performance-metrics
+  .ui-stat-card:nth-child(3)
+  .ui-stat-card__icon,
+.player-dashboard-shell
+  .competitive-performance-metrics
+  .ui-stat-card:nth-child(6)
+  .ui-stat-card__icon {
   color: var(--echo-text-muted);
 }
 .player-dashboard-shell .competitive-performance-metrics .ui-stat-card__value {
@@ -4854,7 +4926,9 @@ td > span,
   .player-dashboard-shell .competitive-performance {
     max-height: none;
   }
-  .player-dashboard-shell .competitive-performance-metrics .ui-stat-card__label {
+  .player-dashboard-shell
+    .competitive-performance-metrics
+    .ui-stat-card__label {
     white-space: normal;
     text-align: center;
   }
@@ -5232,7 +5306,6 @@ td > span,
   .analysis-relationships li {
     align-items: flex-start;
   }
-
 }
 
 /* ECHO-HOME-FIX: intrinsic sizing, current sidebar and wrapping profile groups. */
@@ -5240,7 +5313,10 @@ td > span,
   margin-inline-start: 5.375rem;
 }
 .player-dashboard-shell .competitive-header .player-identity-card {
-  grid-template-columns: minmax(31rem, 1.6fr) minmax(11rem, 0.65fr) minmax(14rem, 0.8fr);
+  grid-template-columns: minmax(31rem, 1.6fr) minmax(11rem, 0.65fr) minmax(
+      14rem,
+      0.8fr
+    );
   grid-template-rows: auto;
   height: auto;
   max-height: none;
@@ -5259,13 +5335,17 @@ td > span,
   align-items: center;
   justify-content: flex-start;
 }
-.player-dashboard-shell .ranked-value > div { min-width: 0; }
+.player-dashboard-shell .ranked-value > div {
+  min-width: 0;
+}
 .player-dashboard-shell .ranked-value strong {
   overflow-wrap: normal;
   word-break: normal;
   line-height: 1.2;
 }
-.player-dashboard-shell .ranked-value span { white-space: nowrap; }
+.player-dashboard-shell .ranked-value span {
+  white-space: nowrap;
+}
 .player-dashboard-shell .competitive-header .player-identity-copy h1 {
   white-space: normal;
   overflow-wrap: anywhere;
@@ -5307,8 +5387,13 @@ td > span,
   .player-dashboard-shell .competitive-header .player-identity-card {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .player-dashboard-shell .competitive-profile-main { grid-column: 1 / -1; }
-  .player-dashboard-shell .competitive-header .profile-actions { border: 0; padding: 0; }
+  .player-dashboard-shell .competitive-profile-main {
+    grid-column: 1 / -1;
+  }
+  .player-dashboard-shell .competitive-header .profile-actions {
+    border: 0;
+    padding: 0;
+  }
   .player-dashboard-shell .profile-session-inline {
     grid-column: auto;
     padding: 0 0 0 1rem;
@@ -5317,10 +5402,14 @@ td > span,
   }
 }
 @media (max-width: 1199px) {
-  .player-dashboard-shell .dashboard-content { margin-inline-start: 4rem; }
+  .player-dashboard-shell .dashboard-content {
+    margin-inline-start: 4rem;
+  }
 }
 @media (max-width: 767px) {
-  .player-dashboard-shell .dashboard-content { margin-inline-start: 0; }
+  .player-dashboard-shell .dashboard-content {
+    margin-inline-start: 0;
+  }
   .player-dashboard-shell .competitive-header .player-identity-card {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -5328,7 +5417,9 @@ td > span,
   .player-dashboard-shell .competitive-profile-main:has(.player-ranked) {
     grid-template-columns: 4rem minmax(0, 1fr);
   }
-  .player-dashboard-shell .player-ranked { grid-column: 1 / -1; }
+  .player-dashboard-shell .player-ranked {
+    grid-column: 1 / -1;
+  }
   .player-dashboard-shell .profile-session-inline {
     padding: 0.75rem 0 0;
     border-inline-start: 0;

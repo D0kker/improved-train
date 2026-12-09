@@ -643,9 +643,12 @@ function MatchHistory({
   useEffect(() => {
     if (!hasItems) return;
     const controller = new AbortController();
-    fetch(`/api/assets/item-catalog?locale=${encodeURIComponent(locale)}&schema=2`, {
-      signal: controller.signal,
-    })
+    fetch(
+      `/api/assets/item-catalog?locale=${encodeURIComponent(locale)}&schema=2`,
+      {
+        signal: controller.signal,
+      },
+    )
       .then((response) => {
         if (!response.ok) throw new Error("catalog unavailable");
         return response.json() as Promise<ItemCatalog>;
