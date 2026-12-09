@@ -37,9 +37,12 @@ public sealed class BuildRuntimeAwsTests(ITestOutputHelper output)
         Assert.Empty(manifests);
         var options = new BuildRuntimeOptions
         {
-            Mode = BuildRuntimeMode.RolesAnywhere, AccountId = BuildRuntimeOptions.DevelopmentAccount,
-            Region = BuildRuntimeOptions.DevelopmentRegion, RoleName = BuildRuntimeOptions.RuntimeRole,
-            ProfileName = BuildRuntimeOptions.RuntimeProfile, ProfilePath = profilePath
+            Mode = BuildRuntimeMode.RolesAnywhere,
+            AccountId = BuildRuntimeOptions.DevelopmentAccount,
+            Region = BuildRuntimeOptions.DevelopmentRegion,
+            RoleName = BuildRuntimeOptions.RuntimeRole,
+            ProfileName = BuildRuntimeOptions.RuntimeProfile,
+            ProfilePath = profilePath
         };
         var sessions = 0;
         using var runtime = BuildRuntimeClient.Create(options, Table, development: false, observeSession: observation =>

@@ -27,8 +27,14 @@ public sealed class HarnessConnection : IDisposable
             || uri.Query.Length != 0 || uri.Fragment.Length != 0 || uri.Port <= 0)
             throw new InvalidOperationException("Local endpoint must be an HTTP loopback IP and port.");
         return new HarnessConnection(new AmazonDynamoDBClient(new BasicAWSCredentials("local", "local"),
-            new AmazonDynamoDBConfig { ServiceURL = uri.AbsoluteUri, AuthenticationRegion = Region,
-                EndpointDiscoveryEnabled = false, Timeout = TimeSpan.FromSeconds(15), MaxErrorRetry = 2 }));
+            new AmazonDynamoDBConfig
+            {
+                ServiceURL = uri.AbsoluteUri,
+                AuthenticationRegion = Region,
+                EndpointDiscoveryEnabled = false,
+                Timeout = TimeSpan.FromSeconds(15),
+                MaxErrorRetry = 2
+            }));
     }
 
     /// <param name="profile">Dedicated named SSO profile; default and environment fallback are forbidden.</param>
@@ -49,7 +55,9 @@ public sealed class HarnessConnection : IDisposable
         using var sts = new AmazonSecurityTokenServiceClient(credentials, new AmazonSecurityTokenServiceConfig
         {
             RegionEndpoint = RegionEndpoint.USEast1,
-            IgnoreConfiguredEndpointUrls = true, Timeout = TimeSpan.FromSeconds(15), MaxErrorRetry = 2
+            IgnoreConfiguredEndpointUrls = true,
+            Timeout = TimeSpan.FromSeconds(15),
+            MaxErrorRetry = 2
         });
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(15));
@@ -57,8 +65,11 @@ public sealed class HarnessConnection : IDisposable
         ValidateIdentity(identity.Account, identity.Arn, expectedRoleName);
         return new HarnessConnection(new AmazonDynamoDBClient(credentials, new AmazonDynamoDBConfig
         {
-            RegionEndpoint = RegionEndpoint.USEast1, IgnoreConfiguredEndpointUrls = true,
-            EndpointDiscoveryEnabled = false, Timeout = TimeSpan.FromSeconds(15), MaxErrorRetry = 0
+            RegionEndpoint = RegionEndpoint.USEast1,
+            IgnoreConfiguredEndpointUrls = true,
+            EndpointDiscoveryEnabled = false,
+            Timeout = TimeSpan.FromSeconds(15),
+            MaxErrorRetry = 0
         }));
     }
 

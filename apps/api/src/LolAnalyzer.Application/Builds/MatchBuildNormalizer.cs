@@ -23,8 +23,12 @@ public sealed class MatchBuildNormalizer
             match.GameVersion, NormalizePatch(match.GameVersion), dataVersion, match.QueueId, match.GameEndTimestamp,
             match.GameDurationSeconds, participants, timeline, complete)
         {
-            TimelineMetadata = metadata, GameCreation = match.GameCreation,
-            GameStartTimestamp = match.GameStartTimestamp, GameMode = match.GameMode, GameType = match.GameType, MapId = match.MapId
+            TimelineMetadata = metadata,
+            GameCreation = match.GameCreation,
+            GameStartTimestamp = match.GameStartTimestamp,
+            GameMode = match.GameMode,
+            GameType = match.GameType,
+            MapId = match.MapId
         };
     }
 
@@ -103,8 +107,12 @@ public sealed class MatchBuildNormalizer
 
     private static string? NormalizeLanePosition(string? value) => NormalizePosition(value) switch
     {
-        "TOP" => "TOP", "JUNGLE" => "JUNGLE", "MIDDLE" or "MID" => "MIDDLE",
-        "BOTTOM" or "BOT" => "BOTTOM", "UTILITY" or "SUPPORT" => "UTILITY", _ => null
+        "TOP" => "TOP",
+        "JUNGLE" => "JUNGLE",
+        "MIDDLE" or "MID" => "MIDDLE",
+        "BOTTOM" or "BOT" => "BOTTOM",
+        "UTILITY" or "SUPPORT" => "UTILITY",
+        _ => null
     };
 
     private static PurchaseTimelineEvent[] ParseTimeline(string? timelineJson, HashSet<int> knownParticipantIds, out bool complete, out TimelineProcessingMetadata metadata)

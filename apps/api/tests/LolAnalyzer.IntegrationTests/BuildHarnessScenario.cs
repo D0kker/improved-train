@@ -220,7 +220,9 @@ internal sealed class BuildHarnessScenario : IDisposable
                 {
                     var response = await Store.QueryAsync(new QueryRequest
                     {
-                        TableName = table, IndexName = "by-build-dimension", Limit = 100,
+                        TableName = table,
+                        IndexName = "by-build-dimension",
+                        Limit = 100,
                         KeyConditionExpression = "gsi1pk = :dimension",
                         FilterExpression = "contains(matchId, :run)",
                         ExpressionAttributeValues = new()
@@ -332,7 +334,11 @@ internal sealed class BuildHarnessScenario : IDisposable
     {
         var repository = new DynamoDbBuildRepository(Store, new DynamoDbBuildRepositoryOptions
         {
-            Enabled = true, TableName = table, RetentionDays = 30, MaxAttempts = 2, DelayAsync = RetryDelayAsync
+            Enabled = true,
+            TableName = table,
+            RetentionDays = 30,
+            MaxAttempts = 2,
+            DelayAsync = RetryDelayAsync
         });
         var champion = RuntimeChampion(runId);
         var snapshot = Snapshot("runtime", true, DateTimeOffset.UtcNow, syntheticChampion: champion);
@@ -374,7 +380,9 @@ internal sealed class BuildHarnessScenario : IDisposable
             {
                 var response = await dataTester.QueryAsync(new QueryRequest
                 {
-                    TableName = expectedTable, IndexName = "by-build-dimension", Limit = 50,
+                    TableName = expectedTable,
+                    IndexName = "by-build-dimension",
+                    Limit = 50,
                     ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES,
                     KeyConditionExpression = "gsi1pk = :dimension",
                     FilterExpression = "matchId = :match",

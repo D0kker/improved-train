@@ -50,7 +50,8 @@ internal static class BuildF5aAwsScenario
                 4, 14, new RiotPerksData("8000", "8100", [new RiotPerkSelection("", 8005, 0, 0, 0)], 5008, 5008, 5001),
                 [1001, 2003, 3031, 0, 0, 0, 3340])).ToArray();
             return Task.FromResult<RiotMatchData?>(new RiotMatchData(id, 420, now.AddMinutes(-30), now.AddMinutes(-30), now,
-                1800, "16.1.1", "{}", participants) { GameMode = "CLASSIC", GameType = "MATCHED_GAME", MapId = 11 });
+                1800, "16.1.1", "{}", participants)
+            { GameMode = "CLASSIC", GameType = "MATCHED_GAME", MapId = 11 });
         }
         public Task<string?> GetMatchTimelineAsync(string id, CancellationToken token)
         {
@@ -61,11 +62,14 @@ internal static class BuildF5aAwsScenario
             {
                 var round = index / 10;
                 var type = round switch { 6 => "ITEM_SOLD", 7 => "ITEM_UNDO", 8 => "ITEM_TRANSFORM", _ => "ITEM_PURCHASED" };
-                return new Dictionary<string, object> {
-                    ["type"] = type, ["timestamp"] = (index / 2) * 1000L,
+                return new Dictionary<string, object>
+                {
+                    ["type"] = type,
+                    ["timestamp"] = (index / 2) * 1000L,
                     ["participantId"] = index % 10 + 1,
                     ["itemId"] = round == 8 ? 3031 : round % 2 == 0 ? 1001 : 2003,
-                    ["beforeId"] = 1001, ["afterId"] = round == 8 ? 3031 : 2003
+                    ["beforeId"] = 1001,
+                    ["afterId"] = round == 8 ? 3031 : 2003
                 };
             }).ToArray();
             return Task.FromResult<string?>(JsonSerializer.Serialize(new { info = new { frames = new[] { new { events } } } }));
@@ -176,10 +180,16 @@ internal static class BuildF5aAwsScenario
                     {
                         var response = await scenario.Store.QueryAsync(new QueryRequest
                         {
-                            TableName = table, IndexName = "by-build-dimension", Limit = 100,
-                            KeyConditionExpression = "gsi1pk = :dimension", FilterExpression = "contains(matchId, :run)",
-                            ExpressionAttributeValues = new() { [":dimension"] = new() { S = $"BUILD#16.1#{champion}#{role}#420" },
-                                [":run"] = new() { S = scenario.RunId } }
+                            TableName = table,
+                            IndexName = "by-build-dimension",
+                            Limit = 100,
+                            KeyConditionExpression = "gsi1pk = :dimension",
+                            FilterExpression = "contains(matchId, :run)",
+                            ExpressionAttributeValues = new()
+                            {
+                                [":dimension"] = new() { S = $"BUILD#16.1#{champion}#{role}#420" },
+                                [":run"] = new() { S = scenario.RunId }
+                            }
                         }, cleanupToken);
                         if (response.Items.Count == 0) { clear = true; break; }
                         await Task.Delay(250 * (attempt + 1), cleanupToken);

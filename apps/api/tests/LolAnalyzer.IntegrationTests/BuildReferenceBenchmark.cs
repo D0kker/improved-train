@@ -81,9 +81,11 @@ internal static class BuildReferenceBenchmark
                 {
                     var remaining = await scenario.Store.QueryAsync(new QueryRequest
                     {
-                        TableName = table, IndexName = "by-build-dimension",
+                        TableName = table,
+                        IndexName = "by-build-dimension",
                         KeyConditionExpression = "gsi1pk = :dimension",
-                        FilterExpression = "contains(matchId, :run)", Limit = 100,
+                        FilterExpression = "contains(matchId, :run)",
+                        Limit = 100,
                         ExpressionAttributeValues = new()
                         {
                             [":dimension"] = new() { S = $"BUILD#16.1#{champion}#MIDDLE#420" },

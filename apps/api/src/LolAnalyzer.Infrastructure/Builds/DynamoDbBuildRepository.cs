@@ -78,7 +78,9 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
         var failedRecords = new List<string>();
         var requests = BuildRequests(snapshot).OrderBy(request => request.Item["entity"].S switch
         {
-            "timeline" => 0, "participant" => 1, _ => 2
+            "timeline" => 0,
+            "participant" => 1,
+            _ => 2
         }).ToArray();
         for (var index = 0; index < requests.Length; index++)
         {
@@ -177,9 +179,12 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
             GetNullableInt(meta, "queueId"), DateTimeOffset.FromUnixTimeMilliseconds(GetLong(meta, "gameEndTimestamp")),
             GetNullableInt(meta, "gameDurationSeconds"), participants, timeline, GetBool(meta, "timelineComplete"))
         {
-            IsDetailComplete = true, GameCreation = GetDateTime(meta, "gameCreation"),
-            GameStartTimestamp = GetDateTime(meta, "gameStartTimestamp"), GameMode = GetString(meta, "gameMode"),
-            GameType = GetString(meta, "gameType"), MapId = GetNullableInt(meta, "mapId")
+            IsDetailComplete = true,
+            GameCreation = GetDateTime(meta, "gameCreation"),
+            GameStartTimestamp = GetDateTime(meta, "gameStartTimestamp"),
+            GameMode = GetString(meta, "gameMode"),
+            GameType = GetString(meta, "gameType"),
+            MapId = GetNullableInt(meta, "mapId")
         };
     }
 
@@ -221,34 +226,54 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
         {
             var item = new Dictionary<string, AttributeValue>
             {
-                ["pk"] = S(matchKey), ["sk"] = S($"PARTICIPANT#{participant.Puuid}#{snapshot.SchemaVersion}"), ["entity"] = S("participant"),
-                ["puuid"] = S(participant.Puuid), ["matchId"] = S(snapshot.MatchId), ["schemaVersion"] = S(snapshot.SchemaVersion),
-                ["championId"] = N(participant.ChampionId), ["gameVersion"] = Optional(snapshot.GameVersion), ["patch"] = Optional(snapshot.Patch), ["queueId"] = Optional(snapshot.QueueId),
+                ["pk"] = S(matchKey),
+                ["sk"] = S($"PARTICIPANT#{participant.Puuid}#{snapshot.SchemaVersion}"),
+                ["entity"] = S("participant"),
+                ["puuid"] = S(participant.Puuid),
+                ["matchId"] = S(snapshot.MatchId),
+                ["schemaVersion"] = S(snapshot.SchemaVersion),
+                ["championId"] = N(participant.ChampionId),
+                ["gameVersion"] = Optional(snapshot.GameVersion),
+                ["patch"] = Optional(snapshot.Patch),
+                ["queueId"] = Optional(snapshot.QueueId),
                 ["gameEndTimestamp"] = N(snapshot.GameEndTimestamp.ToUnixTimeMilliseconds()),
-                ["participantId"] = N(participant.ParticipantId), ["teamId"] = N(participant.TeamId),
+                ["participantId"] = N(participant.ParticipantId),
+                ["teamId"] = N(participant.TeamId),
                 ["championName"] = Optional(participant.ChampionName),
-                ["gameName"] = Optional(participant.GameName), ["tagLine"] = Optional(participant.TagLine),
+                ["gameName"] = Optional(participant.GameName),
+                ["tagLine"] = Optional(participant.TagLine),
                 ["profileIconId"] = Optional(participant.ProfileIconId),
-                ["role"] = Optional(participant.Role), ["roleSource"] = S(participant.RoleSource), ["win"] = B(participant.Win),
-                ["kills"] = N(participant.Kills), ["deaths"] = N(participant.Deaths), ["assists"] = N(participant.Assists),
-                ["cs"] = N(participant.Cs), ["goldEarned"] = N(participant.GoldEarned),
-                ["totalDamageDealtToChampions"] = N(participant.TotalDamageDealtToChampions), ["visionScore"] = N(participant.VisionScore),
+                ["role"] = Optional(participant.Role),
+                ["roleSource"] = S(participant.RoleSource),
+                ["win"] = B(participant.Win),
+                ["kills"] = N(participant.Kills),
+                ["deaths"] = N(participant.Deaths),
+                ["assists"] = N(participant.Assists),
+                ["cs"] = N(participant.Cs),
+                ["goldEarned"] = N(participant.GoldEarned),
+                ["totalDamageDealtToChampions"] = N(participant.TotalDamageDealtToChampions),
+                ["visionScore"] = N(participant.VisionScore),
                 ["roleBoundItemId"] = Optional(participant.RoleBoundItemId),
                 ["teammates"] = L(participant.TeammatePuuids.Select(S).ToArray()),
                 ["opponents"] = L(participant.OpponentPuuids.Select(S).ToArray()),
-                ["laneOpponent"] = Optional(participant.LaneOpponentPuuid), ["teamPosition"] = Optional(participant.TeamPosition),
+                ["laneOpponent"] = Optional(participant.LaneOpponentPuuid),
+                ["teamPosition"] = Optional(participant.TeamPosition),
                 ["individualPosition"] = Optional(participant.IndividualPosition),
                 ["summonerSpell1Id"] = Optional(participant.SummonerSpell1Id),
-                ["summonerSpell2Id"] = Optional(participant.SummonerSpell2Id), ["recordComplete"] = B(snapshot.IsDetailComplete),
-                ["detailComplete"] = B(snapshot.IsDetailComplete), ["timelineComplete"] = B(snapshot.IsTimelineComplete),
+                ["summonerSpell2Id"] = Optional(participant.SummonerSpell2Id),
+                ["recordComplete"] = B(snapshot.IsDetailComplete),
+                ["detailComplete"] = B(snapshot.IsDetailComplete),
+                ["timelineComplete"] = B(snapshot.IsTimelineComplete),
                 ["gsi1pk"] = Optional(snapshot.Patch is null ? null : $"BUILD#{snapshot.Patch}#{participant.ChampionId}#{participant.Role ?? "UNKNOWN"}#{snapshot.QueueId?.ToString(CultureInfo.InvariantCulture) ?? "UNKNOWN"}"),
                 ["gsi1sk"] = S($"{snapshot.GameEndTimestamp.ToUnixTimeMilliseconds()}#{snapshot.MatchId}#{participant.Puuid}")
             };
             if (participant.ItemIds is not null) item["items"] = L(participant.ItemIds.Select(Optional).ToArray());
             if (participant.Runes is not null) item["runes"] = M(new Dictionary<string, AttributeValue>
             {
-                ["primaryStyle"] = Optional(participant.Runes.PrimaryStyle), ["secondaryStyle"] = Optional(participant.Runes.SecondaryStyle),
-                ["selections"] = L(participant.Runes.Selections.Select(N).ToArray()), ["statShards"] = L(participant.Runes.StatShards.Select(Optional).ToArray())
+                ["primaryStyle"] = Optional(participant.Runes.PrimaryStyle),
+                ["secondaryStyle"] = Optional(participant.Runes.SecondaryStyle),
+                ["selections"] = L(participant.Runes.Selections.Select(N).ToArray()),
+                ["statShards"] = L(participant.Runes.StatShards.Select(Optional).ToArray())
             });
             var participantEvents = snapshot.Timeline.Where(timelineEvent => timelineEvent.ParticipantId == participant.ParticipantId).ToArray();
             var purchaseSequence = TimelinePurchaseProcessor.Reconstruct(snapshot.Patch, participantEvents, snapshot.IsTimelineComplete);
@@ -261,25 +286,42 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
         {
             yield return PutWithExpiry(new Dictionary<string, AttributeValue>
             {
-                ["pk"] = S(matchKey), ["sk"] = S($"TIMELINE#{timelineEvent.TimestampMilliseconds:D13}#{timelineEvent.SourceOrder:D8}"),
-                ["entity"] = S("timeline"), ["schemaVersion"] = S(snapshot.SchemaVersion), ["participantId"] = N(timelineEvent.ParticipantId),
-                ["eventType"] = S(timelineEvent.EventType), ["timestamp"] = N(timelineEvent.TimestampMilliseconds), ["itemId"] = Optional(timelineEvent.ItemId),
-                ["beforeItemId"] = Optional(timelineEvent.BeforeItemId), ["afterItemId"] = Optional(timelineEvent.AfterItemId),
-                ["sourceOrder"] = N(timelineEvent.SourceOrder), ["recordComplete"] = B(snapshot.IsTimelineComplete && !timelineEvent.IsPartial)
+                ["pk"] = S(matchKey),
+                ["sk"] = S($"TIMELINE#{timelineEvent.TimestampMilliseconds:D13}#{timelineEvent.SourceOrder:D8}"),
+                ["entity"] = S("timeline"),
+                ["schemaVersion"] = S(snapshot.SchemaVersion),
+                ["participantId"] = N(timelineEvent.ParticipantId),
+                ["eventType"] = S(timelineEvent.EventType),
+                ["timestamp"] = N(timelineEvent.TimestampMilliseconds),
+                ["itemId"] = Optional(timelineEvent.ItemId),
+                ["beforeItemId"] = Optional(timelineEvent.BeforeItemId),
+                ["afterItemId"] = Optional(timelineEvent.AfterItemId),
+                ["sourceOrder"] = N(timelineEvent.SourceOrder),
+                ["recordComplete"] = B(snapshot.IsTimelineComplete && !timelineEvent.IsPartial)
             }, expiresAt);
         }
 
         yield return PutWithExpiry(new Dictionary<string, AttributeValue>
         {
-            ["pk"] = S(matchKey), ["sk"] = S("META#" + snapshot.SchemaVersion), ["entity"] = S("match"),
-            ["matchId"] = S(snapshot.MatchId), ["region"] = S(snapshot.PlatformRegion), ["schemaVersion"] = S(snapshot.SchemaVersion),
-            ["gameVersion"] = Optional(snapshot.GameVersion), ["patch"] = Optional(snapshot.Patch), ["dataVersion"] = Optional(snapshot.DataVersion),
-            ["queueId"] = Optional(snapshot.QueueId), ["gameEndTimestamp"] = N(snapshot.GameEndTimestamp.ToUnixTimeMilliseconds()),
+            ["pk"] = S(matchKey),
+            ["sk"] = S("META#" + snapshot.SchemaVersion),
+            ["entity"] = S("match"),
+            ["matchId"] = S(snapshot.MatchId),
+            ["region"] = S(snapshot.PlatformRegion),
+            ["schemaVersion"] = S(snapshot.SchemaVersion),
+            ["gameVersion"] = Optional(snapshot.GameVersion),
+            ["patch"] = Optional(snapshot.Patch),
+            ["dataVersion"] = Optional(snapshot.DataVersion),
+            ["queueId"] = Optional(snapshot.QueueId),
+            ["gameEndTimestamp"] = N(snapshot.GameEndTimestamp.ToUnixTimeMilliseconds()),
             ["gameDurationSeconds"] = Optional(snapshot.DurationSeconds),
             ["gameCreation"] = Optional(snapshot.GameCreation?.ToUnixTimeMilliseconds()),
             ["gameStartTimestamp"] = Optional(snapshot.GameStartTimestamp?.ToUnixTimeMilliseconds()),
-            ["gameMode"] = Optional(snapshot.GameMode), ["gameType"] = Optional(snapshot.GameType), ["mapId"] = Optional(snapshot.MapId),
-            ["detailComplete"] = B(snapshot.IsDetailComplete), ["timelineComplete"] = B(snapshot.IsTimelineComplete),
+            ["gameMode"] = Optional(snapshot.GameMode),
+            ["gameType"] = Optional(snapshot.GameType),
+            ["mapId"] = Optional(snapshot.MapId),
+            ["detailComplete"] = B(snapshot.IsDetailComplete),
+            ["timelineComplete"] = B(snapshot.IsTimelineComplete),
             ["recordComplete"] = B(snapshot.IsDetailComplete)
         }, expiresAt);
     }
@@ -300,7 +342,8 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
             : "attribute_not_exists(pk) OR attribute_not_exists(detailComplete) OR attribute_not_exists(timelineComplete) OR detailComplete = :incomplete OR timelineComplete = :timelineIncomplete";
         return new PutItemRequest
         {
-            TableName = options.TableName, Item = item,
+            TableName = options.TableName,
+            Item = item,
             ConditionExpression = condition,
             ExpressionAttributeValues = entity == "timeline"
                 ? new Dictionary<string, AttributeValue> { [":incomplete"] = B(false) }
@@ -374,9 +417,14 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
             GetNullableInt(item, "summonerSpell2Id"), item.TryGetValue("runes", out var runes) && runes.M is not null ? MapRunes(runes.M) : null,
             finalItems, GetNullableInt(item, "roleBoundItemId"))
         {
-            ChampionName = GetString(item, "championName"), GameName = GetString(item, "gameName"),
-            TagLine = GetString(item, "tagLine"), ProfileIconId = GetNullableInt(item, "profileIconId"), TeamPosition = GetString(item, "teamPosition"),
-            IndividualPosition = GetString(item, "individualPosition"), TeammatePuuids = teammates, OpponentPuuids = opponents,
+            ChampionName = GetString(item, "championName"),
+            GameName = GetString(item, "gameName"),
+            TagLine = GetString(item, "tagLine"),
+            ProfileIconId = GetNullableInt(item, "profileIconId"),
+            TeamPosition = GetString(item, "teamPosition"),
+            IndividualPosition = GetString(item, "individualPosition"),
+            TeammatePuuids = teammates,
+            OpponentPuuids = opponents,
             LaneOpponentPuuid = GetString(item, "laneOpponent")
         };
     }

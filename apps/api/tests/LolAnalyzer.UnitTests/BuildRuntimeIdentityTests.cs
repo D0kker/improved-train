@@ -13,9 +13,12 @@ public sealed class BuildRuntimeIdentityTests
 
     private static BuildRuntimeOptions Valid() => new()
     {
-        Mode = BuildRuntimeMode.RolesAnywhere, AccountId = Account,
-        Region = BuildRuntimeOptions.DevelopmentRegion, RoleName = Role,
-        ProfileName = BuildRuntimeOptions.RuntimeProfile, ProfilePath = "/run/build-intel/aws-config"
+        Mode = BuildRuntimeMode.RolesAnywhere,
+        AccountId = Account,
+        Region = BuildRuntimeOptions.DevelopmentRegion,
+        RoleName = Role,
+        ProfileName = BuildRuntimeOptions.RuntimeProfile,
+        ProfilePath = "/run/build-intel/aws-config"
     };
 
     [Fact]
@@ -61,8 +64,13 @@ public sealed class BuildRuntimeIdentityTests
     public async Task TemporaryDataTesterAcceptsOnlyExplicitSessionAndExactIdentity()
     {
         const string dataTester = "AWSReservedSSO_ImprovedTrain-DataTester_ad0ac0c968aee73d";
-        var options = new BuildRuntimeOptions { Mode = BuildRuntimeMode.DataTesterTemporary,
-            AccountId = Account, Region = BuildRuntimeOptions.DevelopmentRegion, RoleName = dataTester };
+        var options = new BuildRuntimeOptions
+        {
+            Mode = BuildRuntimeMode.DataTesterTemporary,
+            AccountId = Account,
+            Region = BuildRuntimeOptions.DevelopmentRegion,
+            RoleName = dataTester
+        };
         options.Validate(Table, true);
         Assert.Throws<InvalidOperationException>(() => options.Validate(Table, false));
         Assert.Throws<InvalidOperationException>(() => options.Validate("other-table", true));
@@ -73,7 +81,10 @@ public sealed class BuildRuntimeIdentityTests
             name is "AWS_ACCESS_KEY_ID" or "AWS_SECRET_ACCESS_KEY" ? "synthetic" : null));
         var session = BuildRuntimeClient.CreateSource(options, name => name switch
         {
-            "AWS_ACCESS_KEY_ID" => "key", "AWS_SECRET_ACCESS_KEY" => "secret", "AWS_SESSION_TOKEN" => "token", _ => null
+            "AWS_ACCESS_KEY_ID" => "key",
+            "AWS_SECRET_ACCESS_KEY" => "secret",
+            "AWS_SESSION_TOKEN" => "token",
+            _ => null
         });
         Assert.IsType<SessionAWSCredentials>(session);
         var checkedSession = new VerifiedBuildCredentials(session,

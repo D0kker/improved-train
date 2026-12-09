@@ -28,8 +28,11 @@ internal static class BuildAggregationHarness
                 {
                     var response = await scenario.Store.QueryAsync(new QueryRequest
                     {
-                        TableName = table, IndexName = "by-build-dimension", Limit = 100,
-                        KeyConditionExpression = "gsi1pk = :dimension", FilterExpression = "contains(matchId, :run)",
+                        TableName = table,
+                        IndexName = "by-build-dimension",
+                        Limit = 100,
+                        KeyConditionExpression = "gsi1pk = :dimension",
+                        FilterExpression = "contains(matchId, :run)",
                         ExpressionAttributeValues = new() { [":dimension"] = new() { S = dimension }, [":run"] = new() { S = run } }
                     }, cancellationToken);
                     if (response.Items.Count == 0 && (response.LastEvaluatedKey is null || response.LastEvaluatedKey.Count == 0)) { converged = true; break; }

@@ -60,7 +60,8 @@ public sealed class BuildIntelligenceIntegrationTests
             TeamPosition = LanePositions[(id - 1) % 5]
         }).ToArray();
         var snapshot = MatchBuildNormalizer.Normalize(new RiotMatchData("MATCH_TEN", 420, null, null,
-            DateTimeOffset.UtcNow, 1800, "16.1.1", "{}", participants) { GameMode = "CLASSIC", MapId = 11 }, "la1",
+            DateTimeOffset.UtcNow, 1800, "16.1.1", "{}", participants)
+        { GameMode = "CLASSIC", MapId = 11 }, "la1",
             "{\"info\":{\"frames\":[{\"events\":[{\"timestamp\":1000,\"participantId\":1,\"type\":\"ITEM_PURCHASED\",\"itemId\":1001},{\"timestamp\":1000,\"participantId\":1,\"type\":\"ITEM_SOLD\",\"itemId\":1001}]}]}}");
 
         Assert.True(snapshot.IsCompatibleFiveVsFive);
@@ -126,7 +127,8 @@ public sealed class BuildIntelligenceIntegrationTests
             TeamPosition = LanePositions[(id - 1) % 5]
         }).ToArray();
         var snapshot = MatchBuildNormalizer.Normalize(new RiotMatchData("MATCH_RECOVER", 420, null, null,
-            DateTimeOffset.UtcNow, 1800, "16.1.1", "{}", participants) { GameMode = "CLASSIC", MapId = 11 }, "la1",
+            DateTimeOffset.UtcNow, 1800, "16.1.1", "{}", participants)
+        { GameMode = "CLASSIC", MapId = 11 }, "la1",
             "{\"info\":{\"frames\":[{\"events\":[]}]}}");
 
         var first = await repository.SaveAsync(snapshot, CancellationToken.None);
@@ -261,7 +263,10 @@ public sealed class BuildIntelligenceIntegrationTests
                     var last = page[^1];
                     response.LastEvaluatedKey = new Dictionary<string, AttributeValue>
                     {
-                        ["pk"] = last["pk"], ["sk"] = last["sk"], ["gsi1pk"] = last["gsi1pk"], ["gsi1sk"] = last["gsi1sk"]
+                        ["pk"] = last["pk"],
+                        ["sk"] = last["sk"],
+                        ["gsi1pk"] = last["gsi1pk"],
+                        ["gsi1sk"] = last["gsi1sk"]
                     };
                 }
                 return Task.FromResult(response);
