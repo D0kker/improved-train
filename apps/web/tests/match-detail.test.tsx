@@ -258,6 +258,11 @@ test("match analysis presents owner, teams, historical pairs, cautious groups an
       .getAttribute("href")!,
     /\/player\/Ana\/LAN\?platformRegion=la1/,
   );
+  assert.ok(
+    screen
+      .getByRole("link", { name: /Volver al perfil/ })
+      .closest(".match-page-heading"),
+  );
   assert.doesNotMatch(
     document.body.textContent!,
     /owner-fixture|player-b|player-c/,
@@ -352,7 +357,14 @@ test("renders ten distinct inventories, historical roles and only validated role
   await waitFor(() => assert.equal(catalogRequests, 1));
   await user.hover(firstItem);
   assert.ok(await screen.findByRole("tooltip", { name: "Objeto 1000" }));
-  await user.click(within(rows[1]).getByText("Evidencia histórica"));
+  const historyDisclosure = within(rows[1]).getByText("Evidencia histórica");
+  historyDisclosure.focus();
+  assert.equal(document.activeElement, historyDisclosure);
+  await user.click(historyDisclosure);
+  assert.equal(
+    historyDisclosure.closest("details")?.hasAttribute("open"),
+    true,
+  );
   assert.ok(within(rows[1]).getByText(/parcial/i));
   assert.equal(
     document.querySelectorAll(".analysis-participant-history").length,

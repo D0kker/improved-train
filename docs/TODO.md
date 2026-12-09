@@ -1,3 +1,13 @@
+## ECHO-MATCH-UX-04 — compactación estructural y alineación
+
+- [x] Basar la rama nueva en UX-03 `275d4b0` y verificar ancestry de UX-02/main.
+- [x] Medir Home/Match antes, identificar causas en shell/gaps y aislar los estilos de fila de los `<li>` internos de inventario.
+- [x] Integrar retorno y resumen; distribuir identidad, inventario y KDA con Grid responsive, conservando `MatchInventory`.
+- [x] Ejecutar frontend 134/134, lint, type-check, build, Prettier dirigido y diff-check.
+- [x] Validar Chromium en 1672/1440/1366/1024/768/390 px, accesibilidad por teclado/touch, tooltips, historial expandido, overflow y targets. Capturas: [ECHO-MATCH-UX-04](design/ECHO_MATCH_UX_04/README.md).
+- [ ] Construir imagen identificada por el SHA final, actualizar únicamente sandbox 8082 y verificar health/rollback; conservar UX-03.
+- [ ] Revisión y aprobación visual del PO; no fusionar a main antes de la aprobación.
+
 ## ECHO-MATCH-UX-02 — detalle de partida e inventarios
 
 - [x] Basar rama/worktree aislados en `origin/main` `196cd707` y conservar los demás worktrees y stashes.
@@ -349,7 +359,6 @@ Las secciones siguientes conservan hitos históricos. Sus referencias a EF, Redi
 - Contratos aditivos de icono histórico y participantes ligeros implementados en la rama hija de T04.10; validación y publicación registradas en [informe](T04_10_1_DASHBOARD_DATA_CONTRACTS.md).
 - La integración en T04.10 se realizó mediante #98; main y despliegue siguen pendientes de decisión del PO.
 
-
 ## RELEASE-04 — preparación
 
 - [x] Integrar solo #98 en T04.10, validar ambas tareas y documentar compatibilidad API/web, seguridad y rollback.
@@ -357,7 +366,6 @@ Las secciones siguientes conservan hitos históricos. Sus referencias a EF, Redi
 - [x] T04.10.2: recorrido real de navegador en 320/390/768/1024/1440 con fixtures y 16 capturas; ver [plan](releases/ECHO_RELEASE_04_PLAN.md).
 - [ ] Aprobación visual del PO; contraste inconcluso de axe/evaluación asistiva y assets reales pendientes. PR #97 permanece Draft.
 - [ ] Autorización de merge de #97 y despliegue de API/web; ninguna de estas acciones se ejecuta en esta preparación.
-
 
 ## T04.10.3 — refinamiento visual
 
