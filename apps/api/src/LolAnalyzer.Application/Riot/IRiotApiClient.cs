@@ -26,6 +26,9 @@ public interface IRiotApiClient
         string riotMatchId,
         CancellationToken cancellationToken);
 
+    Task<string?> GetMatchTimelineAsync(string riotMatchId, CancellationToken cancellationToken) =>
+        Task.FromResult<string?>(null);
+
     Task<RiotRankedProfile> GetRankedAsync(string puuid, CancellationToken cancellationToken) =>
         Task.FromException<RiotRankedProfile>(new NotSupportedException("Ranked information is unavailable for this client."));
 

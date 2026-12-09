@@ -19,9 +19,9 @@ Una tabla `improved-train-builds-{environment}` usa `pk`/`sk` y el GSI
 
 | Registro | PK | SK | GSI1PK/GSI1SK |
 |---|---|---|---|
-| partida | `MATCH#{region}#{matchId}` | `META#build-v1` | — |
+| partida | `MATCH#{matchId}` | `META#build-v1` | — |
 | participante | misma PK | `PARTICIPANT#{puuid}#build-v1` | `BUILD#{patch}#{champion}#{role}#{queue}` / `epoch#{matchId}#{puuid}` |
-| timeline | misma PK | `TIMELINE#{timestamp}#{participant}#{event}#{item}` | — |
+| timeline | misma PK | `TIMELINE#{timestamp:D13}#{sourceOrder:D8}` | — |
 
 El GSI permite consultar por campeón/parche/rol/cola y ordenar por fecha sin
 `Scan`. La ausencia de `patch` no entra al índice, y no se mezclan parches por
@@ -29,11 +29,20 @@ defecto. `gameVersion` conserva la versión exacta; `patch` es `major.minor` y
 `dataVersion` conserva la versión de Data Dragon/iconos usada por el catálogo.
 El esquema se etiqueta con `build-v1` para permitir migraciones explícitas.
 
-Los `PutItem` llevan una condición que acepta claves nuevas o registros marcados
-incompletos; una clave completa vuelve a ser idempotente para
-`matchId + puuid + schemaVersion`. Los datos ausentes son `NULL` o una colección
-ausente, nunca valores inventados. El repositorio está apagado
-por defecto mediante `BuildIntelligence:DynamoDb:Enabled=false`.
+`matchId` es la clave global de una partida; la región se conserva como atributo,
+sin crear una segunda identidad de la misma partida. Cada fila de participante se
+identifica con PUUID y schema version. La captura solo admite partidas finalizadas
+con diez PUUID/Participant ID distintos en exactamente dos equipos de cinco; se
+conservan cola, modo y mapa sin restringir el juego a una lista no aprobada.
+
+Los `PutItem` aceptan claves nuevas o incompletas. Los marcadores de detalle y
+timeline son independientes; la fila META se escribe al final y refleja fallos
+parciales de participantes o eventos. El orden de evento usa timestamp y orden de
+origen para resolver empates; la secuencia efectiva de compras conserva su ordinal.
+Inventario final y timeline permanecen independientes. Eventos sin timestamp o
+participante válido no se almacenan con datos fabricados y dejan el timeline
+incompleto. Los datos ausentes son `NULL` o una colección ausente. El repositorio
+sigue apagado por defecto mediante `BuildIntelligence:DynamoDb:Enabled=false`.
 
 ## Coste, retención e IAM
 
@@ -47,12 +56,14 @@ ni ARNs en el repositorio.
 
 ## Riesgos operativos y consumo
 
-Como estimación de diseño, una partida con diez participantes, un registro de
-partida, diez participantes y `E` eventos de timeline produce `11 + E` escrituras
-condicionales; cada reintento consume otra unidad de escritura. Las consultas del
-GSI se pagan y se ejecutan por páginas. `PAY_PER_REQUEST` evita capacidad ociosa
-en desarrollo, pero no elimina costo: se deben medir bytes, latencia y reintentos
-con fixtures antes de fijar un presupuesto.
+Una partida con diez participantes y `E` eventos produce `11 + E` escrituras
+condicionales de tabla y hasta diez escrituras adicionales al GSI; cada reintento
+consume otra unidad. El fixture actual de diez participantes y dos eventos estimó
+13 WRU de tabla y 11,574 bytes incluyendo overhead local por fila; el GSI agrega
+aproximadamente 10 WRU y almacenamiento adicional. La lectura eventual del
+fixture ronda 1.5 RRU para cargar el snapshot más 0.5 RRU para estado META; son
+estimaciones locales, no mediciones AWS. El timeline incrementa almacenamiento,
+WRU y RRU según sus eventos.
 
 La clave del GSI distribuye por dimensión; una dimensión muy popular puede crear
 una partición caliente. La solución posterior debe evaluar bucketing temporal o

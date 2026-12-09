@@ -477,7 +477,30 @@ public sealed class RiotApiClient(
             GetDurationSeconds(info),
             GetNullableString(info, "gameVersion"),
             rawJson,
-            participants);
+            participants)
+        {
+            GameMode = GetNullableString(info, "gameMode"),
+            GameType = GetNullableString(info, "gameType"),
+            MapId = GetNullableInt(info, "mapId")
+        };
+    }
+
+    public Task<string?> GetMatchTimelineAsync(string riotMatchId, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(riotMatchId);
+        return responseCache.GetOrCreateAsync(
+            $"{options.RegionalRouting}:{RiotCacheKeys.Timeline(riotMatchId)}",
+            TimeSpan.FromSeconds(cacheOptions.MatchDetailsTtlSeconds), "riot-match-timeline",
+            token => FetchMatchTimelineAsync(riotMatchId, token), cancellationToken);
+    }
+
+    private async Task<string?> FetchMatchTimelineAsync(string riotMatchId, CancellationToken cancellationToken)
+    {
+        var path = $"lol/match/v5/matches/{Uri.EscapeDataString(riotMatchId)}/timeline";
+        using var response = await SendGetAsync(path, "match_timeline", cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.NotFound) return null;
+        if (!response.IsSuccessStatusCode) throw new RiotApiException(response.StatusCode);
+        return await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private static RiotMatchParticipantData ParseParticipant(JsonElement participant) => new(

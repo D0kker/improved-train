@@ -7,7 +7,8 @@ public static class TimelinePurchaseProcessor
         ArgumentNullException.ThrowIfNull(events);
         var inventory = new List<int>();
         var steps = new List<PurchaseSequenceStep>();
-        foreach (var item in events.OrderBy(x => x.TimestampMilliseconds).ThenBy(x => x.ParticipantId).ThenBy(x => x.EventType, StringComparer.Ordinal))
+        long effectiveOrder = 0;
+        foreach (var item in events.OrderBy(x => x.TimestampMilliseconds).ThenBy(x => x.SourceOrder))
         {
             var partial = item.IsPartial;
             int? related = null;
@@ -21,7 +22,7 @@ public static class TimelinePurchaseProcessor
             };
             if (action == "IGNORED") continue;
             steps.Add(new PurchaseSequenceStep(item.TimestampMilliseconds, item.ParticipantId, action, item.ItemId, related,
-                inventory.OrderBy(value => value).ToArray(), partial));
+                inventory.OrderBy(value => value).ToArray(), partial, effectiveOrder++));
         }
         return new PurchaseSequenceResult(patch, steps, inventory.OrderBy(value => value).ToArray(), timelineComplete && steps.All(step => !step.IsPartial));
     }

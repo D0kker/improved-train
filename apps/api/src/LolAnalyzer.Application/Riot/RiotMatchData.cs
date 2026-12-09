@@ -9,7 +9,12 @@ public sealed record RiotMatchData(
     int? GameDurationSeconds,
     string? GameVersion,
     string RawJson,
-    IReadOnlyList<RiotMatchParticipantData> Participants);
+    IReadOnlyList<RiotMatchParticipantData> Participants)
+{
+    public string? GameMode { get; init; }
+    public string? GameType { get; init; }
+    public int? MapId { get; init; }
+}
 
 public sealed record RiotMatchParticipantData(
     string Puuid,

@@ -11,7 +11,11 @@
 - [x] F4C: implementar imagen/Compose PKI Docker y probar ciclo efímero completo de CA, CSR, emisión, revocación, CRL, respaldo y recuperación.
 - [ ] F4C — deuda técnica aplazada a #155: despliegue administrativo v5 y custodia interactiva de CA; no ejecutar por ahora.
 - [ ] F4C — deuda técnica aplazada a #155: aprovisionamiento y pruebas Roles Anywhere; mantener ingesta deshabilitada y #114 bloqueando datos reales.
-- [ ] F5A: conexión temporal del backend mediante SSO DataTester e implementación F5A.
+- [x] F5A — captura integral sintética: diez participantes, relaciones derivadas,
+  inventario final, Match-V5 timeline con orden estable, idempotencia global y
+  recuperación de detalle/timeline parcial; validado con fixtures y mocks.
+- [ ] F5A: conexión temporal del backend mediante SSO DataTester; bloqueada hasta
+  autorización operativa y resolución de #114. No se activó ingesta real.
 - [ ] Aprobar benchmark de timeline agrupado y caché sensible a expiración.
 
 La especificación original en `lol_network_analyzer_spec.md` conserva el detalle. Esta vista registra alcance y evidencia; no convierte ideas futuras en compromisos.

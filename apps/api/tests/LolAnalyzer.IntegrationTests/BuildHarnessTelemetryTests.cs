@@ -40,7 +40,7 @@ public sealed class BuildHarnessTelemetryTests
 
     private static PutItemRequest Put(BuildHarnessScenario scenario, int id = 1) => new()
     {
-        Item = new() { ["pk"] = new() { S = $"MATCH#la1#QA-{scenario.RunId}-{id}" }, ["sk"] = new() { S = "META#build-v1" } }
+        Item = new() { ["pk"] = new() { S = $"MATCH#QA-{scenario.RunId}-{id}" }, ["sk"] = new() { S = "META#build-v1" } }
     };
 
     [Fact]

@@ -14,6 +14,7 @@ public sealed class StatelessFixture : IRiotApiClient
     private static readonly string[] TargetIds = ["LA1_TARGET"];
     private static readonly string[] FutureIds = ["LA1_FUTURE"];
     private int accountCalls;
+    private int timelineCalls;
     public static DateTimeOffset TargetTime { get; } = DateTimeOffset.UnixEpoch.AddDays(20_000);
     public int? ProfileIconId { get; set; }
     public int DelayMilliseconds { get; set; }
@@ -26,6 +27,7 @@ public sealed class StatelessFixture : IRiotApiClient
     public ConcurrentQueue<(string Puuid, int Count, long? EndTime)> Lists { get; } = new();
     public ConcurrentDictionary<string, int> Details { get; } = new(StringComparer.Ordinal);
     public int AccountCalls => Volatile.Read(ref accountCalls);
+    public int TimelineCalls => Volatile.Read(ref timelineCalls);
 
     public async Task<RiotAccount?> GetAccountByRiotIdAsync(string gameName, string tagLine, CancellationToken cancellationToken)
     {
@@ -66,6 +68,12 @@ public sealed class StatelessFixture : IRiotApiClient
         return match with { Participants = match.Participants.Select(p => p with { ProfileIconId = ProfileIconId }).ToArray() };
     }
 
+    public Task<string?> GetMatchTimelineAsync(string riotMatchId, CancellationToken cancellationToken)
+    {
+        Interlocked.Increment(ref timelineCalls);
+        return Task.FromResult<string?>("{\"info\":{\"frames\":[{\"events\":[]}]}}");
+    }
+
     public static RiotMatchData Match(string id)
     {
         var alt = id.Contains("ALT", StringComparison.Ordinal);
@@ -85,7 +93,8 @@ public sealed class StatelessFixture : IRiotApiClient
                 index + 1, "TestChampion", null, null, index, 2, 3, index < 5 ? number % 2 == 1 : number % 2 == 0,
                 0, 0, 0, 0);
         }).ToArray();
-        return new RiotMatchData(id, 420, time, time, time.AddMinutes(30), 1800, "test", "{}", participants);
+        return new RiotMatchData(id, 420, time, time, time.AddMinutes(30), 1800, "16.1.1", "{}", participants)
+        { GameMode = "CLASSIC", GameType = "MATCHED_GAME", MapId = 11 };
     }
 
     private Task DelayAsync(CancellationToken cancellationToken) => Task.Delay(DelayMilliseconds, cancellationToken);

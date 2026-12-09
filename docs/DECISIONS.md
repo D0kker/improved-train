@@ -1,3 +1,22 @@
+## D-052 — Captura integral global de Match-V5 en F5A
+
+- Fecha: 2026-12-09
+- Estado: implementada y validada localmente con fixtures; persistencia y Riot
+  reales permanecen deshabilitados por #114.
+- Decisión: una partida finalizada con diez participantes en dos equipos de
+  cinco se deduplica por Match ID global. Se conservan cola/modo/mapa. Se derivan
+  compañeros y adversarios desde Team ID; el rival de línea solo se guarda ante
+  una posición única. Detalle e historial de objetos tienen completitud
+  independiente; los eventos se ordenan por timestamp y orden de origen, sin
+  fabricar datos ausentes.
+- Razón: una consulta de cualquiera de los participantes debe producir una
+  observación para cada jugador sin duplicar la partida ni volver a descargar
+  detalles completos.
+- Consecuencias: `pk` queda `MATCH#{matchId}` y la región es atributo. El orden
+  estable forma parte de la clave timeline. La lectura de snapshots completos
+  cuesta más RRU que consultar solo el GSI; las estimaciones locales están en
+  `docs/BUILD_INTELLIGENCE_DYNAMODB.md` y no sustituyen una medición AWS.
+
 ## D-050 — PKI local Docker y acceso IAM F4C acotado
 
 - Fecha: 2026-12-09
@@ -23,9 +42,10 @@ Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos n
 - Razón: preparar consultas históricas eficientes sin `Scan`, mezclar parches
   silenciosamente ni reemplazar PostgreSQL/stateless antes de resolver
   cumplimiento, retención, IAM y costo.
-- Consecuencias: CloudFormation es solo revisión; PITR queda parametrizado, no
-  hay credenciales/ARNs, y el repositorio no se registra en la API ni llama AWS
-  hasta una fase posterior autorizada. Datos ausentes permanecen ausentes/NULL.
+- Consecuencias: CloudFormation es solo revisión; PITR queda parametrizado y no
+  hay credenciales/ARNs. El repositorio se registra solo cuando la feature flag
+  está habilitada, apagada por defecto; sin ella no hay llamadas DynamoDB ni
+  captura de Build Intelligence. Datos ausentes permanecen ausentes/NULL.
 
 ## D-049 — Persistencia local idempotente y estadísticas internas sin API
 

@@ -1,5 +1,34 @@
 # Contexto vivo del proyecto
 
+## F5A — captura integral sintética implementada (2026-12-09)
+
+El flujo on-demand captura partidas finalizadas con diez participantes únicos
+repartidos en dos equipos de cinco. Guarda un único `MATCH` y diez filas
+`PARTICIPANT`, con
+inventario final, spells, runas, roles/posiciones y relaciones derivadas por
+Team ID; el rival de línea solo se asigna con una coincidencia de posición
+única. Match-V5 timeline se consulta por su endpoint oficial con la caché,
+rate limiter y control de concurrencia existentes. La ordenación conserva el
+orden de origen cuando hay timestamps iguales; eventos sin timestamp/ID válido
+no reciben valores inventados y dejan el timeline incompleto.
+
+La persistencia expone lectura de snapshot completo y estados separados de
+detalle/timeline. Partidas completas vigentes se reconstruyen desde DynamoDB sin
+volver a descargar el detalle; un timeline incompleto se puede recuperar sin
+duplicar filas. Las pruebas focalizadas cubren consulta desde diez identidades,
+deduplicación, relaciones, venta/undo/transformación, ties, escritura parcial,
+recuperación y condiciones sin AWS/Riot. El estimador local midió 13 WRU de
+tabla y 11,574 bytes almacenados para el fixture de diez participantes y dos
+eventos; el GSI añade aproximadamente 10 WRU de escritura y almacenamiento
+adicional. La lectura eventual estima 1.5 RRU para el snapshot y 0.5 RRU para el
+estado META; timeline y valores reales pueden incrementar el coste. No es
+medición AWS.
+
+F5A sigue sin activar la persistencia ni la ingesta real. #114 continúa como
+bloqueo; conexión temporal con DataTester y cualquier ejecución AWS/Riot quedan
+pendientes de autorización y resolución del bloqueo. IAM Roles Anywhere/PKI
+permanecen aplazados en #155.
+
 ## F4C — entrega IAM v5 y PKI Docker lista (2026-12-09)
 
 El PO suministró el baseline de Identity Center; se generaron la plantilla v5 completa y diff semántico, preservando los ocho statements Provisioner, DataTester, parámetros, outputs, logical IDs y asignaciones. `ValidateTemplate` y `cfn-lint` pasaron. No se desplegó el stack. IAM v5 limita PassRole, tipos de recursos y políticas; el handoff documenta los límites IAM de `CreateRole` trust e `ImportCrl`.

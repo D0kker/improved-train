@@ -108,7 +108,7 @@ public sealed class RiotApiClientTests
     public async Task GetMatchAsyncPreservesRawJsonAndNormalizesACompletedMatch()
     {
         const string responseBody = """
-            {"metadata":{"matchId":"TEST_1"},"info":{"queueId":420,"gameCreation":1700000000000,"gameStartTimestamp":1700000010000,"gameEndTimestamp":1700001210000,"gameDuration":1200,"gameVersion":"test","participants":[{"puuid":"test-puuid","riotIdGameName":"Test","riotIdTagline":"TAG","teamId":100,"participantId":1,"profileIcon":29,"championId":1,"championName":"Annie","teamPosition":"MIDDLE","individualPosition":"MIDDLE","kills":1,"deaths":2,"assists":3,"win":true,"goldEarned":1000,"totalDamageDealtToChampions":2000,"visionScore":10,"totalMinionsKilled":50,"neutralMinionsKilled":5}]}}
+            {"metadata":{"matchId":"TEST_1"},"info":{"queueId":420,"gameCreation":1700000000000,"gameStartTimestamp":1700000010000,"gameEndTimestamp":1700001210000,"gameDuration":1200,"gameVersion":"test","gameMode":"CLASSIC","gameType":"MATCHED_GAME","mapId":11,"participants":[{"puuid":"test-puuid","riotIdGameName":"Test","riotIdTagline":"TAG","teamId":100,"participantId":1,"profileIcon":29,"championId":1,"championName":"Annie","teamPosition":"MIDDLE","individualPosition":"MIDDLE","kills":1,"deaths":2,"assists":3,"win":true,"goldEarned":1000,"totalDamageDealtToChampions":2000,"visionScore":10,"totalMinionsKilled":50,"neutralMinionsKilled":5}]}}
             """;
         using var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
         {
@@ -127,6 +127,24 @@ public sealed class RiotApiClientTests
         Assert.Equal("TEST_1", match.RiotMatchId);
         Assert.Equal(responseBody, match.RawJson);
         Assert.Equal(55, Assert.Single(match.Participants).Cs);
+        Assert.Equal("CLASSIC", match.GameMode);
+        Assert.Equal(11, match.MapId);
+    }
+
+    [Fact]
+    public async Task MatchTimelineUsesMatchV5TimelineRouteAndResponseCache()
+    {
+        using var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        { Content = new StringContent("{\"info\":{\"frames\":[]}}", Encoding.UTF8, "application/json") });
+        using var client = new HttpClient(handler) { BaseAddress = new Uri("https://americas.api.riotgames.com/") };
+        var riotClient = CreateRiotClient(client, new RiotOptions { ApiKey = "unit-test-key" });
+
+        var first = await riotClient.GetMatchTimelineAsync("TEST_1", TestContext.Current.CancellationToken);
+        var second = await riotClient.GetMatchTimelineAsync("TEST_1", TestContext.Current.CancellationToken);
+
+        Assert.Equal(first, second);
+        Assert.Equal("/lol/match/v5/matches/TEST_1/timeline", handler.Request!.RequestUri!.AbsolutePath);
+        Assert.Equal(1, handler.CallCount);
     }
 
     [Fact]

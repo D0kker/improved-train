@@ -1,3 +1,4 @@
+using System.Globalization;
 using Amazon.DynamoDBv2.Model;
 using LolAnalyzer.Application.Builds;
 using LolAnalyzer.Application.Riot;
@@ -8,6 +9,10 @@ namespace LolAnalyzer.IntegrationTests;
 
 public sealed class BuildIntelligenceIntegrationTests
 {
+    private readonly ITestOutputHelper output;
+    private static readonly string[] LanePositions = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"];
+
+    public BuildIntelligenceIntegrationTests(ITestOutputHelper output) => this.output = output;
     [Fact]
     public async Task DisabledPersistenceIsSafeWithoutAwsEndpoint()
     {
@@ -44,6 +49,51 @@ public sealed class BuildIntelligenceIntegrationTests
     }
 
     [Fact]
+    public async Task TenPlayerMatchIsOneLogicalMatchRegardlessOfWhichParticipantQueriesIt()
+    {
+        var emulator = new InMemoryDynamoDbEmulator();
+        var repository = CreateRepository(emulator);
+        var participants = Enumerable.Range(1, 10).Select(id => CreateParticipant(id) with
+        {
+            TeamId = id <= 5 ? 100 : 200,
+            ParticipantId = id,
+            TeamPosition = LanePositions[(id - 1) % 5]
+        }).ToArray();
+        var snapshot = MatchBuildNormalizer.Normalize(new RiotMatchData("MATCH_TEN", 420, null, null,
+            DateTimeOffset.UtcNow, 1800, "16.1.1", "{}", participants) { GameMode = "CLASSIC", MapId = 11 }, "la1",
+            "{\"info\":{\"frames\":[{\"events\":[{\"timestamp\":1000,\"participantId\":1,\"type\":\"ITEM_PURCHASED\",\"itemId\":1001},{\"timestamp\":1000,\"participantId\":1,\"type\":\"ITEM_SOLD\",\"itemId\":1001}]}]}}");
+
+        Assert.True(snapshot.IsCompatibleFiveVsFive);
+        foreach (var _ in participants)
+            await repository.SaveAsync(snapshot, CancellationToken.None);
+        var completion = await repository.GetCompletionStatusAsync("la1", "MATCH_TEN", CancellationToken.None);
+        var restored = await repository.GetSnapshotAsync("la1", "MATCH_TEN", CancellationToken.None);
+
+        Assert.Equal(13, emulator.CountItems);
+        Assert.Equal(10, emulator.CountEntities("participant"));
+        Assert.Equal(1, emulator.CountEntities("match"));
+        Assert.Equal(2, emulator.CountEntities("timeline"));
+        Assert.Equal(new BuildCompletionStatus(true, true), completion);
+        Assert.Equal(10, restored!.Participants.Count);
+        Assert.True(restored.IsCompatibleFiveVsFive);
+        Assert.Equal(["ITEM_PURCHASED", "ITEM_SOLD"], restored.Timeline.Select(item => item.EventType));
+        Assert.Equal([0L, 1L], restored.Timeline.Select(item => item.SourceOrder));
+        var sample = emulator.FindParticipant("MATCH_TEN", "synthetic-puuid-3");
+        Assert.Equal(4, sample["teammates"].L.Count);
+        Assert.Equal(5, sample["opponents"].L.Count);
+        Assert.Equal("synthetic-puuid-8", sample["laneOpponent"].S);
+        Assert.Equal(4, int.Parse(sample["summonerSpell1Id"].N, CultureInfo.InvariantCulture));
+        Assert.Equal(7, sample["items"].L.Count);
+        Assert.NotNull(sample["runes"].M);
+        var firstParticipant = emulator.FindParticipant("MATCH_TEN", "synthetic-puuid-1");
+        Assert.Equal(2, firstParticipant["purchaseSequence"].L.Count);
+        Assert.Contains(restored!.Participants, participant => participant.ParticipantId == 10);
+        output.WriteLine($"10-participant snapshot: {emulator.TotalWriteUnits} estimated table WRU, {emulator.TotalStorageBytes} estimated stored bytes (including 100-byte/item overhead; GSI writes excluded).");
+        Assert.InRange(emulator.TotalWriteUnits, 1, 100);
+        Assert.InRange(emulator.TotalStorageBytes, 1, 100_000);
+    }
+
+    [Fact]
     public async Task EmulatorAllowsCompleteSnapshotToReplaceIncompleteSnapshot()
     {
         var emulator = new InMemoryDynamoDbEmulator();
@@ -54,11 +104,42 @@ public sealed class BuildIntelligenceIntegrationTests
             "la1", "{\"info\":{\"frames\":[{\"events\":[]}]}}");
 
         var first = await repository.SaveAsync(incomplete, CancellationToken.None);
+        var partialStatus = await repository.GetCompletionStatusAsync("la1", "MATCH_UPGRADE", CancellationToken.None);
         var second = await repository.SaveAsync(complete, CancellationToken.None);
 
         Assert.True(first.Written > 0);
         Assert.True(second.Written > 0);
         Assert.Equal(0, second.Failed);
+        Assert.Equal(new BuildCompletionStatus(true, false), partialStatus);
+        Assert.Equal(new BuildCompletionStatus(true, true), await repository.GetCompletionStatusAsync("la1", "MATCH_UPGRADE", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task PartialParticipantWritesKeepDetailIncompleteAndCanBeRecovered()
+    {
+        var emulator = new InMemoryDynamoDbEmulator { PermanentFailureAfter = 3 };
+        var repository = CreateRepository(emulator);
+        var participants = Enumerable.Range(1, 10).Select(id => CreateParticipant(id) with
+        {
+            TeamId = id <= 5 ? 100 : 200,
+            ParticipantId = id,
+            TeamPosition = LanePositions[(id - 1) % 5]
+        }).ToArray();
+        var snapshot = MatchBuildNormalizer.Normalize(new RiotMatchData("MATCH_RECOVER", 420, null, null,
+            DateTimeOffset.UtcNow, 1800, "16.1.1", "{}", participants) { GameMode = "CLASSIC", MapId = 11 }, "la1",
+            "{\"info\":{\"frames\":[{\"events\":[]}]}}");
+
+        var first = await repository.SaveAsync(snapshot, CancellationToken.None);
+        var partialStatus = await repository.GetCompletionStatusAsync("la1", "MATCH_RECOVER", CancellationToken.None);
+        emulator.PermanentFailureAfter = int.MaxValue;
+        var retry = await repository.SaveAsync(snapshot, CancellationToken.None);
+        var restored = await repository.GetSnapshotAsync("la1", "MATCH_RECOVER", CancellationToken.None);
+
+        Assert.True(first.IsPartial);
+        Assert.Equal(new BuildCompletionStatus(false, true), partialStatus);
+        Assert.Equal(0, retry.Failed);
+        Assert.Equal(10, restored!.Participants.Count);
+        Assert.Equal(new BuildCompletionStatus(true, true), await repository.GetCompletionStatusAsync("la1", "MATCH_RECOVER", CancellationToken.None));
     }
 
     [Fact]
@@ -75,7 +156,13 @@ public sealed class BuildIntelligenceIntegrationTests
             Observer = telemetry.Add
         });
 
-        var result = await repository.SaveAsync(CreateSnapshot("16.1.1", "MATCH_PARTIAL", CreateParticipant(1), CreateParticipant(2)), CancellationToken.None);
+        var participants = Enumerable.Range(1, 10).Select(id => CreateParticipant(id) with
+        {
+            TeamId = id <= 5 ? 100 : 200,
+            ParticipantId = id,
+            TeamPosition = LanePositions[(id - 1) % 5]
+        }).ToArray();
+        var result = await repository.SaveAsync(CreateSnapshot("16.1.1", "MATCH_PARTIAL", participants), CancellationToken.None);
 
         Assert.True(delays.Count >= 2);
         Assert.True(result.IsPartial);
@@ -107,7 +194,9 @@ public sealed class BuildIntelligenceIntegrationTests
 
     private static RiotMatchParticipantData CreateParticipant(int id) => new(
         $"synthetic-puuid-{id}", $"synthetic{id}", "LAN", 100, id, 1, "Annie", "MIDDLE", null,
-        1, 0, 2, id == 1, 100, 200, 3, 50, 4, 14, null, [1001, 0, null, 0, 0, 0, 3363], null);
+        1, 0, 2, id == 1, 100, 200, 3, 50, 4, 14,
+        new RiotPerksData("8100", "8200", [new RiotPerkSelection("primary", 8005, 0, 0, 0)], 5008, 5008, 5001),
+        [1001, 0, null, 0, 0, 0, 3363], null);
 
     private sealed class InMemoryDynamoDbEmulator : IDynamoDbStore
     {
@@ -117,16 +206,33 @@ public sealed class BuildIntelligenceIntegrationTests
         public int PermanentFailureAfter { get; set; } = int.MaxValue;
         public int PageSizeOverride { get; set; } = int.MaxValue;
         private int writeCount;
+        public int CountItems { get { lock (gate) return items.Count; } }
+        public int TotalWriteUnits { get { lock (gate) return items.Values.Sum(item => DynamoDbSizeEstimate.WriteUnits(item)); } }
+        public int TotalStorageBytes { get { lock (gate) return items.Values.Sum(item => DynamoDbSizeEstimate.StorageBytes(item)); } }
+        public int CountEntities(string entity) { lock (gate) return items.Values.Count(item => item.TryGetValue("entity", out var value) && value.S == entity); }
+        public Dictionary<string, AttributeValue> FindParticipant(string matchId, string puuid)
+        {
+            lock (gate) return items.Values.Single(item => item.TryGetValue("matchId", out var id) && id.S == matchId
+                && item.TryGetValue("puuid", out var player) && player.S == puuid);
+        }
 
         public Task<PutItemResponse> PutItemAsync(PutItemRequest request, CancellationToken cancellationToken)
         {
             lock (gate)
             {
                 if (TransientFailuresRemaining-- > 0) throw new ProvisionedThroughputExceededException("synthetic throttling");
-                if (++writeCount > PermanentFailureAfter) throw new InvalidOperationException("synthetic partial failure");
+                if (++writeCount > PermanentFailureAfter && request.Item["entity"].S == "participant")
+                    throw new InvalidOperationException("synthetic partial participant failure");
                 var key = Key(request.Item);
-                if (items.TryGetValue(key, out var existing) && existing.TryGetValue("recordComplete", out var complete) && complete.BOOL == true)
-                    throw new ConditionalCheckFailedException("synthetic conditional failure");
+                if (items.TryGetValue(key, out var existing))
+                {
+                    var entity = request.Item["entity"].S;
+                    var immutableComplete = entity == "timeline"
+                        ? existing.TryGetValue("recordComplete", out var timelineComplete) && timelineComplete.BOOL == true
+                        : existing.TryGetValue("detailComplete", out var detailComplete) && detailComplete.BOOL == true
+                            && existing.TryGetValue("timelineComplete", out var detailTimelineComplete) && detailTimelineComplete.BOOL == true;
+                    if (immutableComplete) throw new ConditionalCheckFailedException("synthetic conditional failure");
+                }
                 items[key] = request.Item;
                 return Task.FromResult(new PutItemResponse());
             }
@@ -136,6 +242,14 @@ public sealed class BuildIntelligenceIntegrationTests
         {
             lock (gate)
             {
+                if (request.ExpressionAttributeValues.TryGetValue(":pk", out var partitionKey))
+                {
+                    var partitionItems = items.Values.Where(item => item["pk"].S == partitionKey.S)
+                        .OrderBy(item => item["sk"].S, StringComparer.Ordinal).ToArray();
+                    if (request.ExpressionAttributeValues.TryGetValue(":sk", out var sortKey))
+                        partitionItems = partitionItems.Where(item => item["sk"].S == sortKey.S).ToArray();
+                    return Task.FromResult(new QueryResponse { Items = partitionItems.ToList() });
+                }
                 var dimension = request.ExpressionAttributeValues[":dimension"].S;
                 var matches = items.Values.Where(item => item.TryGetValue("gsi1pk", out var key) && key.S == dimension)
                     .OrderBy(item => item["gsi1sk"].S, StringComparer.Ordinal).ToArray();

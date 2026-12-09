@@ -59,7 +59,7 @@ internal sealed class BuildHarnessScenario : IDisposable
     private async Task RegisterAsync(Dictionary<string, AttributeValue> item, CancellationToken token)
     {
         var key = new HarnessKey(item["pk"].S, item["sk"].S);
-        if (!key.Pk.StartsWith($"MATCH#la1#QA-{runId}-", StringComparison.Ordinal))
+        if (!key.Pk.StartsWith($"MATCH#QA-{runId}-", StringComparison.Ordinal))
             throw new InvalidOperationException("Refusing a non-synthetic partition.");
         await gate.WaitAsync(token);
         try
@@ -253,7 +253,7 @@ internal sealed class BuildHarnessScenario : IDisposable
                 ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES,
                 Key = new Dictionary<string, AttributeValue>
                 {
-                    ["pk"] = new() { S = $"MATCH#la1#QA-{runId}-complete" },
+                    ["pk"] = new() { S = $"MATCH#QA-{runId}-complete" },
                     ["sk"] = new() { S = $"PARTICIPANT#synthetic-{runId}-1#build-v1" }
                 }
             }, token), x => x.ConsumedCapacity);
@@ -269,8 +269,8 @@ internal sealed class BuildHarnessScenario : IDisposable
                 ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES,
                 Key = new Dictionary<string, AttributeValue>
                 {
-                    ["pk"] = new() { S = $"MATCH#la1#QA-{runId}-complete" },
-                    ["sk"] = new() { S = "TIMELINE#0000000001000#1#ITEM_PURCHASED#1001" }
+                    ["pk"] = new() { S = $"MATCH#QA-{runId}-complete" },
+                    ["sk"] = new() { S = "TIMELINE#0000000001000#00000000" }
                 }
             }, token), x => x.ConsumedCapacity);
             Assert.Equal("1001", timeline.Item["itemId"].N);
@@ -407,12 +407,12 @@ internal sealed class BuildHarnessScenario : IDisposable
             throw new InvalidOperationException("Unsafe cleanup manifest.");
         foreach (var key in manifest.Keys)
         {
-            if (!key.Pk.StartsWith($"MATCH#la1#QA-{manifest.RunId}-", StringComparison.Ordinal) ||
+            if (!key.Pk.StartsWith($"MATCH#QA-{manifest.RunId}-", StringComparison.Ordinal) ||
                 !(key.Sk == "META#build-v1" || key.Sk.StartsWith($"PARTICIPANT#synthetic-{manifest.RunId}-", StringComparison.Ordinal) || key.Sk.StartsWith("TIMELINE#", StringComparison.Ordinal)))
                 throw new InvalidOperationException("Unsafe synthetic key.");
         }
         if (checkRuntimeIndex is not null && (manifest.Keys.Count > 12 ||
-            manifest.Keys.Any(key => key.Pk != $"MATCH#la1#QA-{manifest.RunId}-runtime")))
+            manifest.Keys.Any(key => key.Pk != $"MATCH#QA-{manifest.RunId}-runtime")))
             throw new InvalidOperationException("Manifest does not belong to the runtime scenario.");
 
         foreach (var key in manifest.Keys)

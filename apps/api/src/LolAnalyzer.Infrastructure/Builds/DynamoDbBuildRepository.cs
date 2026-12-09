@@ -73,12 +73,29 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
         var written = 0;
         var alreadyPresent = 0;
         var failed = 0;
+        var detailWriteFailed = false;
+        var timelineWriteFailed = false;
         var failedRecords = new List<string>();
-        var requests = BuildRequests(snapshot).ToArray();
+        var requests = BuildRequests(snapshot).OrderBy(request => request.Item["entity"].S switch
+        {
+            "timeline" => 0, "participant" => 1, _ => 2
+        }).ToArray();
         for (var index = 0; index < requests.Length; index++)
         {
             try
             {
+                if (requests[index].Item["entity"].S == "match")
+                {
+                    requests[index].Item["detailComplete"] = B(snapshot.IsDetailComplete && !detailWriteFailed);
+                    requests[index].Item["recordComplete"] = B(snapshot.IsDetailComplete && !detailWriteFailed);
+                    requests[index].Item["timelineComplete"] = B(snapshot.IsTimelineComplete && !timelineWriteFailed);
+                }
+                else if (requests[index].Item["entity"].S == "participant")
+                {
+                    requests[index].Item["detailComplete"] = B(snapshot.IsDetailComplete && !detailWriteFailed);
+                    requests[index].Item["recordComplete"] = B(snapshot.IsDetailComplete && !detailWriteFailed);
+                    requests[index].Item["timelineComplete"] = B(snapshot.IsTimelineComplete && !timelineWriteFailed);
+                }
                 await ExecuteWithRetryAsync(() => store.PutItemAsync(requests[index], cancellationToken), "PutItem", cancellationToken).ConfigureAwait(false);
                 written++;
             }
@@ -89,6 +106,8 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
             catch (Exception error) when (!cancellationToken.IsCancellationRequested)
             {
                 failed++;
+                if (requests[index].Item["entity"].S == "participant") detailWriteFailed = true;
+                if (requests[index].Item["entity"].S == "timeline") timelineWriteFailed = true;
                 failedRecords.Add($"record-{index}");
                 options.Observer?.Invoke(new DynamoDbTelemetry("PutItem", error.GetType().Name, options.MaxAttempts, 1));
             }
@@ -97,6 +116,71 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
         var result = new BuildPersistenceResult(written, alreadyPresent, failed, failedRecords);
         options.Observer?.Invoke(new DynamoDbTelemetry("SaveSnapshot", result.IsPartial ? "partial" : "ok", 1, requests.Length));
         return result;
+    }
+
+    public async Task<BuildCompletionStatus?> GetCompletionStatusAsync(string platformRegion, string matchId, CancellationToken cancellationToken)
+    {
+        if (!options.Enabled) return null;
+        ValidateOptions();
+        var response = await ExecuteWithRetryAsync(() => store.QueryAsync(new QueryRequest
+        {
+            TableName = options.TableName,
+            KeyConditionExpression = "pk = :pk AND sk = :sk",
+            ExpressionAttributeValues = new Dictionary<string, AttributeValue>
+            {
+                [":pk"] = S($"MATCH#{matchId}"),
+                [":sk"] = S("META#" + MatchBuildNormalizer.SchemaVersion)
+            },
+            Limit = 1
+        }, cancellationToken), "GetCompletionStatus", cancellationToken).ConfigureAwait(false);
+        if (response.Items.Count == 0) return null;
+        var item = response.Items[0];
+        if (item.TryGetValue("expiresAt", out var expiry) && long.TryParse(expiry.N, out var expiresAt)
+            && expiresAt <= options.Clock.GetUtcNow().ToUnixTimeSeconds()) return null;
+        return new BuildCompletionStatus(GetBool(item, "detailComplete"), GetBool(item, "timelineComplete"));
+    }
+
+    public async Task<MatchBuildSnapshot?> GetSnapshotAsync(string platformRegion, string matchId, CancellationToken cancellationToken)
+    {
+        if (!options.Enabled) return null;
+        ValidateOptions();
+        var key = $"MATCH#{matchId}";
+        var rows = new List<Dictionary<string, AttributeValue>>();
+        Dictionary<string, AttributeValue>? cursor = null;
+        do
+        {
+            var response = await ExecuteWithRetryAsync(() => store.QueryAsync(new QueryRequest
+            {
+                TableName = options.TableName,
+                KeyConditionExpression = "pk = :pk",
+                ExpressionAttributeValues = new Dictionary<string, AttributeValue> { [":pk"] = S(key) },
+                ExclusiveStartKey = cursor
+            }, cancellationToken), "GetSnapshot", cancellationToken).ConfigureAwait(false);
+            rows.AddRange(response.Items);
+            cursor = response.LastEvaluatedKey;
+        } while (cursor is { Count: > 0 });
+        var now = options.Clock.GetUtcNow().ToUnixTimeSeconds();
+        rows.RemoveAll(row => row.TryGetValue("expiresAt", out var expiry)
+            && long.TryParse(expiry.N, NumberStyles.Integer, CultureInfo.InvariantCulture, out var expiresAt) && expiresAt <= now);
+
+        var meta = rows.FirstOrDefault(row => GetString(row, "entity") == "match");
+        if (meta is null || !GetBool(meta, "detailComplete")) return null;
+        var participants = rows.Where(row => GetString(row, "entity") == "participant").Select(MapParticipant).ToArray();
+        if (participants.Length != 10 || participants.Select(item => item.Puuid).Distinct(StringComparer.Ordinal).Count() != 10) return null;
+        var timeline = rows.Where(row => GetString(row, "entity") == "timeline").Select(row => new PurchaseTimelineEvent(
+            GetLong(row, "timestamp"), GetInt(row, "participantId"), GetString(row, "eventType") ?? "UNKNOWN",
+            GetNullableInt(row, "itemId"), GetNullableInt(row, "beforeItemId"), !GetBool(row, "recordComplete"),
+            GetNullableInt(row, "afterItemId"), GetLongOrDefault(row, "sourceOrder"))).OrderBy(item => item.TimestampMilliseconds).ThenBy(item => item.SourceOrder).ToArray();
+        return new MatchBuildSnapshot(GetString(meta, "schemaVersion") ?? MatchBuildNormalizer.SchemaVersion,
+            GetString(meta, "matchId") ?? matchId, GetString(meta, "region") ?? platformRegion,
+            GetString(meta, "gameVersion"), GetString(meta, "patch"), GetString(meta, "dataVersion"),
+            GetNullableInt(meta, "queueId"), DateTimeOffset.FromUnixTimeMilliseconds(GetLong(meta, "gameEndTimestamp")),
+            GetNullableInt(meta, "gameDurationSeconds"), participants, timeline, GetBool(meta, "timelineComplete"))
+        {
+            IsDetailComplete = true, GameCreation = GetDateTime(meta, "gameCreation"),
+            GameStartTimestamp = GetDateTime(meta, "gameStartTimestamp"), GameMode = GetString(meta, "gameMode"),
+            GameType = GetString(meta, "gameType"), MapId = GetNullableInt(meta, "mapId")
+        };
     }
 
     public async Task<DynamoDbBuildQueryPage> QueryByDimensionAsync(string patch, int championId, string role, int queueId, int pageSize, string? cursor, CancellationToken cancellationToken)
@@ -132,16 +216,7 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
     private IEnumerable<PutItemRequest> BuildRequests(MatchBuildSnapshot snapshot)
     {
         var expiresAt = options.RetentionDays is { } days ? snapshot.GameEndTimestamp.AddDays(days).ToUnixTimeSeconds() : (long?)null;
-        var matchKey = $"MATCH#{snapshot.PlatformRegion}#{snapshot.MatchId}";
-        yield return PutWithExpiry(new Dictionary<string, AttributeValue>
-        {
-            ["pk"] = S(matchKey), ["sk"] = S("META#" + snapshot.SchemaVersion), ["entity"] = S("match"),
-            ["matchId"] = S(snapshot.MatchId), ["region"] = S(snapshot.PlatformRegion), ["schemaVersion"] = S(snapshot.SchemaVersion),
-            ["gameVersion"] = Optional(snapshot.GameVersion), ["patch"] = Optional(snapshot.Patch), ["dataVersion"] = Optional(snapshot.DataVersion),
-            ["queueId"] = Optional(snapshot.QueueId), ["gameEndTimestamp"] = N(snapshot.GameEndTimestamp.ToUnixTimeMilliseconds()),
-            ["timelineComplete"] = B(snapshot.IsTimelineComplete), ["recordComplete"] = B(snapshot.IsTimelineComplete)
-        }, expiresAt);
-
+        var matchKey = $"MATCH#{snapshot.MatchId}";
         foreach (var participant in snapshot.Participants)
         {
             var item = new Dictionary<string, AttributeValue>
@@ -150,10 +225,22 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
                 ["puuid"] = S(participant.Puuid), ["matchId"] = S(snapshot.MatchId), ["schemaVersion"] = S(snapshot.SchemaVersion),
                 ["championId"] = N(participant.ChampionId), ["gameVersion"] = Optional(snapshot.GameVersion), ["patch"] = Optional(snapshot.Patch), ["queueId"] = Optional(snapshot.QueueId),
                 ["gameEndTimestamp"] = N(snapshot.GameEndTimestamp.ToUnixTimeMilliseconds()),
+                ["participantId"] = N(participant.ParticipantId), ["teamId"] = N(participant.TeamId),
+                ["championName"] = Optional(participant.ChampionName),
+                ["gameName"] = Optional(participant.GameName), ["tagLine"] = Optional(participant.TagLine),
+                ["profileIconId"] = Optional(participant.ProfileIconId),
                 ["role"] = Optional(participant.Role), ["roleSource"] = S(participant.RoleSource), ["win"] = B(participant.Win),
                 ["kills"] = N(participant.Kills), ["deaths"] = N(participant.Deaths), ["assists"] = N(participant.Assists),
-                ["cs"] = N(participant.Cs), ["goldEarned"] = N(participant.GoldEarned), ["summonerSpell1Id"] = Optional(participant.SummonerSpell1Id),
-                ["summonerSpell2Id"] = Optional(participant.SummonerSpell2Id), ["recordComplete"] = B(snapshot.IsTimelineComplete),
+                ["cs"] = N(participant.Cs), ["goldEarned"] = N(participant.GoldEarned),
+                ["totalDamageDealtToChampions"] = N(participant.TotalDamageDealtToChampions), ["visionScore"] = N(participant.VisionScore),
+                ["roleBoundItemId"] = Optional(participant.RoleBoundItemId),
+                ["teammates"] = L(participant.TeammatePuuids.Select(S).ToArray()),
+                ["opponents"] = L(participant.OpponentPuuids.Select(S).ToArray()),
+                ["laneOpponent"] = Optional(participant.LaneOpponentPuuid), ["teamPosition"] = Optional(participant.TeamPosition),
+                ["individualPosition"] = Optional(participant.IndividualPosition),
+                ["summonerSpell1Id"] = Optional(participant.SummonerSpell1Id),
+                ["summonerSpell2Id"] = Optional(participant.SummonerSpell2Id), ["recordComplete"] = B(snapshot.IsDetailComplete),
+                ["detailComplete"] = B(snapshot.IsDetailComplete), ["timelineComplete"] = B(snapshot.IsTimelineComplete),
                 ["gsi1pk"] = Optional(snapshot.Patch is null ? null : $"BUILD#{snapshot.Patch}#{participant.ChampionId}#{participant.Role ?? "UNKNOWN"}#{snapshot.QueueId?.ToString(CultureInfo.InvariantCulture) ?? "UNKNOWN"}"),
                 ["gsi1sk"] = S($"{snapshot.GameEndTimestamp.ToUnixTimeMilliseconds()}#{snapshot.MatchId}#{participant.Puuid}")
             };
@@ -166,7 +253,7 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
             var participantEvents = snapshot.Timeline.Where(timelineEvent => timelineEvent.ParticipantId == participant.ParticipantId).ToArray();
             var purchaseSequence = TimelinePurchaseProcessor.Reconstruct(snapshot.Patch, participantEvents, snapshot.IsTimelineComplete);
             if (purchaseSequence.Steps.Count > 0)
-                item["purchaseSequence"] = L(purchaseSequence.Steps.Select(step => S($"{step.Action}:{step.ItemId?.ToString(CultureInfo.InvariantCulture) ?? "?"}")).ToArray());
+                item["purchaseSequence"] = L(purchaseSequence.Steps.Select(step => S($"{step.EffectiveOrder}:{step.TimestampMilliseconds}:{step.Action}:{step.ItemId?.ToString(CultureInfo.InvariantCulture) ?? "?"}")).ToArray());
             yield return PutWithExpiry(item, expiresAt);
         }
 
@@ -174,12 +261,27 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
         {
             yield return PutWithExpiry(new Dictionary<string, AttributeValue>
             {
-                ["pk"] = S(matchKey), ["sk"] = S($"TIMELINE#{timelineEvent.TimestampMilliseconds:D13}#{timelineEvent.ParticipantId}#{timelineEvent.EventType}#{timelineEvent.ItemId?.ToString(CultureInfo.InvariantCulture) ?? "none"}"),
+                ["pk"] = S(matchKey), ["sk"] = S($"TIMELINE#{timelineEvent.TimestampMilliseconds:D13}#{timelineEvent.SourceOrder:D8}"),
                 ["entity"] = S("timeline"), ["schemaVersion"] = S(snapshot.SchemaVersion), ["participantId"] = N(timelineEvent.ParticipantId),
                 ["eventType"] = S(timelineEvent.EventType), ["timestamp"] = N(timelineEvent.TimestampMilliseconds), ["itemId"] = Optional(timelineEvent.ItemId),
-                ["beforeItemId"] = Optional(timelineEvent.BeforeItemId), ["recordComplete"] = B(!timelineEvent.IsPartial)
+                ["beforeItemId"] = Optional(timelineEvent.BeforeItemId), ["afterItemId"] = Optional(timelineEvent.AfterItemId),
+                ["sourceOrder"] = N(timelineEvent.SourceOrder), ["recordComplete"] = B(snapshot.IsTimelineComplete && !timelineEvent.IsPartial)
             }, expiresAt);
         }
+
+        yield return PutWithExpiry(new Dictionary<string, AttributeValue>
+        {
+            ["pk"] = S(matchKey), ["sk"] = S("META#" + snapshot.SchemaVersion), ["entity"] = S("match"),
+            ["matchId"] = S(snapshot.MatchId), ["region"] = S(snapshot.PlatformRegion), ["schemaVersion"] = S(snapshot.SchemaVersion),
+            ["gameVersion"] = Optional(snapshot.GameVersion), ["patch"] = Optional(snapshot.Patch), ["dataVersion"] = Optional(snapshot.DataVersion),
+            ["queueId"] = Optional(snapshot.QueueId), ["gameEndTimestamp"] = N(snapshot.GameEndTimestamp.ToUnixTimeMilliseconds()),
+            ["gameDurationSeconds"] = Optional(snapshot.DurationSeconds),
+            ["gameCreation"] = Optional(snapshot.GameCreation?.ToUnixTimeMilliseconds()),
+            ["gameStartTimestamp"] = Optional(snapshot.GameStartTimestamp?.ToUnixTimeMilliseconds()),
+            ["gameMode"] = Optional(snapshot.GameMode), ["gameType"] = Optional(snapshot.GameType), ["mapId"] = Optional(snapshot.MapId),
+            ["detailComplete"] = B(snapshot.IsDetailComplete), ["timelineComplete"] = B(snapshot.IsTimelineComplete),
+            ["recordComplete"] = B(snapshot.IsDetailComplete)
+        }, expiresAt);
     }
 
     private PutItemRequest PutWithExpiry(Dictionary<string, AttributeValue> item, long? expiresAt)
@@ -192,11 +294,17 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
     {
         var size = JsonSerializer.SerializeToUtf8Bytes(item).Length;
         if (size > Math.Min(options.MaxItemBytes, DynamoDbHardItemLimitBytes)) throw new DynamoDbItemTooLargeException($"DynamoDB item exceeds the configured {options.MaxItemBytes} byte safety limit.");
+        var entity = item["entity"].S;
+        var condition = entity == "timeline"
+            ? "attribute_not_exists(pk) OR recordComplete = :incomplete"
+            : "attribute_not_exists(pk) OR attribute_not_exists(detailComplete) OR attribute_not_exists(timelineComplete) OR detailComplete = :incomplete OR timelineComplete = :timelineIncomplete";
         return new PutItemRequest
         {
             TableName = options.TableName, Item = item,
-            ConditionExpression = "attribute_not_exists(pk) OR attribute_not_exists(recordComplete) OR recordComplete = :incomplete",
-            ExpressionAttributeValues = new Dictionary<string, AttributeValue> { [":incomplete"] = B(false) }
+            ConditionExpression = condition,
+            ExpressionAttributeValues = entity == "timeline"
+                ? new Dictionary<string, AttributeValue> { [":incomplete"] = B(false) }
+                : new Dictionary<string, AttributeValue> { [":incomplete"] = B(false), [":timelineIncomplete"] = B(false) }
         };
     }
 
@@ -238,7 +346,7 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
         GetNullableInt(item, "queueId"), GetBool(item, "win"), GetLong(item, "gameEndTimestamp"),
         GetString(item, "puuid") is { } puuid ? HashPuuid(puuid) : null, GetString(item, "gameVersion"), items, runes,
         GetNullableInt(item, "summonerSpell1Id"), GetNullableInt(item, "summonerSpell2Id"), purchaseSequence,
-        GetBool(item, "recordComplete"));
+        GetBool(item, "timelineComplete"));
     }
 
     private static RuneSnapshot? MapRunes(Dictionary<string, AttributeValue> item)
@@ -251,6 +359,37 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
             : [];
         return new RuneSnapshot(GetString(item, "primaryStyle"), GetString(item, "secondaryStyle"), selections, shards);
     }
+
+    private static ParticipantBuildSnapshot MapParticipant(Dictionary<string, AttributeValue> item)
+    {
+        var finalItems = item.TryGetValue("items", out var items) && items.L is not null
+            ? items.L.Select(value => value.N is not null ? int.Parse(value.N, CultureInfo.InvariantCulture) : (int?)null).ToArray()
+            : null;
+        var teammates = ReadStringList(item, "teammates");
+        var opponents = ReadStringList(item, "opponents");
+        return new ParticipantBuildSnapshot(GetString(item, "puuid") ?? "", GetInt(item, "participantId"), GetInt(item, "teamId"),
+            GetInt(item, "championId"), GetString(item, "role"), GetString(item, "roleSource") ?? "unknown", GetBool(item, "win"),
+            GetInt(item, "kills"), GetInt(item, "deaths"), GetInt(item, "assists"), GetInt(item, "cs"), GetInt(item, "goldEarned"),
+            GetInt(item, "totalDamageDealtToChampions"), GetInt(item, "visionScore"), GetNullableInt(item, "summonerSpell1Id"),
+            GetNullableInt(item, "summonerSpell2Id"), item.TryGetValue("runes", out var runes) && runes.M is not null ? MapRunes(runes.M) : null,
+            finalItems, GetNullableInt(item, "roleBoundItemId"))
+        {
+            ChampionName = GetString(item, "championName"), GameName = GetString(item, "gameName"),
+            TagLine = GetString(item, "tagLine"), ProfileIconId = GetNullableInt(item, "profileIconId"), TeamPosition = GetString(item, "teamPosition"),
+            IndividualPosition = GetString(item, "individualPosition"), TeammatePuuids = teammates, OpponentPuuids = opponents,
+            LaneOpponentPuuid = GetString(item, "laneOpponent")
+        };
+    }
+
+    private static string[] ReadStringList(Dictionary<string, AttributeValue> item, string key) =>
+        item.TryGetValue(key, out var value) && value.L is not null ? value.L.Where(element => element.S is not null).Select(element => element.S!).ToArray() : [];
+
+    private static DateTimeOffset? GetDateTime(Dictionary<string, AttributeValue> item, string key) =>
+        item.TryGetValue(key, out var value) && long.TryParse(value.N, NumberStyles.Integer, CultureInfo.InvariantCulture, out var timestamp)
+            ? DateTimeOffset.FromUnixTimeMilliseconds(timestamp) : null;
+
+    private static long GetLongOrDefault(Dictionary<string, AttributeValue> item, string key) => item.TryGetValue(key, out var value) && value.N is not null
+        ? long.Parse(value.N, CultureInfo.InvariantCulture) : 0;
 
     private static string HashPuuid(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
     private static string? GetString(Dictionary<string, AttributeValue> item, string key) => item.TryGetValue(key, out var value) && value.S is not null ? value.S : null;
@@ -284,6 +423,7 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
     private static AttributeValue B(bool value) => new() { BOOL = value };
     private static AttributeValue Optional(string? value) => value is null ? new AttributeValue { NULL = true } : S(value);
     private static AttributeValue Optional(int? value) => value.HasValue ? N(value.Value) : new AttributeValue { NULL = true };
+    private static AttributeValue Optional(long? value) => value.HasValue ? N(value.Value) : new AttributeValue { NULL = true };
     private static AttributeValue L(AttributeValue[] values) => new() { L = values.ToList() };
     private static AttributeValue M(Dictionary<string, AttributeValue> values) => new() { M = values };
 }

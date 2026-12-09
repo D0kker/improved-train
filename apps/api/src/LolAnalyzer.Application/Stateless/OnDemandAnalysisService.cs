@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using LolAnalyzer.Application.Analysis;
+using LolAnalyzer.Application.Builds;
 using LolAnalyzer.Application.Observability;
 using LolAnalyzer.Application.Riot;
 
@@ -11,7 +12,8 @@ public sealed class OnDemandAnalysisService(
     IRiotApiClient riot,
     RequestAnalysisCalculator calculator,
     OnDemandAnalysisOptions options,
-    OperationalMetrics metrics)
+    OperationalMetrics metrics,
+    IBuildSnapshotRepository? buildRepository = null)
 {
     public async Task<PlayerSearchResult?> SearchAsync(string gameName, string tagLine, string platformRegion, CancellationToken cancellationToken)
     {
@@ -37,7 +39,8 @@ public sealed class OnDemandAnalysisService(
         var client = riot.ForPlatform(platformRegion);
         var ids = (await client.GetMatchIdsAsync(puuid, start, count, cancellationToken).ConfigureAwait(false))
             .Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal).Take(count).ToArray();
-        var downloads = await DownloadAsync(client, ids, cancellationToken).ConfigureAwait(false);
+        var downloads = await DownloadAsync(client, ids, platformRegion, cancellationToken).ConfigureAwait(false);
+        await CaptureBuildsAsync(client, downloads.Where(item => item.Match is not null).Select(item => item.Match!), platformRegion, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         var calculation = Stopwatch.GetTimestamp();
         var matches = downloads.Where(item => item.Match is not null && item.Match.Participants.Any(player => player.Puuid == puuid))
@@ -76,7 +79,14 @@ public sealed class OnDemandAnalysisService(
         if (matchId.Length > 64 || ownerPuuid.Length > 128) throw new ArgumentException("Invalid match or player identifier.");
         var started = Stopwatch.GetTimestamp();
         var client = riot.ForPlatform(platformRegion);
-        var target = await client.GetMatchAsync(matchId, cancellationToken).ConfigureAwait(false);
+        RiotMatchData? target;
+        if (buildRepository is null) target = await client.GetMatchAsync(matchId, cancellationToken).ConfigureAwait(false);
+        else
+        {
+            var cachedSnapshot = await buildRepository.GetSnapshotAsync(platformRegion, matchId, cancellationToken).ConfigureAwait(false);
+            target = cachedSnapshot is null ? await client.GetMatchAsync(matchId, cancellationToken).ConfigureAwait(false)
+                : MatchBuildNormalizer.ToRiotMatchData(cachedSnapshot);
+        }
         if (target is null) return null;
         if (target.RiotMatchId != matchId || target.Participants.Count > 10)
             throw new ArgumentException("The selected match is not a supported ten-player match.");
@@ -107,7 +117,8 @@ public sealed class OnDemandAnalysisService(
         }).ConfigureAwait(false);
         var allIds = plans.SelectMany(plan => plan.Ids).ToArray();
         var uniqueIds = allIds.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
-        var downloaded = await DownloadAsync(client, uniqueIds, cancellationToken).ConfigureAwait(false);
+        var downloaded = await DownloadAsync(client, uniqueIds, platformRegion, cancellationToken).ConfigureAwait(false);
+        await CaptureBuildsAsync(client, new[] { target }.Concat(downloaded.Where(item => item.Match is not null).Select(item => item.Match!)), platformRegion, cancellationToken).ConfigureAwait(false);
         var recovered = downloaded.Where(item => item.Match is not null).ToDictionary(item => item.Id, item => item.Match!, StringComparer.Ordinal);
         var selected = new Dictionary<string, RiotMatchData>(StringComparer.Ordinal);
         var coverageRows = plans.Select(plan =>
@@ -136,14 +147,17 @@ public sealed class OnDemandAnalysisService(
         return result;
     }
 
-    private async Task<Download[]> DownloadAsync(IRiotApiClient client, string[] ids, CancellationToken cancellationToken)
+    private async Task<Download[]> DownloadAsync(IRiotApiClient client, string[] ids, string platformRegion, CancellationToken cancellationToken)
     {
         var results = new Download[ids.Length];
         await Parallel.ForEachAsync(Enumerable.Range(0, ids.Length), ParallelSettings(cancellationToken), async (index, token) =>
         {
             try
             {
-                var match = await client.GetMatchAsync(ids[index], token).ConfigureAwait(false);
+                var cached = buildRepository is null ? null
+                    : await buildRepository.GetSnapshotAsync(platformRegion, ids[index], token).ConfigureAwait(false);
+                var match = cached is not null ? MatchBuildNormalizer.ToRiotMatchData(cached)
+                    : await client.GetMatchAsync(ids[index], token).ConfigureAwait(false);
                 results[index] = match is not null && match.RiotMatchId == ids[index]
                     ? new Download(ids[index], match with { RawJson = "" }, null)
                     : new Download(ids[index], null, new AnalysisFailure("match_detail", "match_unavailable", MatchId: ids[index]));
@@ -154,6 +168,36 @@ public sealed class OnDemandAnalysisService(
             }
         }).ConfigureAwait(false);
         return results;
+    }
+
+    private async Task CaptureBuildsAsync(IRiotApiClient client, IEnumerable<RiotMatchData> matches, string platformRegion, CancellationToken cancellationToken)
+    {
+        if (buildRepository is null) return;
+        foreach (var match in matches.DistinctBy(item => item.RiotMatchId, StringComparer.Ordinal))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (match.GameEndTimestamp == default || match.Participants.Count != 10
+                || match.Participants.Select(player => player.Puuid).Distinct(StringComparer.Ordinal).Count() != 10
+                || match.Participants.Select(player => player.ParticipantId).Distinct().Count() != 10
+                || match.Participants.GroupBy(player => player.TeamId).Count() != 2
+                || match.Participants.GroupBy(player => player.TeamId).Any(team => team.Count() != 5))
+                continue;
+
+            var status = await buildRepository.GetCompletionStatusAsync(platformRegion, match.RiotMatchId, cancellationToken).ConfigureAwait(false);
+            if (status is { DetailComplete: true, TimelineComplete: true }) continue;
+            string? timeline = null;
+            var timelineFetchFailed = false;
+            if (status?.TimelineComplete != true || status.DetailComplete != true)
+            {
+                try { timeline = await client.GetMatchTimelineAsync(match.RiotMatchId, cancellationToken).ConfigureAwait(false); }
+                catch (Exception error) when (IsRiotFailure(error, cancellationToken)) { timelineFetchFailed = true; }
+            }
+            if (timelineFetchFailed && status is not null) continue;
+            if (status?.TimelineComplete == true && timeline is null) continue;
+            if (status is { DetailComplete: true } && timeline is null) continue;
+            var snapshot = MatchBuildNormalizer.Normalize(match, platformRegion, timeline);
+            await buildRepository.SaveAsync(snapshot, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private ParallelOptions ParallelSettings(CancellationToken token) => new() { MaxDegreeOfParallelism = options.RequestConcurrency, CancellationToken = token };
