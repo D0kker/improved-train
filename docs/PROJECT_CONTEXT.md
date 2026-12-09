@@ -1,5 +1,14 @@
 # Contexto vivo del proyecto
 
+## ECHO-INVENTORY-FIX — slot extra
+
+El inventario añade una primera posición solo con un ID adicional válido de
+la API. Usa el nombre del catálogo, y conserva un marcador mientras carga o
+cuando el ID no figura en él. Los seis slots principales y el trinket
+mantienen su orden. Suite web 132/132, lint, type-check y build aprobados.
+Chromium validó cinco inventarios simulados en escritorio y móvil, incluyendo
+tooltip por foco y toque. Base integrada del sandbox: `c6e0d47`.
+
 ## ECHO — encabezado compacto del historial (2026-12-09)
 
 El bloque de partidas recientes ya no muestra el eyebrow «HISTORIAL». El título

@@ -520,9 +520,9 @@ test("recent matches reuse one catalog for ordered inventories", async () => {
   });
   assert.equal(inventory.length, 2);
   await waitFor(() => assert.equal(inventory[0].querySelectorAll(".inventory-icon").length, 2));
-  assert.equal(within(inventory[0]).getAllByRole("button", { name: "Botas" }).length, 2);
+  assert.equal(within(inventory[0]).getAllByRole("button", { name: "Botas" }).length, 1);
   assert.ok(within(inventory[0]).getByRole("button", { name: "Talismán" }));
-  assert.equal(within(inventory[0]).getAllByRole("listitem").length, 8);
+  assert.equal(within(inventory[0]).getAllByRole("listitem").length, 7);
   assert.equal(catalogRequests, 1);
 });
 

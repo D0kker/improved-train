@@ -19,7 +19,11 @@ test("preserves six main slots and trinket order", async () => {
     "3340": { name: "Talismán", sprite: "item4.png", x: 0, y: 48 },
   };
   renderWithIntl(
-    <MatchInventory ids={[1001, 0, 0, 0, 0, 0, 3340]} roleBoundItemId={1001} catalog={items} />,
+    <MatchInventory
+      ids={[1001, 0, 0, 0, 0, 0, 3340]}
+      roleBoundItemId={1001}
+      catalog={items}
+    />,
   );
   const slots = within(
     screen.getByRole("list", { name: "Inventario final" }),
@@ -38,7 +42,19 @@ test("preserves six main slots and trinket order", async () => {
       .querySelectorAll(".inventory-placeholder").length,
     1,
   );
-  assert.deepEqual(slots.slice(1, 7).map((slot) => slot.querySelector("button")?.getAttribute("aria-label")), ["Botas", "Espacio de objeto vacío", "Espacio de objeto vacío", "Espacio de objeto vacío", "Espacio de objeto vacío", "Espacio de objeto vacío"]);
+  assert.deepEqual(
+    slots
+      .slice(1, 7)
+      .map((slot) => slot.querySelector("button")?.getAttribute("aria-label")),
+    [
+      "Botas",
+      "Espacio de objeto vacío",
+      "Espacio de objeto vacío",
+      "Espacio de objeto vacío",
+      "Espacio de objeto vacío",
+      "Espacio de objeto vacío",
+    ],
+  );
   assert.ok(within(slots[7]).getByRole("button", { name: "Talismán" }));
 });
 
@@ -48,9 +64,15 @@ const tooltipItems = {
 };
 function renderTooltipInventory() {
   renderWithIntl(
-    <MatchInventory ids={[0, 0, 0, 0, 0, 0, 3340]} catalog={tooltipItems} />,
+    <MatchInventory
+      ids={[0, 0, 0, 0, 0, 0, 3340]}
+      roleBoundItemId={1001}
+      catalog={tooltipItems}
+    />,
   );
-  return within(screen.getByRole("list", { name: "Inventario final" })).getAllByRole("button");
+  return within(
+    screen.getByRole("list", { name: "Inventario final" }),
+  ).getAllByRole("button");
 }
 
 test("tooltip closes on Tab away", async () => {
@@ -65,7 +87,10 @@ test("tooltip closes on Tab away", async () => {
   assert.equal(boots.getAttribute("aria-describedby"), null);
   const next = screen.getByRole("tooltip");
   assert.equal(next.textContent, "Espacio de objeto vacío");
-  assert.equal(document.activeElement?.getAttribute("aria-describedby"), next.id);
+  assert.equal(
+    document.activeElement?.getAttribute("aria-describedby"),
+    next.id,
+  );
   assert.equal(screen.getAllByRole("tooltip").length, 1);
 });
 
@@ -104,7 +129,10 @@ test("changing rows closes the previous tooltip and shows only the new one", asy
   await user.hover(buttons[0]);
   screen.getByRole("tooltip");
   await user.hover(buttons[1]);
-  assert.equal(screen.getByRole("tooltip").textContent, "Espacio de objeto vacío");
+  assert.equal(
+    screen.getByRole("tooltip").textContent,
+    "Espacio de objeto vacío",
+  );
   assert.equal(screen.getAllByRole("tooltip").length, 1);
 });
 
@@ -136,27 +164,111 @@ test("places verified role quest boots first, preserves six slots, and leaves tr
   const inventory = screen.getByRole("list", { name: "Inventario final" });
   assert.equal(within(inventory).getAllByRole("listitem").length, 8);
   const slots = within(inventory).getAllByRole("listitem");
-  assert.equal(within(slots[0]).getByRole("button").getAttribute("aria-label"), "Botas");
+  assert.equal(
+    within(slots[0]).getByRole("button").getAttribute("aria-label"),
+    "Botas",
+  );
   assert.deepEqual(
-    slots.slice(1, 7).map((slot) => slot.querySelector("button")?.getAttribute("aria-label")),
+    slots
+      .slice(1, 7)
+      .map((slot) => slot.querySelector("button")?.getAttribute("aria-label")),
     Array(6).fill("Objeto desconocido"),
   );
-  assert.equal(within(slots[7]).getByRole("button").getAttribute("aria-label"), "Talismán");
-  assert.ok(
-    inventory.querySelector(".inventory-role-bound .inventory-icon"),
+  assert.equal(
+    within(slots[7]).getByRole("button").getAttribute("aria-label"),
+    "Talismán",
   );
+  assert.ok(inventory.querySelector(".inventory-role-bound .inventory-icon"));
 });
 
-test("keeps a dedicated boots position empty when role-bound data is absent", () => {
-  const items = { "3340": { name: "Talismán", sprite: "item4.png", x: 0, y: 48 } };
+const orderedIds = [101, 102, 103, 104, 105, 106, 3340];
+const orderedNames = [
+  "Uno",
+  "Dos",
+  "Tres",
+  "Cuatro",
+  "Cinco",
+  "Seis",
+  "Talismán",
+];
+const orderedCatalog = Object.fromEntries(
+  [...orderedIds, 777].map((id, index) => [
+    id,
+    {
+      name: [...orderedNames, "Elixir de hierro"][index],
+      sprite: "item0.png",
+      x: 0,
+      y: 0,
+    },
+  ]),
+);
+
+function orderedButtons() {
+  return within(
+    screen.getByRole("list", { name: "Inventario final" }),
+  ).getAllByRole("button");
+}
+
+for (const id of [undefined, null, 0, -1, 1.5, NaN, Infinity, 100000, "777"]) {
+  test(`no extra slot for invalid role-bound ID ${String(id)} with loaded catalog`, () => {
+    renderWithIntl(
+      <MatchInventory
+        ids={orderedIds}
+        roleBoundItemId={id as number | null | undefined}
+        catalog={orderedCatalog}
+      />,
+    );
+    assert.deepEqual(
+      orderedButtons().map((button) => button.getAttribute("aria-label")),
+      orderedNames,
+    );
+    assert.equal(document.querySelector(".inventory-role-bound"), null);
+    assert.ok(orderedButtons().at(-1)?.closest(".inventory-trinket"));
+  });
+}
+
+test("extra item uses its catalog name in the tooltip and preserves the main slot order", async () => {
+  const user = userEvent.setup();
   renderWithIntl(
-    <MatchInventory ids={[3031, 3085, 1083, 1086, 3035, 6670, 3340]} catalog={items} />,
+    <MatchInventory
+      ids={orderedIds}
+      roleBoundItemId={777}
+      catalog={orderedCatalog}
+    />,
   );
-  const slots = within(screen.getByRole("list", { name: "Inventario final" })).getAllByRole("listitem");
-  assert.equal(slots.length, 8);
-  assert.equal(slots[0].querySelector(".inventory-placeholder") !== null, true);
-  assert.equal(slots[1].querySelector("button")?.getAttribute("aria-label"), "Objeto desconocido");
-  assert.equal(slots[7].querySelector("button")?.getAttribute("aria-label"), "Talismán");
+  const buttons = orderedButtons();
+  assert.deepEqual(
+    buttons.map((button) => button.getAttribute("aria-label")),
+    ["Elixir de hierro", ...orderedNames],
+  );
+  assert.ok(buttons[0].closest(".inventory-role-bound"));
+  assert.ok(buttons.at(-1)?.closest(".inventory-trinket"));
+  await user.tab();
+  const tooltip = screen.getByRole("tooltip");
+  assert.equal(tooltip.textContent, "Elixir de hierro");
+  assert.equal(buttons[0].getAttribute("aria-describedby"), tooltip.id);
+});
+
+test("valid extra ID reserves a placeholder while loading and when unresolved", () => {
+  for (const [itemCatalog, label] of [
+    [null, "Cargando objeto…"],
+    [orderedCatalog, "Objeto desconocido"],
+  ] as const) {
+    const view = renderWithIntl(
+      <MatchInventory
+        ids={orderedIds}
+        roleBoundItemId={999}
+        catalog={itemCatalog}
+      />,
+    );
+    const buttons = orderedButtons();
+    assert.equal(buttons.length, 8);
+    assert.equal(buttons[0].getAttribute("aria-label"), label);
+    assert.ok(buttons[0].querySelector(".inventory-placeholder"));
+    assert.equal(buttons[0].querySelector(".inventory-icon"), null);
+    assert.ok(buttons.at(-1)?.closest(".inventory-trinket"));
+    view.unmount();
+  }
 });
 
 test("item catalog and sprite routes validate names and serve shared sprites", async () => {

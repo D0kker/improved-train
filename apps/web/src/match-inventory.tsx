@@ -43,7 +43,15 @@ function Slot({
         onPointerEnter={() => setOpen(true)}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
-        onClick={() => setOpen((current) => !current)}
+        onClick={({ nativeEvent }) => {
+          // Touch may focus the button before dispatching the same gesture's click.
+          if (
+            "pointerType" in nativeEvent &&
+            nativeEvent.pointerType === "touch"
+          )
+            setOpen(true);
+          else setOpen((current) => !current);
+        }}
       >
         {item &&
         /^item\d{1,2}\.png$/.test(item.sprite) &&
@@ -66,11 +74,7 @@ function Slot({
         )}
       </button>
       {open ? (
-        <span
-          role="tooltip"
-          id={id}
-          className="inventory-tooltip"
-        >
+        <span role="tooltip" id={id} className="inventory-tooltip">
           {label}
         </span>
       ) : null}
@@ -102,28 +106,31 @@ export function MatchInventory({
     return (
       <span className="inventory-unavailable">{t("inventoryUnavailable")}</span>
     );
+  const roleBoundItem =
+    roleBoundId === null ? undefined : catalog?.[roleBoundId];
+  const unresolvedItem = catalog ? t("unknownItem") : t("loadingItem");
   return (
     <ul className="match-inventory" aria-label={t("inventory")}>
-      {roleBoundId !== null || catalog !== null ? (
+      {roleBoundId !== null ? (
         <Slot
           key="role-bound"
-          item={roleBoundId === null ? undefined : catalog?.[roleBoundId]}
-          label={t("bootsItemSlot")}
+          item={roleBoundItem}
+          label={roleBoundItem?.name || unresolvedItem}
           className="inventory-role-bound"
         />
       ) : null}
       {ids.map((id, index) => {
         const item = id > 0 ? catalog?.[id] : undefined;
         const label =
-          id === 0
-            ? t("emptyItemSlot")
-            : item?.name || (catalog ? t("unknownItem") : t("loadingItem"));
+          id === 0 ? t("emptyItemSlot") : item?.name || unresolvedItem;
         return (
           <Slot
             key={index}
             item={item}
             label={label}
-            className={index === ids.length - 1 ? "inventory-trinket" : undefined}
+            className={
+              index === ids.length - 1 ? "inventory-trinket" : undefined
+            }
           />
         );
       })}
