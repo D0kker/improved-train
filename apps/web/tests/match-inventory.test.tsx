@@ -1,7 +1,7 @@
 import "./dom-environment.ts";
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { cleanup, screen, within } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "./render-with-intl.tsx";
 import { MatchInventory } from "../src/match-inventory.tsx";
@@ -13,19 +13,18 @@ afterEach(() => {
   globalThis.fetch = original;
 });
 
-test("ordered inventory shows item and trinket tooltips and empty slots", async () => {
-  const user = userEvent.setup();
+test("preserves six main slots and trinket order", async () => {
   const items = {
     "1001": { name: "Botas", sprite: "item0.png", x: 48, y: 0 },
     "3340": { name: "Talismán", sprite: "item4.png", x: 0, y: 48 },
   };
   renderWithIntl(
-    <MatchInventory ids={[1001, 0, 0, 0, 0, 0, 3340]} catalog={items} />,
+    <MatchInventory ids={[1001, 0, 0, 0, 0, 0, 3340]} roleBoundItemId={1001} catalog={items} />,
   );
   const slots = within(
     screen.getByRole("list", { name: "Inventario final" }),
   ).getAllByRole("listitem");
-  assert.equal(slots.length, 7);
+  assert.equal(slots.length, 8);
   const first = within(slots[0]).getByRole("button", { name: "Botas" });
   assert.ok(
     first
@@ -34,23 +33,79 @@ test("ordered inventory shows item and trinket tooltips and empty slots", async 
       ?.includes("item0.png"),
   );
   assert.equal(
-    within(slots[1])
+    within(slots[2])
       .getByRole("button", { name: "Espacio de objeto vacío" })
       .querySelectorAll(".inventory-placeholder").length,
     1,
   );
-  assert.ok(within(slots[6]).getByRole("button", { name: "Talismán" }));
-  await user.hover(first);
-  await user.hover(screen.getByRole("tooltip"));
-  assert.equal(screen.getByRole("tooltip").textContent, "Botas");
-  await user.unhover(screen.getByRole("tooltip"));
+  assert.deepEqual(slots.slice(1, 7).map((slot) => slot.querySelector("button")?.getAttribute("aria-label")), ["Botas", "Espacio de objeto vacío", "Espacio de objeto vacío", "Espacio de objeto vacío", "Espacio de objeto vacío", "Espacio de objeto vacío"]);
+  assert.ok(within(slots[7]).getByRole("button", { name: "Talismán" }));
+});
+
+const tooltipItems = {
+  "1001": { name: "Botas", sprite: "item0.png", x: 48, y: 0 },
+  "3340": { name: "Talismán", sprite: "item4.png", x: 0, y: 48 },
+};
+function renderTooltipInventory() {
+  renderWithIntl(
+    <MatchInventory ids={[0, 0, 0, 0, 0, 0, 3340]} catalog={tooltipItems} />,
+  );
+  return within(screen.getByRole("list", { name: "Inventario final" })).getAllByRole("button");
+}
+
+test("tooltip closes on Tab away", async () => {
+  const user = userEvent.setup();
+  const [boots] = renderTooltipInventory();
   await user.tab();
-  assert.equal(document.activeElement, first);
+  const tooltip = screen.getByRole("tooltip");
+  assert.equal(boots.getAttribute("aria-describedby"), tooltip.id);
+  await user.tab();
+  assert.notEqual(document.activeElement, boots);
+  assert.ok(document.getElementById(tooltip.id) === null);
+  assert.equal(boots.getAttribute("aria-describedby"), null);
+  const next = screen.getByRole("tooltip");
+  assert.equal(next.textContent, "Espacio de objeto vacío");
+  assert.equal(document.activeElement?.getAttribute("aria-describedby"), next.id);
+  assert.equal(screen.getAllByRole("tooltip").length, 1);
+});
+
+test("tooltip opens after Shift+Tab returns", async () => {
+  const user = userEvent.setup();
+  const buttons = renderTooltipInventory();
+  await user.tab();
+  await user.tab();
+  await user.tab({ shift: true });
+  assert.ok(document.activeElement === buttons[0]);
   assert.equal(screen.getByRole("tooltip").textContent, "Botas");
+});
+
+test("Escape closes the focused tooltip", async () => {
+  const user = userEvent.setup();
+  const [button] = renderTooltipInventory();
+  await user.tab();
+  screen.getByRole("tooltip");
   await user.keyboard("{Escape}");
+  assert.equal(document.activeElement, button);
   assert.equal(screen.queryByRole("tooltip"), null);
-  await user.click(within(slots[6]).getByRole("button", { name: "Talismán" }));
-  assert.equal(screen.getByRole("tooltip").textContent, "Talismán");
+});
+
+test("scroll closes a visible tooltip", async () => {
+  const user = userEvent.setup();
+  const [button] = renderTooltipInventory();
+  await user.hover(button);
+  screen.getByRole("tooltip");
+  act(() => window.dispatchEvent(new Event("scroll")));
+  assert.equal(screen.queryByRole("tooltip"), null);
+});
+
+test("changing rows closes the previous tooltip and shows only the new one", async () => {
+  const user = userEvent.setup();
+  const buttons = renderTooltipInventory();
+  await user.hover(buttons[0]);
+  screen.getByRole("tooltip");
+  await user.hover(buttons[1]);
+  assert.equal(screen.getByRole("tooltip").textContent, "Espacio de objeto vacío");
+  assert.equal(screen.getAllByRole("tooltip").length, 1);
 });
 
 test("missing inventory never invents empty items and is localized", () => {
@@ -66,7 +121,7 @@ test("missing inventory never invents empty items and is localized", () => {
   }
 });
 
-test("renders the verified role quest boots slot separately", () => {
+test("places verified role quest boots first, preserves six slots, and leaves trinket last", () => {
   const items = {
     "1001": { name: "Botas", sprite: "item0.png", x: 48, y: 0 },
     "3340": { name: "Talismán", sprite: "item4.png", x: 0, y: 48 },
@@ -80,10 +135,28 @@ test("renders the verified role quest boots slot separately", () => {
   );
   const inventory = screen.getByRole("list", { name: "Inventario final" });
   assert.equal(within(inventory).getAllByRole("listitem").length, 8);
-  assert.ok(within(inventory).getByRole("button", { name: "Botas" }));
+  const slots = within(inventory).getAllByRole("listitem");
+  assert.equal(within(slots[0]).getByRole("button").getAttribute("aria-label"), "Botas");
+  assert.deepEqual(
+    slots.slice(1, 7).map((slot) => slot.querySelector("button")?.getAttribute("aria-label")),
+    Array(6).fill("Objeto desconocido"),
+  );
+  assert.equal(within(slots[7]).getByRole("button").getAttribute("aria-label"), "Talismán");
   assert.ok(
     inventory.querySelector(".inventory-role-bound .inventory-icon"),
   );
+});
+
+test("keeps a dedicated boots position empty when role-bound data is absent", () => {
+  const items = { "3340": { name: "Talismán", sprite: "item4.png", x: 0, y: 48 } };
+  renderWithIntl(
+    <MatchInventory ids={[3031, 3085, 1083, 1086, 3035, 6670, 3340]} catalog={items} />,
+  );
+  const slots = within(screen.getByRole("list", { name: "Inventario final" })).getAllByRole("listitem");
+  assert.equal(slots.length, 8);
+  assert.equal(slots[0].querySelector(".inventory-placeholder") !== null, true);
+  assert.equal(slots[1].querySelector("button")?.getAttribute("aria-label"), "Objeto desconocido");
+  assert.equal(slots[7].querySelector("button")?.getAttribute("aria-label"), "Talismán");
 });
 
 test("item catalog and sprite routes validate names and serve shared sprites", async () => {

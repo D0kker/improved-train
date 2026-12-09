@@ -4347,6 +4347,7 @@ td > span,
   color: var(--echo-text);
   font-size: var(--echo-font-size-xs);
   overflow-wrap: anywhere;
+  pointer-events: none;
 }
 .player-match-history .card-action {
   grid-area: action;

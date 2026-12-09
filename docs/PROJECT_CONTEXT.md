@@ -1,5 +1,14 @@
 # Contexto vivo del proyecto
 
+## ECHO-HISTORY-FIX — sandbox
+
+Rama fix/echo-history-boots-tooltips: botas dedicadas primero y trinket al
+final, cierres de tooltips por salida/foco/Escape/scroll. Suite 115/115.
+El aparente bloqueo era la inspección de un nodo DOM en una aserción de cierre
+incorrecta tras Tab; el siguiente botón abría su tooltip correctamente.
+Detalle en [ECHO_HISTORY_FIX.md](design/ECHO_HISTORY_FIX.md).
+Publicación limitada a sandbox 8082 y PR Draft, pendiente de aprobación PO.
+
 ## Consolidación Home final — RELEASE-07
 
 El PO aprobó el diseño y autorizó PR/merge a main, sin despliegue. La rama

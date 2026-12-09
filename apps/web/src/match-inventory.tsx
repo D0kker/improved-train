@@ -1,5 +1,5 @@
 "use client";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 
 type Item = { name: string; sprite: string; x: number; y: number };
@@ -16,11 +16,24 @@ function Slot({
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const closeOnScroll = () => setOpen(false);
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("scroll", closeOnScroll, true);
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      window.removeEventListener("scroll", closeOnScroll, true);
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
   return (
     <li
       className={className ? `inventory-slot ${className}` : "inventory-slot"}
-      onMouseEnter={() => setOpen(true)}
-      onMouseOver={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onPointerLeave={() => setOpen(false)}
     >
       <button
         type="button"
@@ -30,10 +43,7 @@ function Slot({
         onPointerEnter={() => setOpen(true)}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
-        onClick={() => setOpen(true)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") setOpen(false);
-        }}
+        onClick={() => setOpen((current) => !current)}
       >
         {item &&
         /^item\d{1,2}\.png$/.test(item.sprite) &&
@@ -60,7 +70,6 @@ function Slot({
           role="tooltip"
           id={id}
           className="inventory-tooltip"
-          onMouseEnter={() => setOpen(true)}
         >
           {label}
         </span>
@@ -95,6 +104,14 @@ export function MatchInventory({
     );
   return (
     <ul className="match-inventory" aria-label={t("inventory")}>
+      {roleBoundId !== null || catalog !== null ? (
+        <Slot
+          key="role-bound"
+          item={roleBoundId === null ? undefined : catalog?.[roleBoundId]}
+          label={t("bootsItemSlot")}
+          className="inventory-role-bound"
+        />
+      ) : null}
       {ids.map((id, index) => {
         const item = id > 0 ? catalog?.[id] : undefined;
         const label =
@@ -110,13 +127,6 @@ export function MatchInventory({
           />
         );
       })}
-      {roleBoundId !== null ? (
-        <Slot
-          item={catalog?.[roleBoundId]}
-          label={t("bootsItemSlot")}
-          className="inventory-role-bound"
-        />
-      ) : null}
     </ul>
   );
 }
