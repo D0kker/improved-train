@@ -1,5 +1,7 @@
 # F4B.4B — ejecución sintética en DynamoDB Development
 
+Resultado histórico actualizado por [el cierre F4B.4C](BUILD_INTELLIGENCE_F4B4C_RESULTS.md).
+
 Fecha: 2026-12-09. Rama `feature/build-intel-dynamodb`; harness en commit
 `23150566fdb79a1f7a34664660091386a693d32c`. Solo se usó la identidad SSO
 `ImprovedTrain-DataTester`, cuenta `549509005555`, región `us-east-1` y tabla

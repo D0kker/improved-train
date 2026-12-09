@@ -58,7 +58,7 @@ public sealed class HarnessConnection : IDisposable
         return new HarnessConnection(new AmazonDynamoDBClient(credentials, new AmazonDynamoDBConfig
         {
             RegionEndpoint = RegionEndpoint.USEast1, IgnoreConfiguredEndpointUrls = true,
-            EndpointDiscoveryEnabled = false, Timeout = TimeSpan.FromSeconds(15), MaxErrorRetry = 2
+            EndpointDiscoveryEnabled = false, Timeout = TimeSpan.FromSeconds(15), MaxErrorRetry = 0
         }));
     }
 

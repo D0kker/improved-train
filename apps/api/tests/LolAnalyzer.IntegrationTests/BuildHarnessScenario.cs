@@ -21,8 +21,26 @@ internal sealed class BuildHarnessScenario : IDisposable
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly List<HarnessKey> keys = [];
     private int requests;
-    private const int MaxRequests = 300;
-    public ConcurrentBag<(string Operation, double Milliseconds, double Capacity)> Telemetry { get; } = [];
+    private int cleanupRequests;
+    private const int MaxRequests = 380;
+    private const int MaxCleanupRequests = 320;
+    private readonly SemaphoreSlim pacingGate = new(1, 1);
+    private long nextWriteTimestamp;
+    public string RunId => runId;
+    public string ManifestPath => manifestPath;
+    public Func<CancellationToken, Task>? BeforeManifestDelete { get; set; }
+    public string Phase { get; set; } = "scenario";
+    // Minimum interval between write attempts; zero disables pacing.
+    public TimeSpan WriteInterval { get; set; } = TimeSpan.Zero;
+    public ConcurrentDictionary<string, int> RepositoryRetries { get; } = new();
+    public Task RetryDelayAsync(TimeSpan delay, CancellationToken token)
+    {
+        RepositoryRetries.AddOrUpdate(Phase, 1, (_, count) => count + 1);
+        return Task.Delay(delay, token);
+    }
+
+    public IDynamoDbStore Store => new MeasuredStore(this);
+    public ConcurrentBag<Measurement> Measurements { get; } = [];
 
     public BuildHarnessScenario(IAmazonDynamoDB client, string table, string manifestDirectory)
     {
@@ -48,13 +66,113 @@ internal sealed class BuildHarnessScenario : IDisposable
         {
             if (!keys.Contains(key))
             {
-                keys.Add(key);
+                if (keys.Count >= 150) throw new InvalidOperationException("Synthetic key limit exceeded.");
+                var prospective = new List<HarnessKey>(keys) { key };
                 var temp = manifestPath + ".tmp";
-                await File.WriteAllTextAsync(temp, JsonSerializer.Serialize(new HarnessManifest(table, runId, keys)), token);
+                await File.WriteAllTextAsync(temp, JsonSerializer.Serialize(new HarnessManifest(table, runId, prospective)), token);
                 File.Move(temp, manifestPath, true);
+                keys.Add(key);
             }
         }
         finally { gate.Release(); }
+    }
+
+    public sealed record CapacityBreakdown(double? Total, double? Read, double? Write);
+    public sealed record Measurement(string Phase, string Operation, string Outcome, double Milliseconds,
+        CapacityBreakdown? Total, CapacityBreakdown? Table,
+        IReadOnlyDictionary<string, CapacityBreakdown>? GlobalIndexes,
+        IReadOnlyDictionary<string, CapacityBreakdown>? LocalIndexes);
+
+    private static CapacityBreakdown? Capacity(Capacity? value) => value == null ? null :
+        new(value.CapacityUnits, value.ReadCapacityUnits, value.WriteCapacityUnits);
+
+    private void Record(string phase, string operation, string outcome, double milliseconds, ConsumedCapacity? capacity)
+    {
+        static IReadOnlyDictionary<string, CapacityBreakdown>? Indexes(Dictionary<string, Capacity>? indexes) =>
+            indexes?.ToDictionary(x => x.Key, x => Capacity(x.Value)!);
+        Measurements.Add(new(phase, operation, outcome, milliseconds,
+            capacity == null ? null : new(capacity.CapacityUnits, capacity.ReadCapacityUnits, capacity.WriteCapacityUnits),
+            Capacity(capacity?.Table), Indexes(capacity?.GlobalSecondaryIndexes), Indexes(capacity?.LocalSecondaryIndexes)));
+    }
+
+    private async Task<T> MeasureAsync<T>(string phase, string operation, Func<Task<T>> action, Func<T, ConsumedCapacity?> capacity)
+    {
+        var timer = Stopwatch.StartNew();
+        try
+        {
+            var result = await action();
+            Record(phase, operation, "success", timer.Elapsed.TotalMilliseconds, capacity(result));
+            return result;
+        }
+        catch (Exception ex)
+        {
+            var outcome = ex switch
+            {
+                ConditionalCheckFailedException => "conditional",
+                ProvisionedThroughputExceededException => "throttling",
+                RequestLimitExceededException => "throttling",
+                Amazon.Runtime.AmazonServiceException service when service.ErrorCode is "ThrottlingException" or "Throttling" or "RequestThrottledException" => "throttling",
+                _ => "failure"
+            };
+            Record(phase, operation, outcome, timer.Elapsed.TotalMilliseconds, null);
+            throw;
+        }
+    }
+
+    public void WriteSummary(Action<string> output)
+    {
+        static double? KnownSum(IEnumerable<double?> values)
+        {
+            var known = values.OfType<double>().ToArray();
+            return known.Length == 0 ? null : known.Sum();
+        }
+
+        static object Summarize(IEnumerable<CapacityBreakdown?> values)
+        {
+            var entries = values.ToArray();
+            return new
+            {
+                Reported = entries.Count(x => x != null),
+                Capacity = KnownSum(entries.Select(x => x?.Total)),
+                Read = KnownSum(entries.Select(x => x?.Read)),
+                Write = KnownSum(entries.Select(x => x?.Write))
+            };
+        }
+
+        foreach (var group in Measurements.GroupBy(x => new { x.Phase, x.Operation, x.Outcome })
+                     .OrderBy(x => x.Key.Phase).ThenBy(x => x.Key.Operation).ThenBy(x => x.Key.Outcome))
+        {
+            var entries = group.ToArray();
+            output("DDB " + JsonSerializer.Serialize(new
+            {
+                group.Key.Phase,
+                group.Key.Operation,
+                group.Key.Outcome,
+                Count = entries.Length,
+                Total = Summarize(entries.Select(x => x.Total)),
+                Table = Summarize(entries.Select(x => x.Table)),
+                Gsi = entries.SelectMany(x => x.GlobalIndexes ?? new Dictionary<string, CapacityBreakdown>())
+                    .GroupBy(x => x.Key).ToDictionary(x => x.Key, x => Summarize(x.Select(v => v.Value))),
+                AverageMilliseconds = entries.Average(x => x.Milliseconds),
+                MaxMilliseconds = entries.Max(x => x.Milliseconds)
+            }));
+        }
+        output("DDB repository retries " + JsonSerializer.Serialize(RepositoryRetries));
+    }
+
+    private async Task PaceWriteAsync(CancellationToken token)
+    {
+        var interval = WriteInterval;
+        if (interval < TimeSpan.Zero || interval > TimeSpan.FromSeconds(10))
+            throw new InvalidOperationException("Write interval must be between zero and ten seconds.");
+        await pacingGate.WaitAsync(token);
+        try
+        {
+            var delay = nextWriteTimestamp - Stopwatch.GetTimestamp();
+            if (delay > 0) await Task.Delay(TimeSpan.FromSeconds((double)delay / Stopwatch.Frequency), token);
+            nextWriteTimestamp = Stopwatch.GetTimestamp() + (long)(interval.TotalSeconds * Stopwatch.Frequency);
+        }
+        finally { pacingGate.Release(); }
     }
 
     private sealed class MeasuredStore(BuildHarnessScenario owner) : IDynamoDbStore
@@ -64,23 +182,16 @@ internal sealed class BuildHarnessScenario : IDisposable
             await owner.RegisterAsync(request.Item, token);
             owner.CountRequest();
             request.ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES;
-            var timer = Stopwatch.StartNew();
-            try
-            {
-                var response = await owner.client.PutItemAsync(request, token);
-                owner.Telemetry.Add(("PutItem", timer.Elapsed.TotalMilliseconds, response.ConsumedCapacity?.CapacityUnits ?? 0));
-                return response;
-            }
-            catch { owner.Telemetry.Add(("PutItemFailed", timer.Elapsed.TotalMilliseconds, 0)); throw; }
+            var phase = owner.Phase;
+            await owner.PaceWriteAsync(token);
+            return await owner.MeasureAsync(phase, "PutItem", () => owner.client.PutItemAsync(request, token), x => x.ConsumedCapacity);
         }
         public async Task<QueryResponse> QueryAsync(QueryRequest request, CancellationToken token)
         {
             owner.CountRequest();
             request.ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES;
-            var timer = Stopwatch.StartNew();
-            var response = await owner.client.QueryAsync(request, token);
-            owner.Telemetry.Add(("Query", timer.Elapsed.TotalMilliseconds, response.ConsumedCapacity?.CapacityUnits ?? 0));
-            return response;
+            var phase = owner.Phase;
+            return await owner.MeasureAsync(phase, "Query", () => owner.client.QueryAsync(request, token), x => x.ConsumedCapacity);
         }
     }
 
@@ -97,8 +208,37 @@ internal sealed class BuildHarnessScenario : IDisposable
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(externalToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(2));
         var token = timeout.Token;
-        var repository = new DynamoDbBuildRepository(new MeasuredStore(this), new DynamoDbBuildRepositoryOptions
-        { Enabled = true, TableName = table, RetentionDays = 30, MaxAttempts = 2 });
+        var repository = new DynamoDbBuildRepository(Store, new DynamoDbBuildRepositoryOptions
+        { Enabled = true, TableName = table, RetentionDays = 30, MaxAttempts = 2, DelayAsync = RetryDelayAsync });
+        BeforeManifestDelete = async cleanupToken =>
+        {
+            Phase = "E_gsi_convergence";
+            foreach (var patch in new[] { "16.1", "16.2" })
+            {
+                var converged = false;
+                for (var attempt = 0; attempt < 5; attempt++)
+                {
+                    var response = await Store.QueryAsync(new QueryRequest
+                    {
+                        TableName = table, IndexName = "by-build-dimension", Limit = 100,
+                        KeyConditionExpression = "gsi1pk = :dimension",
+                        FilterExpression = "contains(matchId, :run)",
+                        ExpressionAttributeValues = new()
+                        {
+                            [":dimension"] = new() { S = $"BUILD#{patch}#{championId}#MIDDLE#420" },
+                            [":run"] = new() { S = runId }
+                        }
+                    }, cleanupToken);
+                    if (response.Items.Count == 0 && (response.LastEvaluatedKey is null || response.LastEvaluatedKey.Count == 0))
+                    {
+                        converged = true;
+                        break;
+                    }
+                    if (attempt < 4) await Task.Delay(200 * (attempt + 1), cleanupToken);
+                }
+                if (!converged) throw new TimeoutException("GSI cleanup did not converge; manifest retained.");
+            }
+        };
         try
         {
             var now = DateTimeOffset.UtcNow;
@@ -106,33 +246,33 @@ internal sealed class BuildHarnessScenario : IDisposable
             var first = await repository.SaveAsync(snapshot, token);
             Assert.Equal(12, first.Written);
             CountRequest();
-            var readTimer = Stopwatch.StartNew();
-            var participant = await client.GetItemAsync(new GetItemRequest
+            var participant = await MeasureAsync(Phase, "GetItem", () => client.GetItemAsync(new GetItemRequest
             {
-                TableName = table, ConsistentRead = true, ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES,
+                TableName = table,
+                ConsistentRead = true,
+                ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES,
                 Key = new Dictionary<string, AttributeValue>
                 {
                     ["pk"] = new() { S = $"MATCH#la1#QA-{runId}-complete" },
                     ["sk"] = new() { S = $"PARTICIPANT#synthetic-{runId}-1#build-v1" }
                 }
-            }, token);
-            Telemetry.Add(("GetItem", readTimer.Elapsed.TotalMilliseconds, participant.ConsumedCapacity?.CapacityUnits ?? 0));
+            }, token), x => x.ConsumedCapacity);
             Assert.Equal(4, int.Parse(participant.Item["summonerSpell1Id"].N, System.Globalization.CultureInfo.InvariantCulture));
             Assert.Equal(7, participant.Item["items"].L.Count);
             Assert.True(participant.Item.ContainsKey("runes"));
             Assert.True(long.Parse(participant.Item["expiresAt"].N, System.Globalization.CultureInfo.InvariantCulture) > now.ToUnixTimeSeconds());
             CountRequest();
-            readTimer.Restart();
-            var timeline = await client.GetItemAsync(new GetItemRequest
+            var timeline = await MeasureAsync(Phase, "GetItem", () => client.GetItemAsync(new GetItemRequest
             {
-                TableName = table, ConsistentRead = true, ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES,
+                TableName = table,
+                ConsistentRead = true,
+                ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES,
                 Key = new Dictionary<string, AttributeValue>
                 {
                     ["pk"] = new() { S = $"MATCH#la1#QA-{runId}-complete" },
                     ["sk"] = new() { S = "TIMELINE#0000000001000#1#ITEM_PURCHASED#1001" }
                 }
-            }, token);
-            Telemetry.Add(("GetItem", readTimer.Elapsed.TotalMilliseconds, timeline.ConsumedCapacity?.CapacityUnits ?? 0));
+            }, token), x => x.ConsumedCapacity);
             Assert.Equal("1001", timeline.Item["itemId"].N);
             Assert.Equal(12, (await repository.SaveAsync(snapshot, token)).AlreadyPresent);
             var concurrent = Snapshot("concurrent", true, now);
@@ -174,25 +314,29 @@ internal sealed class BuildHarnessScenario : IDisposable
                 if (attempt < 4) await Task.Delay(TimeSpan.FromMilliseconds(200 * (attempt + 1)), token);
             }
             Assert.Equal(10, otherCount);
-            Assert.Contains(Telemetry, x => x.Operation == "Query");
+            Assert.Contains(Measurements, x => x.Operation == "Query" && x.Outcome == "success");
             Assert.True(File.Exists(manifestPath));
-            await CleanupAsync(client, manifestPath, table, token);
-            Assert.False(File.Exists(manifestPath));
         }
         finally
         {
-            if (File.Exists(manifestPath)) await CleanupAsync(client, manifestPath, table, CancellationToken.None);
+            if (File.Exists(manifestPath)) await CleanupAsync(CancellationToken.None);
         }
+        Assert.False(File.Exists(manifestPath));
     }
 
-    public static async Task CleanupAsync(IAmazonDynamoDB client, string path, string expectedTable, CancellationToken cancellationToken)
+    public Task CleanupAsync(CancellationToken cancellationToken) => CleanupCoreAsync(client, manifestPath, table, this, cancellationToken);
+
+    public static Task CleanupAsync(IAmazonDynamoDB client, string path, string expectedTable, CancellationToken cancellationToken) =>
+        CleanupCoreAsync(client, path, expectedTable, null, cancellationToken);
+
+    private static async Task CleanupCoreAsync(IAmazonDynamoDB client, string path, string expectedTable, BuildHarnessScenario? owner, CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(2));
         var token = timeout.Token;
         var manifest = JsonSerializer.Deserialize<HarnessManifest>(await File.ReadAllTextAsync(path, token))
             ?? throw new InvalidOperationException("Invalid manifest.");
-        if (manifest.Table != expectedTable || !Guid.TryParseExact(manifest.RunId, "N", out _) || manifest.Keys.Count > 100)
+        if (manifest.Table != expectedTable || !Guid.TryParseExact(manifest.RunId, "N", out _) || manifest.Keys.Count > 150)
             throw new InvalidOperationException("Unsafe cleanup manifest.");
         foreach (var key in manifest.Keys)
         {
@@ -202,15 +346,23 @@ internal sealed class BuildHarnessScenario : IDisposable
         }
         foreach (var key in manifest.Keys)
         {
+            if (owner != null && Interlocked.Add(ref owner.cleanupRequests, 2) > MaxCleanupRequests)
+                throw new InvalidOperationException("Synthetic cleanup request limit exceeded.");
             var keyMap = new Dictionary<string, AttributeValue> { ["pk"] = new() { S = key.Pk }, ["sk"] = new() { S = key.Sk } };
-            await client.DeleteItemAsync(new DeleteItemRequest { TableName = expectedTable, Key = keyMap }, token);
-            var result = await client.GetItemAsync(new GetItemRequest { TableName = expectedTable, Key = keyMap, ConsistentRead = true }, token);
+            var delete = new DeleteItemRequest { TableName = expectedTable, Key = keyMap, ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES };
+            var get = new GetItemRequest { TableName = expectedTable, Key = keyMap, ConsistentRead = true, ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES };
+            if (owner != null) await owner.PaceWriteAsync(token);
+            if (owner == null) await client.DeleteItemAsync(delete, token);
+            else await owner.MeasureAsync("cleanup", "DeleteItem", () => client.DeleteItemAsync(delete, token), x => x.ConsumedCapacity);
+            var result = owner == null ? await client.GetItemAsync(get, token) :
+                await owner.MeasureAsync("cleanup", "GetItem", () => client.GetItemAsync(get, token), x => x.ConsumedCapacity);
             if (result.Item is { Count: > 0 }) throw new InvalidOperationException("Synthetic cleanup verification failed.");
         }
+        if (owner?.BeforeManifestDelete is { } beforeDelete) await beforeDelete(token);
         File.Delete(path);
     }
 
     internal sealed record HarnessKey(string Pk, string Sk);
     internal sealed record HarnessManifest(string Table, string RunId, List<HarnessKey> Keys);
-    public void Dispose() => gate.Dispose();
+    public void Dispose() { gate.Dispose(); pacingGate.Dispose(); }
 }

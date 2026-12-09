@@ -12,4 +12,4 @@ trap cleanup EXIT INT TERM
 
 docker compose -p "$compose_project" -f "$compose_file" up -d --wait
 DYNAMODB_LOCAL_ENDPOINT="$endpoint" dotnet test apps/api/tests/LolAnalyzer.IntegrationTests/LolAnalyzer.IntegrationTests.csproj \
-  --no-restore --filter FullyQualifiedName~DynamoDbLocalIntegrationTests
+  --no-restore --filter 'FullyQualifiedName~DynamoDbLocalIntegrationTests|FullyQualifiedName~BuildAggregationHarnessTests'

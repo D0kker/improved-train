@@ -73,6 +73,7 @@ public sealed class DynamoDbLocalIntegrationTests
             var manifestDirectory = Path.Combine(Path.GetTempPath(), "build-intel-harness-manifests");
             using var scenario = new BuildHarnessScenario(client, tableName, manifestDirectory);
             await scenario.RunAsync(TestContext.Current.CancellationToken);
+            await BuildReferenceBenchmark.RunAsync(client, tableName, manifestDirectory, _ => { }, TestContext.Current.CancellationToken, false);
         }
         finally
         {

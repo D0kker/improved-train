@@ -1,5 +1,14 @@
 # Contexto vivo del proyecto
 
+## F4B.4C — integración sintética cerrada
+
+GO para F4B.4. DynamoDB Local y AWS Development aprobaron persistencia,
+agregaciones, referencia de 100 eventos y limpieza por clave con verificación
+del GSI. Ingesta inicial medida: 111 WRU de tabla, 10 WRU del GSI y 1 RRU en
+la consulta de referencia. La conciliación CloudWatch quedó sin acceso.
+Ver [resultados y proyección F4B.4C](BUILD_INTELLIGENCE_F4B4C_RESULTS.md).
+#114 mantiene el bloqueo para datos reales.
+
 ## F4B.4B — ejecución AWS sintética
 
 El harness pasó con DataTester en Development y confirmó limpieza por claves;

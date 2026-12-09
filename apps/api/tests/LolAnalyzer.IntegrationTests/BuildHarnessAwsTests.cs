@@ -32,14 +32,26 @@ public sealed class BuildHarnessAwsTests(ITestOutputHelper output)
             await BuildHarnessScenario.CleanupAsync(connection.Client, file, table, timeout.Token);
             return;
         }
-        using var scenario = new BuildHarnessScenario(connection.Client, table, manifestDirectory);
+        if (Directory.Exists(manifestDirectory) && Directory.EnumerateFiles(manifestDirectory, "build-harness-*.json").Any())
+            throw new InvalidOperationException("Pending manifest. Recover it before starting new writes.");
+        var selectedCase = Environment.GetEnvironmentVariable("BUILD_INTEL_AWS_CASE");
+        if (selectedCase == "reference")
+        {
+            await BuildReferenceBenchmark.RunAsync(connection.Client, table, manifestDirectory, text => output.WriteLine(text), timeout.Token);
+            return;
+        }
+        if (selectedCase == "aggregates")
+        {
+            await BuildAggregationHarness.RunAsync(connection.Client, table, manifestDirectory, timeout.Token, text => output.WriteLine(text));
+            return;
+        }
+        if (!string.IsNullOrEmpty(selectedCase) && selectedCase != "scenario")
+            throw new InvalidOperationException("Unknown synthetic scenario.");
+        using var scenario = new BuildHarnessScenario(connection.Client, table, manifestDirectory) { WriteInterval = TimeSpan.FromMilliseconds(125) };
         try { await scenario.RunAsync(timeout.Token); }
         finally
         {
-            var telemetry = scenario.Telemetry.ToArray();
-            output.WriteLine("Operations={0}; successful observed capacity={1}; max latency ms={2:F1}; failed requests={3}",
-                telemetry.Length, telemetry.Sum(x => x.Capacity), telemetry.Length == 0 ? 0 : telemetry.Max(x => x.Milliseconds),
-                telemetry.Count(x => x.Operation.EndsWith("Failed", StringComparison.Ordinal)));
+            scenario.WriteSummary(text => output.WriteLine(text));
         }
     }
 }

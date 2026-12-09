@@ -7,8 +7,9 @@ parciales, consultas paginadas, segmentación, TTL y limpieza por clave.
 El manifiesto se escribe antes de cada PutItem y se conserva si la limpieza
 falla. Los reintentos y las peticiones están acotados; la concurrencia de
 escrituras de la prueba es dos y la limpieza es secuencial. La telemetría
-registra latencias y capacidad de Put/Query cuando AWS la devuelve; no supone
-que DynamoDB Local refleje el consumo real.
+registra resultados, latencias y capacidad por tabla e índice para escrituras,
+consultas, borrado y lecturas de verificación. Las respuestas sin datos de
+capacidad se registran como desconocidas.
 
 Ejecución local: `scripts/test-dynamodb-local.sh`. El modo AWS está omitido por
 defecto y prohibido en CI. Su conexión requiere perfil SSO dedicado, validación
@@ -27,6 +28,13 @@ BUILD_INTEL_MANIFEST_DIRECTORY=/tmp/build-intel-harness-manifests \
 dotnet test apps/api/tests/LolAnalyzer.IntegrationTests/LolAnalyzer.IntegrationTests.csproj \
   -c Release --filter FullyQualifiedName~BuildHarnessAwsTests --logger 'console;verbosity=detailed'
 ```
+
+Usar `BUILD_INTEL_AWS_CASE=reference` para el benchmark unitario de F4A.1 y
+`BUILD_INTEL_AWS_CASE=aggregates` para las estadísticas y controles negativos.
+El valor predeterminado `scenario` ejecuta las pruebas de persistencia. Ejecutar
+los casos secuencialmente y comprobar que el directorio está vacío entre casos.
+Guardar los manifiestos AWS en un directorio privado y persistente dedicado,
+por ejemplo `~/.local/state/improved-train-f4b4c/manifests`.
 
 Para recuperar una limpieza interrumpida, repetir el comando anterior con
 `BUILD_INTEL_CLEANUP_MANIFEST` apuntando a un manifiesto `build-harness-*.json`
