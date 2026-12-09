@@ -495,8 +495,10 @@ test("dashboard highlights identity, region, initial metrics and one clear actio
 
 test("recent matches reuse one catalog for ordered inventories", async () => {
   const fixture = result(["LA1_0", "LA1_1"]);
-  fixture.matches.items = fixture.matches.items.map((match) => ({
+  fixture.matches.items = fixture.matches.items.map((match, index) => ({
     ...match,
+    teamPosition: index === 0 ? "TOP" : "BOTTOM",
+    roleBoundItemId: 3006,
     itemIds: [1001, 0, 0, 0, 0, 0, 3340],
   }));
   let catalogRequests = 0;
@@ -505,6 +507,7 @@ test("recent matches reuse one catalog for ordered inventories", async () => {
     if (path.includes("item-catalog")) {
       catalogRequests++;
       return Response.json({
+        "3006": { name: "Grebas", sprite: "item0.png", x: 0, y: 0, isBoots: true },
         "1001": { name: "Botas", sprite: "item0.png", x: 48, y: 0 },
         "3340": { name: "Talismán", sprite: "item4.png", x: 0, y: 48 },
       });
@@ -523,6 +526,8 @@ test("recent matches reuse one catalog for ordered inventories", async () => {
   assert.equal(within(inventory[0]).getAllByRole("button", { name: "Botas" }).length, 1);
   assert.ok(within(inventory[0]).getByRole("button", { name: "Talismán" }));
   assert.equal(within(inventory[0]).getAllByRole("listitem").length, 7);
+  assert.equal(within(inventory[1]).getAllByRole("listitem").length, 8);
+  assert.ok(within(inventory[1]).getByRole("button", { name: "Grebas" }).closest(".inventory-role-bound"));
   assert.equal(catalogRequests, 1);
 });
 

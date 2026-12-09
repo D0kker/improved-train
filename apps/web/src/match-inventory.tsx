@@ -2,7 +2,13 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 
-type Item = { name: string; sprite: string; x: number; y: number };
+type Item = {
+  name: string;
+  sprite: string;
+  x: number;
+  y: number;
+  isBoots?: true;
+};
 export type ItemCatalog = Record<string, Item>;
 
 function Slot({
@@ -84,14 +90,17 @@ function Slot({
 export function MatchInventory({
   ids,
   roleBoundItemId,
+  teamPosition,
   catalog,
 }: {
   ids?: number[] | null;
   roleBoundItemId?: number | null;
+  teamPosition?: string | null;
   catalog: ItemCatalog | null;
 }) {
   const t = useTranslations("dashboard");
   const roleBoundId =
+    teamPosition === "BOTTOM" &&
     typeof roleBoundItemId === "number" &&
     Number.isInteger(roleBoundItemId) &&
     roleBoundItemId > 0 &&
@@ -111,11 +120,11 @@ export function MatchInventory({
   const unresolvedItem = catalog ? t("unknownItem") : t("loadingItem");
   return (
     <ul className="match-inventory" aria-label={t("inventory")}>
-      {roleBoundId !== null ? (
+      {roleBoundItem?.isBoots === true ? (
         <Slot
           key="role-bound"
           item={roleBoundItem}
-          label={roleBoundItem?.name || unresolvedItem}
+          label={roleBoundItem.name}
           className="inventory-role-bound"
         />
       ) : null}

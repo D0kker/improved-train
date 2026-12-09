@@ -66,6 +66,7 @@ public sealed class OnDemandAnalysisService(
                     Evidence = RequestAnalysisCalculator.Evidence(match, puuid, platformRegion),
                     ItemIds = own.ItemIds,
                     RoleBoundItemId = own.RoleBoundItemId,
+                    TeamPosition = own.TeamPosition,
                 };
             }).ToArray()), RequestAnalysisCalculator.Encounters(puuid, matches), coverage);
         metrics.RecordStage("search.calculate", Stopwatch.GetElapsedTime(calculation));

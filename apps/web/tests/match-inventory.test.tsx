@@ -15,13 +15,20 @@ afterEach(() => {
 
 test("preserves six main slots and trinket order", async () => {
   const items = {
-    "1001": { name: "Botas", sprite: "item0.png", x: 48, y: 0 },
+    "1001": {
+      name: "Botas",
+      sprite: "item0.png",
+      x: 48,
+      y: 0,
+      isBoots: true as const,
+    },
     "3340": { name: "Talismán", sprite: "item4.png", x: 0, y: 48 },
   };
   renderWithIntl(
     <MatchInventory
       ids={[1001, 0, 0, 0, 0, 0, 3340]}
       roleBoundItemId={1001}
+      teamPosition="BOTTOM"
       catalog={items}
     />,
   );
@@ -59,7 +66,13 @@ test("preserves six main slots and trinket order", async () => {
 });
 
 const tooltipItems = {
-  "1001": { name: "Botas", sprite: "item0.png", x: 48, y: 0 },
+  "1001": {
+    name: "Botas",
+    sprite: "item0.png",
+    x: 48,
+    y: 0,
+    isBoots: true as const,
+  },
   "3340": { name: "Talismán", sprite: "item4.png", x: 0, y: 48 },
 };
 function renderTooltipInventory() {
@@ -67,6 +80,7 @@ function renderTooltipInventory() {
     <MatchInventory
       ids={[0, 0, 0, 0, 0, 0, 3340]}
       roleBoundItemId={1001}
+      teamPosition="BOTTOM"
       catalog={tooltipItems}
     />,
   );
@@ -151,13 +165,20 @@ test("missing inventory never invents empty items and is localized", () => {
 
 test("places verified role quest boots first, preserves six slots, and leaves trinket last", () => {
   const items = {
-    "1001": { name: "Botas", sprite: "item0.png", x: 48, y: 0 },
+    "1001": {
+      name: "Botas",
+      sprite: "item0.png",
+      x: 48,
+      y: 0,
+      isBoots: true as const,
+    },
     "3340": { name: "Talismán", sprite: "item4.png", x: 0, y: 48 },
   };
   renderWithIntl(
     <MatchInventory
       ids={[3031, 3085, 1083, 1086, 3035, 6670, 3340]}
       roleBoundItemId={1001}
+      teamPosition="BOTTOM"
       catalog={items}
     />,
   );
@@ -192,10 +213,11 @@ const orderedNames = [
   "Talismán",
 ];
 const orderedCatalog = Object.fromEntries(
-  [...orderedIds, 777].map((id, index) => [
+  [...orderedIds, 777, 3006].map((id, index) => [
     id,
     {
-      name: [...orderedNames, "Elixir de hierro"][index],
+      name: [...orderedNames, "Elixir de hierro", "Grebas de berserker"][index],
+      ...(id === 3006 ? { isBoots: true as const } : {}),
       sprite: "item0.png",
       x: 0,
       y: 0,
@@ -215,6 +237,7 @@ for (const id of [undefined, null, 0, -1, 1.5, NaN, Infinity, 100000, "777"]) {
       <MatchInventory
         ids={orderedIds}
         roleBoundItemId={id as number | null | undefined}
+        teamPosition="BOTTOM"
         catalog={orderedCatalog}
       />,
     );
@@ -232,42 +255,84 @@ test("extra item uses its catalog name in the tooltip and preserves the main slo
   renderWithIntl(
     <MatchInventory
       ids={orderedIds}
-      roleBoundItemId={777}
+      roleBoundItemId={3006}
+      teamPosition="BOTTOM"
       catalog={orderedCatalog}
     />,
   );
   const buttons = orderedButtons();
   assert.deepEqual(
     buttons.map((button) => button.getAttribute("aria-label")),
-    ["Elixir de hierro", ...orderedNames],
+    ["Grebas de berserker", ...orderedNames],
   );
   assert.ok(buttons[0].closest(".inventory-role-bound"));
   assert.ok(buttons.at(-1)?.closest(".inventory-trinket"));
   await user.tab();
   const tooltip = screen.getByRole("tooltip");
-  assert.equal(tooltip.textContent, "Elixir de hierro");
+  assert.equal(tooltip.textContent, "Grebas de berserker");
   assert.equal(buttons[0].getAttribute("aria-describedby"), tooltip.id);
 });
 
-test("valid extra ID reserves a placeholder while loading and when unresolved", () => {
-  for (const [itemCatalog, label] of [
-    [null, "Cargando objeto…"],
-    [orderedCatalog, "Objeto desconocido"],
-  ] as const) {
+test("only BOTTOM can display verified role-bound boots", () => {
+  for (const teamPosition of [
+    "TOP",
+    "JUNGLE",
+    "MIDDLE",
+    "BOTTOM",
+    "UTILITY",
+    undefined,
+    null,
+    "",
+    "NONE",
+  ]) {
     const view = renderWithIntl(
       <MatchInventory
         ids={orderedIds}
-        roleBoundItemId={999}
-        catalog={itemCatalog}
+        roleBoundItemId={3006}
+        teamPosition={teamPosition}
+        catalog={orderedCatalog}
       />,
     );
-    const buttons = orderedButtons();
-    assert.equal(buttons.length, 8);
-    assert.equal(buttons[0].getAttribute("aria-label"), label);
-    assert.ok(buttons[0].querySelector(".inventory-placeholder"));
-    assert.equal(buttons[0].querySelector(".inventory-icon"), null);
-    assert.ok(buttons.at(-1)?.closest(".inventory-trinket"));
+    assert.deepEqual(
+      orderedButtons().map((button) => button.getAttribute("aria-label")),
+      teamPosition === "BOTTOM"
+        ? ["Grebas de berserker", ...orderedNames]
+        : orderedNames,
+    );
     view.unmount();
+  }
+});
+
+test("BOTTOM keeps seven positions until its extra object is confirmed as boots", () => {
+  const view = renderWithIntl(
+    <MatchInventory
+      ids={orderedIds}
+      roleBoundItemId={3006}
+      teamPosition="BOTTOM"
+      catalog={null}
+    />,
+  );
+  assert.equal(orderedButtons().length, 7);
+  for (const id of [999, 777, 3006]) {
+    const loadedCatalog =
+      id === 3006
+        ? {
+            ...orderedCatalog,
+            3006: { ...orderedCatalog[3006], isBoots: undefined },
+          }
+        : orderedCatalog;
+    view.rerender(
+      <MatchInventory
+        ids={orderedIds}
+        roleBoundItemId={id}
+        teamPosition="BOTTOM"
+        catalog={loadedCatalog}
+      />,
+    );
+    assert.deepEqual(
+      orderedButtons().map((button) => button.getAttribute("aria-label")),
+      orderedNames,
+    );
   }
 });
 
@@ -280,7 +345,13 @@ test("item catalog and sprite routes validate names and serve shared sprites", a
           data: {
             "1001": {
               name: "Botas",
+              tags: ["Boots"],
               image: { sprite: "item0.png", x: 48, y: 0, w: 48, h: 48 },
+            },
+            "777": {
+              name: "Elixir",
+              tags: ["Consumable"],
+              image: { sprite: "item0.png", x: 0, y: 0, w: 48, h: 48 },
             },
             "2003": {
               name: "Bad",
@@ -296,7 +367,8 @@ test("item catalog and sprite routes validate names and serve shared sprites", a
     new Request("http://localhost/api?locale=pt-BR"),
   );
   assert.deepEqual(await result.json(), {
-    "1001": { name: "Botas", sprite: "item0.png", x: 48, y: 0 },
+    "1001": { name: "Botas", sprite: "item0.png", x: 48, y: 0, isBoots: true },
+    "777": { name: "Elixir", sprite: "item0.png", x: 0, y: 0 },
   });
   assert.match(urls[0], /data\/pt_BR\/item.json$/);
   const context = (name: string) => ({

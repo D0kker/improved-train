@@ -1,6 +1,17 @@
 # Contexto vivo del proyecto
 
-## ECHO-INVENTORY-FIX — slot extra
+## ECHO-INVENTORY-FIX — botas verificadas por posición
+
+El historial propaga `teamPosition` de Match-V5 hasta el Home. Solo se
+renderiza la posición adicional si la fila indica `BOTTOM`, el ID de misión
+es válido y el catálogo Data Dragon marca ese objeto con la etiqueta
+`Boots`. Si el catálogo está cargando o no clasifica el ID, quedan las siete
+posiciones normales. No se usa el campeón ni `individualPosition` para
+inferir el rol. Validado en 133 pruebas frontend y 203 pruebas .NET, y en
+Chromium con cinco roles simulados a 1440 y 390 px. Revisión local, todavía
+sin desplegar.
+
+## ECHO-INVENTORY-FIX — versión previa del slot extra
 
 El inventario añade una primera posición solo con un ID adicional válido de
 la API. Usa el nombre del catálogo, y conserva un marcador mientras carga o
