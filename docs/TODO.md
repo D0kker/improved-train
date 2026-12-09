@@ -1,15 +1,16 @@
 # Roadmap
 
-Última actualización: 2026-12-08
+Última actualización: 2026-12-09
 
 - [x] F4A.1: TTL sintético, throughput parametrizado, medición por atributos y
   estabilización del alcance del test GC; ver BUILD_INTELLIGENCE_HARDENING.md.
 - [x] Compilar y probar checkpoints de modelos, persistencia, estadísticas y API
   en copias aisladas del índice antes de confirmar cada commit local.
 - [x] F4B.4: validar DynamoDB Development con datos sintéticos.
-- [x] F4C: preparar y validar localmente identidad runtime, PKI y Compose aislado.
-- [ ] F4C: revisar, autorizar y aprovisionar la candidata, luego validar emisión y
-  renovación en AWS sin activar datos reales.
+- [x] F4C: generar plantilla IAM v5 y diff desde baseline real entregado; preservar recursos, asignaciones y baseline Provisioner; validar CloudFormation, cfn-lint y cuotas IAM.
+- [x] F4C: implementar imagen/Compose PKI Docker y probar ciclo efímero completo de CA, CSR, emisión, revocación, CRL, respaldo y recuperación.
+- [ ] F4C: administrador despliega plantilla v5; propietario inicializa interactivamente la CA y guarda respaldo cifrado fuera de worker-1.
+- [ ] F4C: tras permisos/custodia y autorización de cada cambio, aprovisionar runtime apagado, probar STS/renovación y persistencia sintética, limpiar con DataTester, ejecutar negativas y dejar Trust Anchor/Profile apagados. #114 mantiene bloqueados los datos reales.
 - [ ] Aprobar benchmark de timeline agrupado y caché sensible a expiración.
 
 La especificación original en `lol_network_analyzer_spec.md` conserva el detalle. Esta vista registra alcance y evidencia; no convierte ideas futuras en compromisos.

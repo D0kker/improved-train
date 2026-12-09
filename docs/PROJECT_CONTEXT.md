@@ -1,21 +1,10 @@
 # Contexto vivo del proyecto
 
-## F4C.2 — preflight y pruebas locales listos
+## F4C — entrega IAM v5 y PKI Docker lista (2026-12-09)
 
-El escenario runtime y la limpieza DataTester están separados. Build Release,
-DynamoDB Local y guardas pasan. El aprovisionamiento está pendiente del
-permiso para el stack runtime y la aprobación de la CA definitiva.
-[Estado y procedimiento F4C.2](BUILD_INTELLIGENCE_F4C2_STATUS.md).
-#114 sigue bloqueando datos Riot reales.
+El PO suministró el baseline de Identity Center; se generaron la plantilla v5 completa y diff semántico, preservando los ocho statements Provisioner, DataTester, parámetros, outputs, logical IDs y asignaciones. `ValidateTemplate` y `cfn-lint` pasaron. No se desplegó el stack. IAM v5 limita PassRole, tipos de recursos y políticas; el handoff documenta los límites IAM de `CreateRole` trust e `ImportCrl`.
 
-## F4C — identidad runtime candidata
-
-IAM Roles Anywhere con CA autogestionada, sesiones de 900 s y rol con la
-política runtime existente. El backend valida STS por sesión y dispone de
-sonda DescribeTable, Compose aislado y procedimientos de PKI.
-[Diseño y ChangeSet candidato](BUILD_INTELLIGENCE_F4C_RUNTIME.md).
-Pendientes el aprovisionamiento y la validación real de la identidad.
-#114 sigue bloqueando los datos Riot reales.
+La imagen `improved-train-pki:1.0.0` y el ciclo efímero pasaron pruebas criptográficas completas. Operación y comandos: [handoff F4C](BUILD_INTELLIGENCE_F4C2_HANDOFF.md), [Compose PKI](../docker-compose.pki.yml). El PO aprobó custodiar la CA cifrada en `/data/pki/improved-train-dev/`; no se creó la CA real. Restan el despliegue administrativo, ceremonia interactiva de CA y autorizaciones separadas para Change Set runtime y pruebas. Mantener sesiones runtime de 900 s, ingesta deshabilitada y #114 como bloqueo de datos reales.
 
 ## F4B.4C — integración sintética cerrada
 

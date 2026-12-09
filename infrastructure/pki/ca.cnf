@@ -1,0 +1,40 @@
+[ req ]
+distinguished_name = ca_subject
+prompt = no
+x509_extensions = ca_extensions
+
+[ ca_subject ]
+CN = Improved Train Build Intelligence Development CA
+
+[ ca_extensions ]
+basicConstraints = critical,CA:TRUE,pathlen:0
+keyUsage = critical,keyCertSign,cRLSign
+subjectKeyIdentifier = hash
+
+[ ca ]
+default_ca = issuer
+
+[ issuer ]
+database = /pki/db/index.txt
+new_certs_dir = /pki/issued
+certificate = /pki/ca/ca.crt
+private_key = /pki/ca/private/ca.key
+serial = /pki/db/serial
+crlnumber = /pki/db/crlnumber
+default_md = sha256
+default_days = 90
+default_crl_days = 14
+policy = workload_subject
+copy_extensions = none
+x509_extensions = workload_extensions
+unique_subject = no
+
+[ workload_subject ]
+commonName = supplied
+
+[ workload_extensions ]
+basicConstraints = critical,CA:FALSE
+keyUsage = critical,digitalSignature
+subjectAltName = URI:spiffe://improved-train/dev/worker-1/build-runtime
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always

@@ -1,3 +1,11 @@
+## D-050 — PKI local Docker y acceso IAM F4C acotado
+
+- Fecha: 2026-12-09
+- Estado: aprobada por el PO; implementación lista, despliegues pendientes.
+- Decisión: usar IAM Roles Anywhere con una CA Development autogestionada en OpenSSL dentro de Docker. La clave CA cifrada queda bajo custodia del propietario en `/data/pki/improved-train-dev/`; CA RSA-4096 1825 días, certificado cliente RSA-3072 90 días y renovación recomendada 30 días antes del vencimiento. Sesiones AWS duran 900 segundos. Provisioner y rol CFN usan permisos y recursos nombrados; el trust y Profile runtime quedan apagados al inicio y al cierre de pruebas.
+- Razón: mantener costo incremental AWS de autenticación en USD 0, evitar credenciales permanentes y limitar la superficie de custodia, conservando los harnesses de identidad y DataTester existentes.
+- Consecuencias: el contenedor reduce superficie, pero no es frontera contra root/administradores Docker. IAM no restringe el documento trust en `CreateRole` ni enlaza `ImportCrl` a Trust Anchor; revisar propiedades del Change Set y tags/CRL. No se crea CA ni se despliega plantilla hasta ejecutar las intervenciones administrativas y ceremoniales del handoff. Ingesta real continúa bloqueada por #114.
+
 # Decisiones del proyecto
 
 Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos ni jobs**. Las decisiones anteriores se conservan como historia; no deben interpretarse como requisitos de persistencia actuales. Los servicios activos siguen en T03 hasta un despliegue autorizado por separado.

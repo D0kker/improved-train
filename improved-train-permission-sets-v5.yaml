@@ -1,0 +1,603 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Improved Train scoped autonomous development access for Codex and data testing.
+  Requires an existing organization instance with AWS account access enabled.
+
+Parameters:
+  IdentityCenterInstanceArn:
+    Type: String
+    Description: ARN of the existing organization instance of IAM Identity Center.
+    AllowedPattern: 'arn:aws:sso:::instance/(sso)?ins-[A-Za-z0-9.-]{16}'
+  PrincipalId:
+    Type: String
+    Description: User ID or Group ID from the IAM Identity Center identity store.
+    AllowedPattern: '([0-9a-f]{10}-)?[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}'
+  PrincipalType:
+    Type: String
+    Default: USER
+    AllowedValues: [USER, GROUP]
+  TargetAccountId:
+    Type: String
+    Description: Explicitly confirmed personal AWS account ID (12 digits).
+    AllowedValues: ['549509005555']
+  WorkloadRegion:
+    Type: String
+    Default: us-east-1
+    AllowedValues: [us-east-1]
+
+Resources:
+  ProvisionerPermissionSet:
+    Type: AWS::SSO::PermissionSet
+    Properties:
+      InstanceArn: !Ref IdentityCenterInstanceArn
+      Name: ImprovedTrain-Provisioner
+      Description: Codex development operator for the named Improved Train stack, table and policies.
+      SessionDuration: PT4H
+      InlinePolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: ValidateTemplates
+            Effect: Allow
+            Action:
+              - cloudformation:ValidateTemplate
+              - cloudformation:GetTemplateSummary
+            Resource: '*'
+            Condition:
+              StringEquals:
+                aws:RequestedRegion: !Ref WorkloadRegion
+          - Sid: ManageProjectChangeSets
+            Effect: Allow
+            Action:
+              - cloudformation:CreateChangeSet
+              - cloudformation:DescribeChangeSet
+              - cloudformation:DeleteChangeSet
+              - cloudformation:ListChangeSets
+              - cloudformation:ExecuteChangeSet
+              - cloudformation:DescribeStacks
+              - cloudformation:DescribeStackEvents
+              - cloudformation:DescribeStackResource
+              - cloudformation:DescribeStackResources
+              - cloudformation:ListStackResources
+              - cloudformation:GetTemplate
+              - cloudformation:ContinueUpdateRollback
+              - cloudformation:CancelUpdateStack
+            Resource: !Sub 'arn:${AWS::Partition}:cloudformation:${WorkloadRegion}:${TargetAccountId}:stack/improved-train-build-intel-dev/*'
+          - Sid: InspectAndSimulateOwnProvisionerRole
+            Effect: Allow
+            Action:
+              - iam:GetRole
+              - iam:GetContextKeysForPrincipalPolicy
+              - iam:SimulatePrincipalPolicy
+              - iam:ListAttachedRolePolicies
+              - iam:ListRolePolicies
+              - iam:GetRolePolicy
+            Resource: !Sub 'arn:${AWS::Partition}:iam::${TargetAccountId}:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_ImprovedTrain-Provisioner_71f70d0511f071d8'
+          # Direct permissions on the one development table, not the account.
+          # No FAS dependency: the role can also perform provider diagnostics.
+          - Sid: ConfigureProjectTable
+            Effect: Allow
+            Action:
+              - dynamodb:CreateTable
+              - dynamodb:DescribeTable
+              - dynamodb:UpdateTable
+              - dynamodb:UpdateTimeToLive
+              - dynamodb:DescribeTimeToLive
+              - dynamodb:UpdateContinuousBackups
+              - dynamodb:DescribeContinuousBackups
+              - dynamodb:TagResource
+              - dynamodb:UntagResource
+              - dynamodb:ListTagsOfResource
+              - dynamodb:GetResourcePolicy
+              - dynamodb:DescribeKinesisStreamingDestination
+            Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${WorkloadRegion}:${TargetAccountId}:table/improved-train-builds-dev'
+          - Sid: ReadContributorInsightsState
+            Effect: Allow
+            Action: dynamodb:DescribeContributorInsights
+            Resource:
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${WorkloadRegion}:${TargetAccountId}:table/improved-train-builds-dev'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${WorkloadRegion}:${TargetAccountId}:table/improved-train-builds-dev/index/*'
+          # Development data only; IAM does not distinguish synthetic from real records.
+          - Sid: TestProjectTableData
+            Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:BatchGetItem
+              - dynamodb:PutItem
+              - dynamodb:UpdateItem
+              - dynamodb:DeleteItem
+              - dynamodb:BatchWriteItem
+              - dynamodb:ConditionCheckItem
+            Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${WorkloadRegion}:${TargetAccountId}:table/improved-train-builds-dev'
+          - Sid: QueryProjectTableAndIndexes
+            Effect: Allow
+            Action: dynamodb:Query
+            Resource:
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${WorkloadRegion}:${TargetAccountId}:table/improved-train-builds-dev'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${WorkloadRegion}:${TargetAccountId}:table/improved-train-builds-dev/index/*'
+          # Initial creation and rollback of the two project managed policies.
+          # Deliberately no policy attachment, version creation/default changes,
+          # role mutation, PassRole, or Identity Center administration.
+          - Sid: CreateReadAndRollbackProjectPolicies
+            Effect: Allow
+            Action:
+              - iam:CreatePolicy
+              - iam:GetPolicy
+              - iam:GetPolicyVersion
+              - iam:ListPolicyVersions
+              - iam:ListEntitiesForPolicy
+              - iam:ListPolicyTags
+              - iam:TagPolicy
+              - iam:UntagPolicy
+              - iam:DeletePolicyVersion
+              - iam:DeletePolicy
+            Resource:
+              - !Sub 'arn:${AWS::Partition}:iam::${TargetAccountId}:policy/improved-train-builds-runtime-dev'
+              - !Sub 'arn:${AWS::Partition}:iam::${TargetAccountId}:policy/improved-train-builds-provisioning-dev'
+          # Deletion of the stack/table and modification of IAM policy documents
+          # after initial creation remain separate administrator decisions.
+          - Sid: F4C5CreateRuntimeChangeSet
+            Effect: Allow
+            Action: cloudformation:CreateChangeSet
+            Resource: arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*
+            Condition:
+              StringEquals:
+                cloudformation:ChangeSetName:
+                - f4c-runtime-identity-dev-initial
+                - f4c-runtime-identity-dev-enable
+                - f4c-runtime-identity-dev-disable
+                - f4c-runtime-identity-dev-rollback
+              ArnEquals:
+                cloudformation:RoleArn: arn:aws:iam::549509005555:role/improved-train-runtime-identity-dev-cfn-execution
+              ForAllValues:StringEquals:
+                cloudformation:ResourceTypes:
+                - AWS::IAM::Role
+                - AWS::RolesAnywhere::TrustAnchor
+                - AWS::RolesAnywhere::Profile
+              'Null':
+                cloudformation:ResourceTypes: 'false'
+          - Sid: F4C5ExecuteOrDeleteReservedChangeSets
+            Effect: Allow
+            Action:
+            - cloudformation:ExecuteChangeSet
+            - cloudformation:DeleteChangeSet
+            Resource: arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*
+            Condition:
+              StringEquals:
+                cloudformation:ChangeSetName:
+                - f4c-runtime-identity-dev-initial
+                - f4c-runtime-identity-dev-enable
+                - f4c-runtime-identity-dev-disable
+                - f4c-runtime-identity-dev-rollback
+          - Sid: F4C5DescribeReservedChangeSets
+            Effect: Allow
+            Action: cloudformation:DescribeChangeSet
+            Resource: arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*
+            Condition:
+              StringEquals:
+                cloudformation:ChangeSetName:
+                - f4c-runtime-identity-dev-initial
+                - f4c-runtime-identity-dev-enable
+                - f4c-runtime-identity-dev-disable
+                - f4c-runtime-identity-dev-rollback
+          - Sid: F4C5ListRuntimeChangeSets
+            Effect: Allow
+            Action: cloudformation:ListChangeSets
+            Resource: arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*
+          - Sid: F4C5ReadRuntimeStack
+            Effect: Allow
+            Action:
+            - cloudformation:DescribeStacks
+            - cloudformation:DescribeStackEvents
+            - cloudformation:DescribeStackResource
+            - cloudformation:DescribeStackResources
+            - cloudformation:ListStackResources
+            - cloudformation:GetTemplate
+            Resource: arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*
+          - Sid: F4C5ContinueRuntimeRollback
+            Effect: Allow
+            Action: cloudformation:ContinueUpdateRollback
+            Resource: arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*
+            Condition:
+              ArnEquals:
+                cloudformation:RoleArn: arn:aws:iam::549509005555:role/improved-train-runtime-identity-dev-cfn-execution
+          - Sid: F4C5CancelRuntimeStackUpdate
+            Effect: Allow
+            Action: cloudformation:CancelUpdateStack
+            Resource: arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*
+          - Sid: F4C5PassOnlyRuntimeExecutionRole
+            Effect: Allow
+            Action: iam:PassRole
+            Resource: arn:aws:iam::549509005555:role/improved-train-runtime-identity-dev-cfn-execution
+            Condition:
+              StringEquals:
+                iam:PassedToService: cloudformation.amazonaws.com
+          - Sid: F4C5InspectF4CRoles
+            Effect: Allow
+            Action: iam:GetRole
+            Resource:
+            - arn:aws:iam::549509005555:role/improved-train-runtime-identity-dev-cfn-execution
+            - arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev
+            - arn:aws:iam::549509005555:role/aws-service-role/rolesanywhere.amazonaws.com/AWSServiceRoleForRolesAnywhere
+          - Sid: F4C5InspectRuntimeRolePolicies
+            Effect: Allow
+            Action:
+            - iam:ListAttachedRolePolicies
+            - iam:ListRolePolicies
+            - iam:GetRolePolicy
+            Resource:
+            - arn:aws:iam::549509005555:role/improved-train-runtime-identity-dev-cfn-execution
+            - arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev
+          - Sid: F4C5SimulateF4CRoles
+            Effect: Allow
+            Action:
+            - iam:GetContextKeysForPrincipalPolicy
+            - iam:SimulatePrincipalPolicy
+            Resource:
+            - arn:aws:iam::549509005555:role/improved-train-runtime-identity-dev-cfn-execution
+            - arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev
+          - Sid: F4C5SimulateCandidatePolicies
+            Effect: Allow
+            Action:
+            - iam:GetContextKeysForCustomPolicy
+            - iam:SimulateCustomPolicy
+            Resource: '*'
+          - Sid: F4C5ValidatePoliciesWithAccessAnalyzer
+            Effect: Allow
+            Action: access-analyzer:ValidatePolicy
+            Resource: '*'
+            Condition:
+              StringEquals:
+                aws:RequestedRegion: us-east-1
+          - Sid: F4C5ReadTaggedTrustAnchor
+            Effect: Allow
+            Action: rolesanywhere:GetTrustAnchor
+            Resource: arn:aws:rolesanywhere:us-east-1:549509005555:trust-anchor/*
+            Condition:
+              StringEquals:
+                aws:ResourceTag/Project: improved-train
+                aws:ResourceTag/Environment: dev
+                aws:ResourceTag/Workload: build-intelligence
+          - Sid: F4C5ReadTaggedProfile
+            Effect: Allow
+            Action: rolesanywhere:GetProfile
+            Resource: arn:aws:rolesanywhere:us-east-1:549509005555:profile/*
+            Condition:
+              StringEquals:
+                aws:ResourceTag/Project: improved-train
+                aws:ResourceTag/Environment: dev
+                aws:ResourceTag/Workload: build-intelligence
+          - Sid: F4C5ReadTaggedCrl
+            Effect: Allow
+            Action: rolesanywhere:GetCrl
+            Resource: arn:aws:rolesanywhere:us-east-1:549509005555:crl/*
+            Condition:
+              StringEquals:
+                aws:ResourceTag/Project: improved-train
+                aws:ResourceTag/Environment: dev
+                aws:ResourceTag/Workload: build-intelligence
+                aws:ResourceTag/Name: improved-train-build-intel-dev-crl
+          - Sid: F4C5ListRolesAnywhereMetadataInRegion
+            Effect: Allow
+            Action:
+            - rolesanywhere:ListTrustAnchors
+            - rolesanywhere:ListProfiles
+            - rolesanywhere:ListCrls
+            - rolesanywhere:ListTagsForResource
+            Resource: '*'
+            Condition:
+              StringEquals:
+                aws:RequestedRegion: us-east-1
+          - Sid: F4C5ImportTaggedCrlInRegion
+            Effect: Allow
+            Action: rolesanywhere:ImportCrl
+            Resource: '*'
+            Condition:
+              StringEquals:
+                aws:RequestedRegion: us-east-1
+                aws:RequestTag/Project: improved-train
+                aws:RequestTag/Environment: dev
+                aws:RequestTag/Workload: build-intelligence
+                aws:RequestTag/Name: improved-train-build-intel-dev-crl
+              ForAllValues:StringEquals:
+                aws:TagKeys:
+                - Project
+                - Environment
+                - Workload
+                - Name
+              'Null':
+                aws:TagKeys: 'false'
+          - Sid: F4C5ManageTaggedCrl
+            Effect: Allow
+            Action:
+            - rolesanywhere:UpdateCrl
+            - rolesanywhere:EnableCrl
+            - rolesanywhere:DisableCrl
+            - rolesanywhere:DeleteCrl
+            Resource: arn:aws:rolesanywhere:us-east-1:549509005555:crl/*
+            Condition:
+              StringEquals:
+                aws:ResourceTag/Project: improved-train
+                aws:ResourceTag/Environment: dev
+                aws:ResourceTag/Workload: build-intelligence
+                aws:ResourceTag/Name: improved-train-build-intel-dev-crl
+      Tags:
+        - Key: Project
+          Value: improved-train
+        - Key: Environment
+          Value: dev
+
+  DataTesterPermissionSet:
+    Type: AWS::SSO::PermissionSet
+    Properties:
+      InstanceArn: !Ref IdentityCenterInstanceArn
+      Name: ImprovedTrain-DataTester
+      Description: Interactive synthetic data tests on the development table only.
+      SessionDuration: PT1H
+      InlinePolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: TestDevTable
+            Effect: Allow
+            Action:
+              - dynamodb:DescribeTable
+              - dynamodb:GetItem
+              - dynamodb:BatchGetItem
+              - dynamodb:PutItem
+              - dynamodb:UpdateItem
+              - dynamodb:DeleteItem
+              - dynamodb:BatchWriteItem
+              - dynamodb:ConditionCheckItem
+            Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${WorkloadRegion}:${TargetAccountId}:table/improved-train-builds-dev'
+          - Sid: QueryTableAndIndexes
+            Effect: Allow
+            Action: dynamodb:Query
+            Resource:
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${WorkloadRegion}:${TargetAccountId}:table/improved-train-builds-dev'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${WorkloadRegion}:${TargetAccountId}:table/improved-train-builds-dev/index/*'
+      Tags:
+        - Key: Project
+          Value: improved-train
+        - Key: Environment
+          Value: dev
+
+  ProvisionerAssignment:
+    Type: AWS::SSO::Assignment
+    Properties:
+      InstanceArn: !Ref IdentityCenterInstanceArn
+      PermissionSetArn: !GetAtt ProvisionerPermissionSet.PermissionSetArn
+      PrincipalId: !Ref PrincipalId
+      PrincipalType: !Ref PrincipalType
+      TargetId: !Ref TargetAccountId
+      TargetType: AWS_ACCOUNT
+
+  DataTesterAssignment:
+    Type: AWS::SSO::Assignment
+    Properties:
+      InstanceArn: !Ref IdentityCenterInstanceArn
+      PermissionSetArn: !GetAtt DataTesterPermissionSet.PermissionSetArn
+      PrincipalId: !Ref PrincipalId
+      PrincipalType: !Ref PrincipalType
+      TargetId: !Ref TargetAccountId
+      TargetType: AWS_ACCOUNT
+
+  F4CRuntimeIdentityExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: improved-train-runtime-identity-dev-cfn-execution
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Sid: AllowOnlyTheNamedRuntimeStack
+          Effect: Allow
+          Principal:
+            Service: cloudformation.amazonaws.com
+          Action: sts:AssumeRole
+          Condition:
+            StringEquals:
+              aws:SourceAccount: '549509005555'
+            ArnLike:
+              aws:SourceArn: arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*
+      Policies:
+      - PolicyName: F4CRuntimeIdentityProvisioning
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Sid: CreateOnlyTaggedRuntimeRole
+            Effect: Allow
+            Action: iam:CreateRole
+            Resource: arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev
+            Condition:
+              StringEquals:
+                aws:RequestTag/Project: improved-train
+                aws:RequestTag/Environment: dev
+                aws:RequestTag/Workload: build-intelligence
+              ForAllValues:StringEquals:
+                aws:TagKeys:
+                - Project
+                - Environment
+                - Workload
+              'Null':
+                aws:TagKeys: 'false'
+          - Sid: ReadAndDeleteOnlyRuntimeRole
+            Effect: Allow
+            Action:
+            - iam:GetRole
+            - iam:ListAttachedRolePolicies
+            - iam:ListRolePolicies
+            - iam:GetRolePolicy
+            - iam:DeleteRole
+            Resource: arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev
+          - Sid: TagRuntimeRoleWithoutChangingIdentityTags
+            Effect: Allow
+            Action: iam:TagRole
+            Resource: arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev
+            Condition:
+              StringEqualsIfExists:
+                aws:RequestTag/Project: improved-train
+                aws:RequestTag/Environment: dev
+                aws:RequestTag/Workload: build-intelligence
+              ForAllValues:StringEquals:
+                aws:TagKeys:
+                - Project
+                - Environment
+                - Workload
+              'Null':
+                aws:TagKeys: 'false'
+          - Sid: ReadOnlyExistingRuntimePolicy
+            Effect: Allow
+            Action: iam:GetPolicy
+            Resource: arn:aws:iam::549509005555:policy/improved-train-builds-runtime-dev
+          - Sid: AttachOnlyExistingRuntimePolicy
+            Effect: Allow
+            Action:
+            - iam:AttachRolePolicy
+            - iam:DetachRolePolicy
+            Resource: arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev
+            Condition:
+              ArnEquals:
+                iam:PolicyARN: arn:aws:iam::549509005555:policy/improved-train-builds-runtime-dev
+          - Sid: PassOnlyRuntimeRoleToRolesAnywhere
+            Effect: Allow
+            Action: iam:PassRole
+            Resource: arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev
+            Condition:
+              StringEquals:
+                iam:PassedToService: rolesanywhere.amazonaws.com
+          - Sid: InitializeOnlyRolesAnywhereServiceLinkedRole
+            Effect: Allow
+            Action: iam:CreateServiceLinkedRole
+            Resource: arn:aws:iam::549509005555:role/aws-service-role/rolesanywhere.amazonaws.com/AWSServiceRoleForRolesAnywhere
+            Condition:
+              StringEquals:
+                iam:AWSServiceName: rolesanywhere.amazonaws.com
+          - Sid: CreateTaggedRolesAnywhereResourcesInRegion
+            Effect: Allow
+            Action:
+            - rolesanywhere:CreateTrustAnchor
+            - rolesanywhere:CreateProfile
+            Resource: '*'
+            Condition:
+              StringEquals:
+                aws:RequestedRegion: us-east-1
+                aws:RequestTag/Project: improved-train
+                aws:RequestTag/Environment: dev
+                aws:RequestTag/Workload: build-intelligence
+              ForAllValues:StringEquals:
+                aws:TagKeys:
+                - Project
+                - Environment
+                - Workload
+              'Null':
+                aws:TagKeys: 'false'
+          - Sid: TagRolesAnywhereResourcesAtCreation
+            Effect: Allow
+            Action: rolesanywhere:TagResource
+            Resource:
+            - arn:aws:rolesanywhere:us-east-1:549509005555:trust-anchor/*
+            - arn:aws:rolesanywhere:us-east-1:549509005555:profile/*
+            Condition:
+              StringEquals:
+                aws:RequestTag/Project: improved-train
+                aws:RequestTag/Environment: dev
+                aws:RequestTag/Workload: build-intelligence
+              ForAllValues:StringEquals:
+                aws:TagKeys:
+                - Project
+                - Environment
+                - Workload
+              'Null':
+                aws:TagKeys: 'false'
+          - Sid: TagOnlyOwnedRolesAnywhereResources
+            Effect: Allow
+            Action: rolesanywhere:TagResource
+            Resource:
+            - arn:aws:rolesanywhere:us-east-1:549509005555:trust-anchor/*
+            - arn:aws:rolesanywhere:us-east-1:549509005555:profile/*
+            Condition:
+              StringEquals:
+                aws:ResourceTag/Project: improved-train
+                aws:ResourceTag/Environment: dev
+                aws:ResourceTag/Workload: build-intelligence
+              StringEqualsIfExists:
+                aws:RequestTag/Project: improved-train
+                aws:RequestTag/Environment: dev
+                aws:RequestTag/Workload: build-intelligence
+              ForAllValues:StringEquals:
+                aws:TagKeys:
+                - Project
+                - Environment
+                - Workload
+              'Null':
+                aws:TagKeys: 'false'
+          - Sid: UntagOnlyNonIdentityRolesAnywhereTags
+            Effect: Allow
+            Action: rolesanywhere:UntagResource
+            Resource:
+            - arn:aws:rolesanywhere:us-east-1:549509005555:trust-anchor/*
+            - arn:aws:rolesanywhere:us-east-1:549509005555:profile/*
+            Condition:
+              StringEquals:
+                aws:ResourceTag/Project: improved-train
+                aws:ResourceTag/Environment: dev
+                aws:ResourceTag/Workload: build-intelligence
+              ForAllValues:StringNotEquals:
+                aws:TagKeys:
+                - Project
+                - Environment
+                - Workload
+              'Null':
+                aws:TagKeys: 'false'
+          - Sid: ManageTaggedTrustAnchorForStack
+            Effect: Allow
+            Action:
+            - rolesanywhere:GetTrustAnchor
+            - rolesanywhere:UpdateTrustAnchor
+            - rolesanywhere:EnableTrustAnchor
+            - rolesanywhere:DisableTrustAnchor
+            - rolesanywhere:DeleteTrustAnchor
+            Resource: arn:aws:rolesanywhere:us-east-1:549509005555:trust-anchor/*
+            Condition:
+              StringEquals:
+                aws:ResourceTag/Project: improved-train
+                aws:ResourceTag/Environment: dev
+                aws:ResourceTag/Workload: build-intelligence
+          - Sid: ManageTaggedProfileForStack
+            Effect: Allow
+            Action:
+            - rolesanywhere:GetProfile
+            - rolesanywhere:UpdateProfile
+            - rolesanywhere:EnableProfile
+            - rolesanywhere:DisableProfile
+            - rolesanywhere:PutAttributeMapping
+            - rolesanywhere:DeleteAttributeMapping
+            - rolesanywhere:DeleteProfile
+            Resource: arn:aws:rolesanywhere:us-east-1:549509005555:profile/*
+            Condition:
+              StringEquals:
+                aws:ResourceTag/Project: improved-train
+                aws:ResourceTag/Environment: dev
+                aws:ResourceTag/Workload: build-intelligence
+          - Sid: ReadRolesAnywhereTagsInRegion
+            Effect: Allow
+            Action: rolesanywhere:ListTagsForResource
+            Resource: '*'
+            Condition:
+              StringEquals:
+                aws:RequestedRegion: us-east-1
+                aws:ResourceAccount: '549509005555'
+      Tags:
+      - Key: Project
+        Value: improved-train
+      - Key: Environment
+        Value: dev
+      - Key: Workload
+        Value: build-intelligence
+Outputs:
+  ProvisionerArn:
+    Value: !GetAtt ProvisionerPermissionSet.PermissionSetArn
+  DataTesterArn:
+    Value: !GetAtt DataTesterPermissionSet.PermissionSetArn
+  AccountId:
+    Value: !Ref TargetAccountId
+  InfrastructureExecutionEnabled:
+    Value: 'true'

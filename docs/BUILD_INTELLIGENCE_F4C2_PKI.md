@@ -1,6 +1,8 @@
-# F4C.2 — Revisión de runtime y runbook PKI para el PO
+# F4C — Revisión de runtime y runbook PKI
 
-**Estado al 2026-12-09.** Revisión local aprobada sobre la base 2062da7. Pendientes la aprobación del PO, la ceremonia de CA y las pruebas en AWS. Alcance propuesto para worker-1 en Development, cuenta 549509005555, región us-east-1. Mantener BuildIntelligence__Api__Enabled y BuildIntelligence__DynamoDb__Enabled en false durante toda la validación. #114 mantiene bloqueadas la ingesta real, el backfill y la API pública.
+El workflow PKI operativo está implementado con [`docker-compose.pki.yml`](../docker-compose.pki.yml) y [`scripts/pki.sh`](../scripts/pki.sh). La configuración/valores que siguen en la parte histórica de este documento quedan supersedidos donde difieran: CA cifrada 1825 días, certificados cliente 90 días, renovación recomendada T−30 y custodia aprobada por el propietario en `/data/pki/improved-train-dev/`. Ver el [handoff ejecutable](BUILD_INTELLIGENCE_F4C2_HANDOFF.md) para comandos de CA, CSR, firma, renovación, revocación, CRL, respaldo/restore y la secuencia de cierre. No se generó CA real ni se desplegó AWS.
+
+**Estado al 2026-12-09.** Arquitectura y custodia de CA aprobadas; IAM v5 y PKI Docker implementados y validados localmente. Pendientes la actualización administrativa de Identity Center, la inicialización interactiva de CA y las pruebas AWS runtime. Alcance: worker-1 en Development, cuenta 549509005555, región us-east-1. Mantener BuildIntelligence__Api__Enabled y BuildIntelligence__DynamoDb__Enabled en false durante toda la validación. #114 mantiene bloqueadas la ingesta real, el backfill y la API pública.
 
 ## Contrato del template runtime
 
@@ -15,7 +17,7 @@ AWS deriva SourceArn y SourceAccount del anchor y mapea el primer SAN URI. El pe
 
 ### Nombres y rol de ejecución
 
-La propuesta IAM condiciona CreateChangeSet al nombre exacto y al RoleArn de la petición. Tanto CREATE como UPDATE deben pasar explícitamente --role-arn arn:aws:iam::549509005555:role/improved-train-runtime-identity-dev-cfn-execution. Verificar que el nombre anterior ya no esté pendiente antes de reutilizarlo. Para recuperar UPDATE_ROLLBACK_FAILED, la propuesta también exige el RoleArn explícito en continue-update-rollback. La comprobación del rol provisionado y sus permisos efectivos sigue pendiente. [Propuesta IAM F4C.2](../infrastructure/aws/build-intelligence-f4c2-permission-set.candidate.json).
+La propuesta IAM condiciona CreateChangeSet al nombre exacto y al RoleArn de la petición. Tanto CREATE como UPDATE deben pasar explícitamente --role-arn arn:aws:iam::549509005555:role/improved-train-runtime-identity-dev-cfn-execution. Verificar que el nombre anterior ya no esté pendiente antes de reutilizarlo. Para `continue-update-rollback`, la política exige el RoleArn explícito; `cancel-update-stack` queda separado porque no recibe RoleArn. La comprobación del rol provisionado y sus permisos efectivos sigue pendiente. [Propuesta IAM F4C.2](../infrastructure/aws/build-intelligence-f4c2-permission-set.candidate.json).
 
 | Operación | Tipo | Nombre exacto | EnableRuntimeIdentity |
 | --- | --- | --- | --- |
@@ -31,113 +33,17 @@ La propuesta IAM condiciona CreateChangeSet al nombre exacto y al RoleArn de la 
 3. Revisar describe-change-set con --include-property-values y todas sus páginas. El CREATE inicial añade los tres recursos con perfil y anchor apagados. Un UPDATE de activación o apagado modifica exclusivamente Enabled del perfil y del anchor, con Replacement=False. Resolver cualquier detalle dinámico contra los valores efectivos. Detener ante cambios sin explicación, sustituciones, borrados o entradas del stack de datos.
 4. Tras ejecutar, comparar contra las lecturas efectivas del anchor, perfil y rol. Confirmar estado de ambos flags, huella, mapeos, duración, ARN y política efectiva. Registrar ID, estado y hora UTC. Una discrepancia impide dar el cambio por validado. [Change Sets](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html), [anchor](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-rolesanywhere-trustanchor.html) y [perfil](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-rolesanywhere-profile.html).
 
-## Ceremonia de CA y emisión tras aprobación
+## Ceremonia, emisión y aprovisionamiento
 
-El PO debe confirmar al custodio PKI y su suplente, al operador de worker-1 y al propietario AWS que ejecutará IaC, publicará la CRL y responderá a incidentes. Aprobar la política y la ventana antes de generar la CA real.
+La implementación ejecutable y los comandos definitivos están en el [handoff F4C](BUILD_INTELLIGENCE_F4C2_HANDOFF.md). La decisión de arquitectura y custodia ya está aprobada: CA Development RSA-4096 cifrada a 1825 días, certificados cliente RSA-3072 a 90 días, renovación T−30, SAN URI único, sesiones AWS de 900 segundos y custodia local en `/data/pki/improved-train-dev/`. El contenedor PKI no tiene red ni privilegios, usa rootfs de solo lectura y expone solo los directorios PKI. Esto no constituye una frontera frente a root/administradores Docker.
 
-- CA de Development dedicada, autofirmada y sin subordinadas. RSA 4096 cifrada, SHA-256 y 730 días. Custodiar offline la clave y sus respaldos cifrados, separados de worker-1. Respaldar certificado, perfil, base de emisión, serial y contador CRL tras cada mutación. Ensayar recuperación aislada con material efímero y preservar series y revocaciones al restaurar.
-- Clave cliente RSA 3072 nueva por emisión, generada en el host del workload en un directorio privado fuera del checkout. El operador entrega solo el CSR. El custodio valida fuera de banda al solicitante y fija las extensiones según el perfil de emisión. El cliente dura 30 días, contiene solo el CN y SAN establecidos y lo firma directamente la CA. Acotar el vencimiento a la vigencia de la CA.
-- CRL directa del mismo emisor, de 14 días. Publicar la CRL inicial con el anchor apagado y verificar que queda habilitada para ese anchor. Publicar cada revocación de inmediato y renovar la CRL siete días antes de nextUpdate. AWS sigue usando una CRL importada después de esa fecha, por lo que el operador verifica la publicación. La CRL se opera por separado del stack. [Revocación](https://docs.aws.amazon.com/rolesanywhere/latest/userguide/trust-model.html#revocation), [importación](https://docs.aws.amazon.com/rolesanywhere/latest/APIReference/API_ImportCrl.html) y [actualización](https://docs.aws.amazon.com/rolesanywhere/latest/APIReference/API_UpdateCrl.html).
-
-Tras la aprobación, en un directorio offline nuevo con modo 0700 y umask 077, inicializar issued/ e index.txt vacíos y escribir 1000 en serial y crlnumber. Guardar el perfil como ca.cnf.
-
-~~~ini
-[ req ]
-distinguished_name = ca_subject
-prompt = no
-x509_extensions = ca_extensions
-
-[ ca_subject ]
-CN = Improved Train Build Intelligence Development CA
-
-[ ca_extensions ]
-basicConstraints = critical,CA:TRUE,pathlen:0
-keyUsage = critical,keyCertSign,cRLSign
-subjectKeyIdentifier = hash
-
-[ ca ]
-default_ca = issuer
-
-[ issuer ]
-database = ./index.txt
-new_certs_dir = ./issued
-certificate = ./ca.crt
-private_key = ./ca.key
-serial = ./serial
-crlnumber = ./crlnumber
-default_md = sha256
-default_days = 30
-default_crl_days = 14
-policy = workload_subject
-copy_extensions = none
-x509_extensions = workload_extensions
-unique_subject = no
-
-[ workload_subject ]
-commonName = supplied
-
-[ workload_extensions ]
-basicConstraints = critical,CA:FALSE
-keyUsage = critical,digitalSignature
-subjectAltName = URI:spiffe://improved-train/dev/worker-1/build-runtime
-subjectKeyIdentifier = hash
-authorityKeyIdentifier = keyid:always
-~~~
-
-~~~bash
-# Custodio, en el directorio offline inicializado.
-openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -aes-256-cbc -out ca.key
-openssl req -new -x509 -sha256 -days 730 -config ca.cnf -key ca.key -out ca.crt
-openssl x509 -in ca.crt -noout -fingerprint -sha256 -dates
-test "$(wc -c < ca.crt)" -le 4096
-~~~
-
-~~~bash
-# Operador de worker-1, en un directorio privado nuevo por emisión.
-umask 077
-openssl req -new -newkey rsa:3072 -noenc -sha256 \
-  -subj /CN=improved-train-builds-runtime-dev \
-  -keyout workload.key -out workload.csr
-~~~
-
-~~~bash
-# Custodio, con el CSR validado y el subject confirmado.
-openssl req -in workload.csr -verify -noout -subject -nameopt RFC2253
-openssl x509 -in ca.crt -noout -checkend 2592000
-openssl ca -config ca.cnf -in workload.csr -out workload.crt -notext
-openssl verify -x509_strict -auth_level 2 -verify_depth 0 -trusted ca.crt workload.crt
-openssl x509 -in workload.crt -noout -serial -fingerprint -sha256 -dates -subject \
-  -ext basicConstraints,keyUsage,subjectAltName
-openssl ca -config ca.cnf -gencrl -out ca.crl
-openssl crl -in ca.crl -CAfile ca.crt -noout -lastupdate -nextupdate -crlnumber
-~~~
-
-Registrar serie, vigencia, huellas, operador y aprobación. Entregar el PEM público al propietario AWS y el certificado cliente al operador. Mantener claves, contraseñas y credenciales temporales fuera de Git y de los registros.
+La sesión Provisioner no puede crear el stack administrativo Identity Center. El administrador debe desplegar primero la plantilla v5, con cambios revisados y aprobados. Luego el propietario ejecuta `scripts/pki.sh init-ca` personalmente desde TTY; no se solicita ni se almacena el passphrase. Codex prepara el CSR, el Change Set runtime y la secuencia de CRL/pruebas después de esas intervenciones. No se ejecutan despliegues sin autorización de cada cambio.
 
 ## Aprovisionamiento y pruebas autorizadas
 
-1. Verificar STS del operador con improved-train-personal y la cuenta esperada. Revisar y ejecutar por separado f4c-runtime-identity-dev-initial con CAPABILITY_NAMED_IAM, EnableRuntimeIdentity=false y el RoleArn explícito de la tabla anterior. Confirmar TrustAnchorArn, ProfileArn y RuntimeRoleArn. Importar la CRL inicial y comprobar su estado antes de habilitar. [Preparación del CREATE](BUILD_INTELLIGENCE_F4C_RUNTIME.md#changeset-candidato-para-revisión) y [permisos candidatos](BUILD_INTELLIGENCE_F4C_PROVISIONING.md).
-2. Ejecutar el preparador como usuario de servicio con GID dedicado, clave de entrada 0400 o 0600 y destino nuevo fuera del checkout. Proporcionar CA pública, certificado, clave, SAN y los ARN canónicos de anchor y perfil. Confirma cadena, identidad y coincidencia de clave, y prepara los tres mounts de solo lectura para app. [Preparador](../scripts/prepare-build-intel-runtime.sh) y [argumentos y variables de Compose](BUILD_INTELLIGENCE_F4C_PKI.md#preparar-los-mounts).
-3. Usar el procedimiento IaC de abajo con valor true y el nombre f4c-runtime-identity-dev-enable. Verificar ambos Enabled tras UPDATE_COMPLETE. Levantar solo el proyecto Compose candidato con BUILD_INTEL_PROBE_ENABLED=true y sin puertos publicados. Ejecutar /usr/local/bin/build-intel-readiness dentro del contenedor. HTTP 200 con sonda activa exige sesión del rol esperado verificada por STS y DescribeTable sobre el ARN exacto de la tabla ACTIVE. Registrar hora UTC, rol esperado y resultado. Si CloudTrail está disponible, se puede añadir la correlación de CreateSession con la serie como evidencia complementaria. La salida directa de credential-process contiene credenciales y queda reservada al SDK. [Compose aislado](../docker-compose.build-intel.yml) y [CloudTrail](https://docs.aws.amazon.com/rolesanywhere/latest/userguide/logging-using-cloudtrail.html).
+Usar la secuencia ejecutable única del [handoff F4C](BUILD_INTELLIGENCE_F4C2_HANDOFF.md), que crea/revisa sin ejecutar el Change Set inicial, importa y actualiza CRL, verifica el trust, ejecuta el harness runtime renovable, limpia mediante DataTester, cubre negativas y deja Trust Anchor/Profile apagados. El harness AWS existente es [`scripts/test-build-intel-runtime-aws.sh`](../scripts/test-build-intel-runtime-aws.sh); se requiere `--authorized-f4c2` más permisos y autorización de ventana. No repetir F4B.4.
 
-### Validaciones negativas
-
-| Caso | Evidencia requerida |
-| --- | --- |
-| Perfil ausente, clave incongruente, cadena ajena o certificado vencido | Probar primero el rechazo local. Con sonda activa, exigir HTTP 503 cuando el contenedor arranca y puede ejecutar el check. Registrar un fallo de mount o arranque donde ocurra. |
-| CN o SAN incorrectos | Usar dos controles independientes, del mismo emisor, con firma, clave y vigencia válidas. El preparador debe rechazarlos. Para comprobar el trust de AWS usar mounts de prueba aislados y autorizados, mismo anchor, perfil y rol, y solo la sonda. Exigir rechazo de emisión y 503 para cada uno, con 200 del control válido en la misma ventana. |
-| Certificado revocado | Demostrar primero emisión con un certificado de prueba. Revocar su serie y publicar y habilitar la CRL actualizada. Con un proceso fresco, comprobar rechazo de emisión y 503, con 200 del certificado operativo. |
-| Sesión de rol o cuenta STS distinta | Usar un doble de STS y comprobar el rechazo antes de firmar DynamoDB. |
-| Anchor y perfil apagados | Con ambos Enabled=false, un proceso nuevo con pareja previamente válida y sonda activa debe devolver 503 por rechazo de CreateSession. Confirmar red y hora correctas. |
-
-Los controles de CN y SAN requieren excepción de emisión aprobada por el custodio, una clave distinta y vigencia de un día. Cambiar solo el atributo bajo prueba. Registrar series, revocar los controles y retirar sus claves al terminar. Atribuir cada rechazo al control que se prueba y registrar el resultado sin credenciales.
-
-### Renovación y reversión de material
-
-- **Sesión de 900 s.** Exigir al menos dos emisiones totales verificadas por STS en el mismo proceso, la inicial y una renovada. El SDK intenta renovar con dos minutos de anticipación. Tras autorización, ejecutar [el harness AWS](../scripts/test-build-intel-runtime-aws.sh) con `--authorized-f4c2`, `BUILD_INTEL_PKI_DIR`, `BUILD_INTEL_PKI_GID` y `BUILD_INTEL_AWS_ROLE` con el nombre exacto del rol DataTester. El test consulta el GSI cada 30 s y exige una consulta exitosa con la sesión renovada antes de su límite de 20 min. Registrar los ordinales de sesión, verificación UTC, expiraciones y resultado de la consulta. CloudTrail es evidencia complementaria.
-- **Limpieza de la prueba AWS.** El harness primero retira el contenedor que usó el rol runtime y después invoca una fase separada en el host con el perfil `improved-train-data-tester`. Esa fase elimina solo las claves sintéticas del manifiesto y verifica ausencia y convergencia del GSI. Si falla, conservar el manifiesto y usar la [recuperación documentada](BUILD_INTELLIGENCE_F4C2_STATUS.md#escenario-ejecutable-preparado) tras confirmar que el contenedor terminó.
-- **Cliente de 30 días.** Iniciar a T−14, instalar a más tardar a T−7 y escalar a T−3 si sigue pendiente. Generar nueva pareja, verificar cadena y preparar otro directorio versionado. Cambiar BUILD_INTEL_PKI_DIR y recrear solo api en el proyecto candidato. Confirmar readiness con los mounts de la nueva pareja y repetir el criterio de dos emisiones en el mismo proceso. Registrar la serie del certificado montado. Conservar la pareja anterior durante la ventana de rollback. Solo volver a ella si sigue vigente, autorizada, sin revocación ni sospecha de compromiso y encadena al anchor efectivo. Tras el éxito, revocar la pareja anterior, publicar la CRL y retirar la clave.
-- **CA de 730 días.** Iniciar a T−90 y prever una ventana de interrupción para el único anchor. Preparar CA, pareja y CRL nuevas. Deshabilitar por IaC. Revisar un Change Set separado para actualizar solo el PEM del anchor, con ambos recursos apagados. Verificar huella y ARN efectivos, publicar la CRL de la CA nueva, preparar los mounts y habilitar por otro Change Set. Repetir las pruebas. La vuelta a la CA previa requiere el mismo flujo con PEM, CRL y pareja vigentes y confiables. Ante compromiso, mantener el apagado hasta aprobar el reemplazo.
+Mantener ambos flags de Build Intelligence en `false`, tabla y límites sin cambios, y #114 como bloqueo de datos reales.
 
 ## Deshabilitar por IaC y rollback
 
@@ -162,6 +68,7 @@ jq -n --arg enabled false '
 change_id=$("${cfn[@]}" create-change-set --stack-name "$stack" \
   --change-set-name "$change" --change-set-type UPDATE --use-previous-template \
   --capabilities CAPABILITY_NAMED_IAM --role-arn "$role_arn" --parameters "file://$update_params" \
+  --resource-types AWS::IAM::Role AWS::RolesAnywhere::TrustAnchor AWS::RolesAnywhere::Profile \
   --query Id --output text)
 "${cfn[@]}" wait change-set-create-complete --stack-name "$stack" --change-set-name "$change_id"
 "${cfn[@]}" describe-change-set --stack-name "$stack" --change-set-name "$change_id" \
@@ -185,4 +92,4 @@ Si AWS informa que el Change Set está vacío, comprobar ambos flags efectivos y
 - cfn-lint 1.62.0 pasó con las dos plantillas en us-east-1. Una comparación local de las estructuras confirmó que el cambio false ↔ true se limita a Enabled en el anchor y el perfil, y que el trust y la política de datos tienen el alcance descrito.
 - Con material efímero se comprobó emisión desde el perfil OpenSSL documentado, aceptación del certificado por el preparador, firma de la CRL, rechazo tras revocar y rechazo por expiración.
 - El [test existente](../scripts/test-build-intel-runtime-pki.sh) pasó con una CA efímera de un día, ARN ficticios y Compose en linux/amd64. Verificó los rechazos de SAN y clave incongruentes, usuario sin root, tres mounts de solo lectura, firma con el helper 1.8.6 y HTTP 200 con la sonda AWS desactivada, sin red ni puertos publicados en el contenedor.
-- Pendientes en AWS la suficiencia del rol de ejecución, la comparación del Change Set efectivo, CRL, negativas remotas, renovación de sesiones y apagado. La decisión del PO debe registrar responsables, ventana y autorización de ceremonia y prueba en Development.
+- En este cierre no se desplegaron cambios AWS ni se generó la CA definitiva. Quedan las acciones humanas consolidadas en el [handoff F4C](BUILD_INTELLIGENCE_F4C2_HANDOFF.md): plantilla administrativa v5, inicialización interactiva de CA y autorización de Change Set/pruebas runtime. La arquitectura y custodia local están aprobadas; #114 sigue bloqueando ingesta real.
