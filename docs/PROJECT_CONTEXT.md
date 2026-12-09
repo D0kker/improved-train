@@ -1,5 +1,12 @@
 # Contexto vivo del proyecto
 
+## F4B.4 — comprobación parcial de AWS
+
+La infraestructura Development está activa y se verificaron TTL, PITR, capacidad,
+tags e identidades SSO. Build y pruebas backend/Local pasan. El harness AWS y
+las pruebas sintéticas reales siguen pendientes; ver
+[estado F4B.4](BUILD_INTELLIGENCE_F4B4_STATUS.md). #114 mantiene el bloqueo.
+
 Última actualización: 2026-12-08
 
 Checkpoint final previo a F4B: el PO autorizó commits exclusivamente locales.
