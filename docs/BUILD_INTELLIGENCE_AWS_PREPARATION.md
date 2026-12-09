@@ -1,5 +1,88 @@
 # BUILD-INTEL — preparación AWS 4A
 
+## F4B.2 Retry — corrección IAM y ChangeSet (2026-12-09 UTC)
+
+Esta actualización sustituye el estado histórico de ausencia de llamadas AWS
+del texto inferior. No se ejecutó el ChangeSet ni se aprovisionó DynamoDB/IAM.
+HEAD 4ce073eed8eec39e489c7e101e24081f79bd8941; corrección local sin commit.
+Perfil explícito improved-train-personal, us-east-1; STS confirmó cuenta
+5495••••5555 y rol SSO ImprovedTrain-Provisioner. Se excluyeron credenciales
+ambientales estáticas y fallback metadata; no se usaron otros perfiles.
+
+Corrección: CreateTable queda limitado al ARN construido con AWS::Partition,
+AWS::Region, AWS::AccountId, ProjectName y Environment, sin Resource wildcard.
+Se reemplaza dynamodb:TableName por aws:RequestTag/Project=improved-train y
+aws:RequestTag/Environment (coinciden con tags existentes). No se cambia el
+tag Project hardcoded ni el esquema. Runtime separa PutItem/DescribeTable
+(tabla) de Query (tabla e índice exacto). Provisioning incorpora lectura y
+actualización TTL/PITR y ListTagsOfResource/UntagResource para mantenimiento.
+
+Validación semántica contra la referencia oficial: las acciones de gestión,
+PutItem y DescribeTable usan tabla; Query admite tabla/índice; CreateTable
+admite ARN de tabla y RequestTag. Condiciones solo en CreateTable, no en
+lecturas que no llevan tags en la petición. Ambas políticas dependen de tabla
+mediante GetAtt; no existe dependencia inversa ni ciclo. Crear las políticas
+no las adjunta a un principal ni concede permisos al rol SSO que ejecuta CFN.
+
+cfn-lint 1.62.0 en python:3.12-slim temporal (mount readonly) PASS;
+ValidateTemplate PASS con CAPABILITY_NAMED_IAM. git diff --check PASS.
+DescribeStacks y DescribeTable confirmaron ausencia previa (ValidationError
+stack inexistente y ResourceNotFoundException, respectivamente), no AccessDenied.
+
+ChangeSet CREATE creado, sin ejecución:
+
+```text
+arn:aws:cloudformation:us-east-1:549509005555:changeSet/build-intel-dev-initial-001/13e47985-2804-44cb-898f-f41edb99f9c2
+```
+
+Stack improved-train-build-intel-dev. Fecha 2026-12-09T02:51:55Z.
+Status CREATE_COMPLETE; ExecutionStatus AVAILABLE; StatusReason null.
+Solo Add: BuildTable (AWS::DynamoDB::Table), BuildRuntimePolicy y
+BuildProvisioningPolicy (AWS::IAM::ManagedPolicy). Sin Modify/Remove ni extras.
+Crear el ChangeSet CREATE puede dejar el contenedor de stack en REVIEW_IN_PROGRESS;
+no equivale a desplegar sus recursos.
+
+Parámetros efectivos: ProjectName=improved-train, Environment=dev,
+EnablePointInTimeRecovery=false, TableMaxWriteRequestUnits=10,
+TableMaxReadRequestUnits=20, IndexMaxWriteRequestUnits=10,
+IndexMaxReadRequestUnits=20. Capability CAPABILITY_NAMED_IAM.
+
+Permisos comprobados mediante éxito de operaciones: sts:GetCallerIdentity,
+cloudformation:ValidateTemplate/CreateChangeSet/DescribeChangeSet,
+cloudformation:DescribeStacks y dynamodb:DescribeTable (respuesta de ausencia).
+No se simuló ni certificó el conjunto de permisos de ejecución futura.
+
+Antes de F4B.3 revisar cloudformation:ExecuteChangeSet y los permisos efectivos
+de ejecución. DynamoDB: CreateTable, DescribeTable, UpdateTable,
+DescribeTimeToLive/UpdateTimeToLive, DescribeContinuousBackups/
+UpdateContinuousBackups, TagResource/UntagResource/ListTagsOfResource sobre
+tabla exacta. IAM sobre las dos políticas nombradas: CreatePolicy, GetPolicy,
+GetPolicyVersion, ListPolicyVersions, CreatePolicyVersion,
+SetDefaultPolicyVersion, DeletePolicyVersion, DeletePolicy y, si CFN necesita
+consultar adjuntos al eliminar, ListEntitiesForPolicy. No se requieren adjuntos
+por esta plantilla. Estas son necesidades a revisar, no permisos otorgados.
+Si se usa un rol CFN futuro, requerirá diseño independiente, trust policy e
+iam:PassRole específico; no se creó ni se amplió Permission Set.
+
+Riesgos: nombres IAM globales por cuenta pueden colisionar entre regiones;
+ChangeSet disponible no garantiza éxito de ejecución ni permisos completos.
+Retain conserva tabla al borrar/reemplazar; no es rollback de datos. Límites
+de throughput y TTL no garantizan techo monetario de $5. No activar consumidores.
+Rollback antes de ejecutar: cancelar/eliminar únicamente este ChangeSet tras
+autorización; no se hizo. Después de ejecutar, revisar recursos retenidos y
+consumidores antes de cualquier limpieza; no agregar DeleteTable a runtime.
+
+Propuesta de commit local, NO realizado:
+fix(build-intel): scope DynamoDB provisioning IAM and validate dev change set
+
+#114 sigue bloqueando activación. Flags de DynamoDB/API histórica, ingesta y
+backfill no se modificaron. No hubo Riot, frontend, backend funcional, Kanban,
+commit, push, merge, rebase ni cambios de permisos externos.
+
+Referencias:
+https://docs.aws.amazon.com/service-authorization/latest/reference/list_dynamodb.html
+https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-iam-managedpolicy.html
+
 Estado: propuesta local para revisión del PO. No se usó AWS CLI, no se verificó
 STS y no se creó ningún stack, ChangeSet, tabla, rol, presupuesto o alarma.
 

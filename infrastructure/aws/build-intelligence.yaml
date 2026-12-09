@@ -100,8 +100,12 @@ Resources:
             Effect: Allow
             Action:
               - dynamodb:PutItem
-              - dynamodb:Query
               - dynamodb:DescribeTable
+            Resource: !GetAtt BuildTable.Arn
+          - Sid: QueryHistoricalBuilds
+            Effect: Allow
+            Action:
+              - dynamodb:Query
             Resource:
               - !GetAtt BuildTable.Arn
               - !Sub ${BuildTable.Arn}/index/by-build-dimension
@@ -118,17 +122,23 @@ Resources:
             Effect: Allow
             Action:
               - dynamodb:CreateTable
-            Resource: '*'
+            Resource: !Sub arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProjectName}-builds-${Environment}
             Condition:
               StringEquals:
-                dynamodb:TableName: !Sub ${ProjectName}-builds-${Environment}
+                aws:RequestTag/Project: improved-train
+                aws:RequestTag/Environment: !Ref Environment
           - Sid: ManageOnlyBuildTable
             Effect: Allow
             Action:
               - dynamodb:DescribeTable
               - dynamodb:UpdateTable
+              - dynamodb:DescribeTimeToLive
+              - dynamodb:UpdateTimeToLive
+              - dynamodb:DescribeContinuousBackups
               - dynamodb:UpdateContinuousBackups
+              - dynamodb:ListTagsOfResource
               - dynamodb:TagResource
+              - dynamodb:UntagResource
             Resource: !GetAtt BuildTable.Arn
 
 Outputs:
