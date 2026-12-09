@@ -1,0 +1,140 @@
+{
+  "results": [
+    {
+      "viewport": 1672,
+      "documentWidth": 1672,
+      "bodyWidth": 1672,
+      "summary": {
+        "x": 126,
+        "y": 277,
+        "width": 1506,
+        "height": 159
+      },
+      "teams": [
+        {
+          "x": 126,
+          "y": 529,
+          "width": 745,
+          "height": 587
+        },
+        {
+          "x": 887,
+          "y": 529,
+          "width": 745,
+          "height": 587
+        }
+      ],
+      "teamColumns": "745px 745px",
+      "heading": "Resumen de partida"
+    },
+    {
+      "viewport": 1366,
+      "documentWidth": 1366,
+      "bodyWidth": 1366,
+      "summary": {
+        "x": 120,
+        "y": 273,
+        "width": 1212,
+        "height": 159
+      },
+      "teams": [
+        {
+          "x": 120,
+          "y": 526,
+          "width": 598,
+          "height": 611
+        },
+        {
+          "x": 734,
+          "y": 526,
+          "width": 598,
+          "height": 611
+        }
+      ],
+      "teamColumns": "597.859px 597.859px",
+      "heading": "Resumen de partida"
+    },
+    {
+      "viewport": 1024,
+      "documentWidth": 1024,
+      "bodyWidth": 1024,
+      "summary": {
+        "x": 90,
+        "y": 256,
+        "width": 909,
+        "height": 159
+      },
+      "teams": [
+        {
+          "x": 90,
+          "y": 509,
+          "width": 446,
+          "height": 636
+        },
+        {
+          "x": 552,
+          "y": 509,
+          "width": 446,
+          "height": 636
+        }
+      ],
+      "teamColumns": "446.406px 446.406px",
+      "heading": "Resumen de partida"
+    },
+    {
+      "viewport": 768,
+      "documentWidth": 768,
+      "bodyWidth": 768,
+      "summary": {
+        "x": 88,
+        "y": 243,
+        "width": 656,
+        "height": 236
+      },
+      "teams": [
+        {
+          "x": 88,
+          "y": 573,
+          "width": 656,
+          "height": 587
+        },
+        {
+          "x": 88,
+          "y": 1175,
+          "width": 656,
+          "height": 582
+        }
+      ],
+      "teamColumns": "656px",
+      "heading": "Resumen de partida"
+    },
+    {
+      "viewport": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "summary": {
+        "x": 16,
+        "y": 240,
+        "width": 358,
+        "height": 243
+      },
+      "teams": [
+        {
+          "x": 16,
+          "y": 568,
+          "width": 358,
+          "height": 652
+        },
+        {
+          "x": 16,
+          "y": 1236,
+          "width": 358,
+          "height": 598
+        }
+      ],
+      "teamColumns": "358px",
+      "heading": "Resumen de partida"
+    }
+  ],
+  "errors": []
+}
