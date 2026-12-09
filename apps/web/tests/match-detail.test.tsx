@@ -219,8 +219,16 @@ test("match analysis presents owner, teams, historical pairs, cautious groups an
   const summary = screen
     .getByRole("heading", { name: "Resumen de partida" })
     .closest("section")!;
+  assert.equal(within(summary).queryByText("ANÁLISIS DE PARTIDA"), null);
+  assert.ok(within(summary).getByRole("link", { name: "Consulta completa" }));
   assert.ok(within(summary).getByText("5.50"));
   assert.ok(screen.getByText("Jugador consultado"));
+  assert.equal(summary.querySelectorAll(".analysis-summary-stat").length, 3);
+  assert.equal(
+    summary.querySelectorAll(".analysis-summary-stat .ui-stat-card__icon svg")
+      .length,
+    3,
+  );
   assert.ok(screen.getByRole("heading", { name: "Equipo azul" }));
   assert.ok(screen.getByRole("heading", { name: "Equipo rojo" }));
   const blueTeam = screen.getByRole("region", { name: "Equipo azul" });
@@ -229,6 +237,8 @@ test("match analysis presents owner, teams, historical pairs, cautious groups an
     within(blueTeam).getAllByText("Grupo A · coincidencias históricas").length,
     2,
   );
+  assert.ok(within(blueTeam).getByText("Victoria", { exact: true }));
+  assert.ok(within(redTeam).getByText("Derrota", { exact: true }));
   assert.ok(
     within(blueTeam).getByText("4 partidas contigo · 3 aliados / 1 rival"),
   );
@@ -296,6 +306,29 @@ test("participant champion and name share an accessible profile link and missing
   );
   assert.ok(within(rows[2]).getByText("Jugador no identificado"));
   assert.equal(within(rows[2]).queryByRole("link"), null);
+});
+
+test("missing observed player is not fabricated in the match summary or roster", async () => {
+  const data = fixture();
+  data.match.teams[0].participants = data.match.teams[0].participants.slice(1);
+  globalThis.fetch = async () => Response.json(data);
+  render(<MatchDetailView {...props} />);
+
+  const summaryTitle = await heading("Resumen de partida");
+  const summary = summaryTitle.closest("section")!;
+  assert.ok(within(summary).getByText("Jugador consultado no disponible"));
+  assert.ok(within(summary).getByText("Resultado no disponible"));
+  assert.equal(
+    within(summary).queryByRole("link", { name: "Ver resumen de Ana#LAN" }),
+    null,
+  );
+  assert.equal(within(summary).queryByText("4 / 2 / 7"), null);
+  const blue = await screen.findByRole("region", { name: "Equipo azul" });
+  assert.equal(within(blue).getAllByRole("listitem").length, 4);
+  assert.equal(
+    within(blue).queryByText("Jugador consultado", { exact: true }),
+    null,
+  );
 });
 
 test("inline history warns about incomplete coverage rather than claiming no encounters", async () => {

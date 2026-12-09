@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { playerProfilePath } from "./api";
 import { useTranslations } from "next-intl";
@@ -8,11 +9,17 @@ export function PlayerProfileLink({
   gameName,
   platformRegion,
   tagLine,
+  children,
+  className,
+  title,
 }: {
   compact?: boolean;
   gameName?: string;
   platformRegion?: string;
   tagLine?: string;
+  children?: ReactNode;
+  className?: string;
+  title?: string;
 }) {
   const t = useTranslations("common");
   if (!gameName || !tagLine) {
@@ -29,18 +36,20 @@ export function PlayerProfileLink({
   const riotId = `${gameName}#${tagLine}`;
   return (
     <Link
-      className={`player-link${compact ? " compact" : ""}`}
       href={playerProfilePath(gameName, tagLine, platformRegion)}
       aria-label={t("viewSummary", { riotId })}
+      className={`player-link${compact ? " compact" : ""}${className ? ` ${className}` : ""}`}
+      title={title}
     >
-      {compact ? (
-        `${gameName} #${tagLine}`
-      ) : (
-        <>
-          <strong>{gameName}</strong>
-          <span>#{tagLine}</span>
-        </>
-      )}
+      {children ??
+        (compact ? (
+          `${gameName} #${tagLine}`
+        ) : (
+          <>
+            <strong>{gameName}</strong>
+            <span>#{tagLine}</span>
+          </>
+        ))}
     </Link>
   );
 }
