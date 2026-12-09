@@ -70,6 +70,9 @@ public sealed class DynamoDbLocalIntegrationTests
             Assert.Single(page.Items);
             Assert.NotNull(page.Items[0].FinalItemIds);
             Assert.Equal("16.1.1", page.Items[0].GameVersion);
+            var manifestDirectory = Path.Combine(Path.GetTempPath(), "build-intel-harness-manifests");
+            using var scenario = new BuildHarnessScenario(client, tableName, manifestDirectory);
+            await scenario.RunAsync(TestContext.Current.CancellationToken);
         }
         finally
         {

@@ -1,5 +1,11 @@
 # Contexto vivo del proyecto
 
+## F4B.4A — harness de integración
+
+Harness de pruebas sintéticas aislado para DynamoDB Local y Development, con
+AWS opt-in y validación STS. La ejecución AWS no se ha realizado; #114 sigue
+bloqueando datos reales. Uso y recuperación: [harness F4B.4A](BUILD_INTELLIGENCE_F4B4A_HARNESS.md).
+
 ## F4B.4 — comprobación parcial de AWS
 
 La infraestructura Development está activa y se verificaron TTL, PITR, capacidad,
