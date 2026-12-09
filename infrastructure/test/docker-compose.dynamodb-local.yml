@@ -1,0 +1,14 @@
+name: build-intel-dynamodb-local
+
+services:
+  dynamodb-local:
+    image: amazon/dynamodb-local:2.6.1
+    command: ["-jar", "DynamoDBLocal.jar", "-inMemory", "-sharedDb", "-disableTelemetry"]
+    ports:
+      - "127.0.0.1:18000:8000"
+    networks:
+      - build-intel-local
+
+networks:
+  build-intel-local:
+    name: build-intel-dynamodb-local-network

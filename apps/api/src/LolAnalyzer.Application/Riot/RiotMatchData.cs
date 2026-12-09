@@ -9,7 +9,12 @@ public sealed record RiotMatchData(
     int? GameDurationSeconds,
     string? GameVersion,
     string RawJson,
-    IReadOnlyList<RiotMatchParticipantData> Participants);
+    IReadOnlyList<RiotMatchParticipantData> Participants)
+{
+    public string? GameMode { get; init; }
+    public string? GameType { get; init; }
+    public int? MapId { get; init; }
+}
 
 public sealed record RiotMatchParticipantData(
     string Puuid,
@@ -28,9 +33,25 @@ public sealed record RiotMatchParticipantData(
     int GoldEarned,
     int TotalDamageDealtToChampions,
     int VisionScore,
-    int Cs)
+    int Cs,
+    int? SummonerSpell1Id = null,
+    int? SummonerSpell2Id = null,
+    RiotPerksData? Perks = null,
+    IReadOnlyList<int?>? ItemIds = null,
+    int? RoleBoundItemId = null)
 {
     public int? ProfileIconId { get; init; }
-    public IReadOnlyList<int>? ItemIds { get; init; }
-    public int? RoleBoundItemId { get; init; }
+    public IReadOnlyList<int>? CompleteItemIds => ItemIds is { Count: 7 } items && items.All(item => item is >= 0 and <= 99999)
+        ? items.Select(item => item!.Value).ToArray()
+        : null;
 }
+
+public sealed record RiotPerksData(
+    string? PrimaryStyle,
+    string? SecondaryStyle,
+    IReadOnlyList<RiotPerkSelection> Selections,
+    int? Offense,
+    int? Flex,
+    int? Defense);
+
+public sealed record RiotPerkSelection(string Description, int Perk, int Var1, int Var2, int Var3);

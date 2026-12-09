@@ -1,3 +1,14 @@
+## BUILD-INTEL — integración de código a main (2026-12-09)
+
+La rama `feature/build-intel-dynamodb` incorporó el `origin/main` que contiene
+Echo UI. La resolución conserva inventarios parciales para la captura histórica
+y entrega a Echo solo inventarios completos de siete posiciones. Build
+Intelligence permanece deshabilitada por defecto: API histórica, persistencia
+real y runtime; no se activa backfill. Las pruebas locales de Release, suites
+.NET, DynamoDB Local, web y Compose aprobaron. La integración a main depende
+del PR y de sus checks obligatorios. #114 sigue bloqueando datos Riot reales;
+F5B e IAM Roles Anywhere/PKI continúan pendientes según #155.
+
 ## RELEASE-09 — consolidación de Match UX (2026-12-09)
 
 El PO aprobó UX-02, UX-03 y UX-04 como base visual del frontend Echo, con mejoras menores pendientes; las siguientes historias se enfocan en funcionalidades. UX-02 se integró mediante PR #154 en `9abcc206e1c8c61aa26a4a051a6deb96037b949b`. PR #156 continúa la integración de UX-03/04 hacia main, con CI web, .NET y containers obligatorio antes del merge. El merge commit de #156 será la nueva línea base de RELEASE-09; consultar `origin/main` actualizado para su SHA final.
@@ -45,7 +56,187 @@ revisión. El contenedor/API anterior permanece preservado para rollback.
 
 # Contexto vivo del proyecto
 
+## F5B — activación real preparada, aún NO-GO (2026-12-09)
+
+Se contrastó la matriz de #114 con General Policies, League, Portal y API
+Terms vigentes; [matriz, latencia, piloto y costos](BUILD_INTELLIGENCE_F5A_COMPLIANCE.md)
+y [solicitud en inglés para Riot](BUILD_INTELLIGENCE_RIOT_APPLICATION.md).
+La captura ahora excluye custom y modos no revisados con una guarda de colas
+Summoner's Rift 5v5 probada con mocks. No hay evidencia del estado de registro
+ni respuesta de Riot para almacenar diez participantes/timeline y relaciones.
+Antes de datos reales faltan cupo diario durable de 100 Match ID nuevos,
+borrado verificable por PUUID, métricas F5A runtime, retención aprobada, clave
+adecuada y autorización PO. La primera consulta sintética F5A tardó 14,36 s;
+el pacing de 111 escrituras a 125 ms domina el tiempo. El piloto propuesto es
+privado, sin backfill ni API Build Intelligence pública, con meta USD 5/mes.
+Todas las flags reales siguen apagadas. F4C permanece aplazada en #155.
+
+## F5A — captura integral sintética validada en Development (2026-12-09)
+
+SSO DataTester verificado por STS; backend temporal en Development respondió
+`/health/ready` en loopback con caché SSO oculta. El flujo productivo de captura
+con Riot simulado y DynamoDB Development real persistió una partida de diez
+participantes y 100 eventos, recuperó un timeline parcial, evitó consultas
+redundantes al mock Riot desde los diez jugadores y limpió 124 claves por
+manifiesto con lecturas consistentes y convergencia del GSI. Para la fixture
+comparable: 121 WRU de tabla, 20 WRU de GSI y 70.613 bytes estimados de
+almacenamiento; diez consultas repetidas consumieron 65,5 RRU. Release,
+DynamoDB Local y AWS sintético aprobaron. Evidencia y comandos:
+[resultados F5A](BUILD_INTELLIGENCE_F5A_RESULTS.md). GO técnico de F5A
+sintética; #114 sigue bloqueando datos Riot reales, backfill y API pública.
+IAM Roles Anywhere/PKI siguen aplazados en #155.
+
+## F5A — implementación inicial de captura integral (2026-12-09)
+
+El flujo on-demand captura partidas finalizadas con diez participantes únicos
+repartidos en dos equipos de cinco. Guarda un único `MATCH` y diez filas
+`PARTICIPANT`, con
+inventario final, spells, runas, roles/posiciones y relaciones derivadas por
+Team ID; el rival de línea solo se asigna con una coincidencia de posición
+única. Match-V5 timeline se consulta por su endpoint oficial con la caché,
+rate limiter y control de concurrencia existentes. La ordenación conserva el
+orden de origen cuando hay timestamps iguales; eventos sin timestamp/ID válido
+no reciben valores inventados y dejan el timeline incompleto.
+
+La persistencia expone lectura de snapshot completo y estados separados de
+detalle/timeline. Partidas completas vigentes se reconstruyen desde DynamoDB sin
+volver a descargar el detalle; un timeline incompleto se puede recuperar sin
+duplicar filas. Las pruebas focalizadas cubren consulta desde diez identidades,
+deduplicación, relaciones, venta/undo/transformación, ties, escritura parcial,
+recuperación y condiciones sin AWS/Riot. El estimador local midió 13 WRU de
+tabla y 11,574 bytes almacenados para el fixture de diez participantes y dos
+eventos; el GSI añade aproximadamente 10 WRU de escritura y almacenamiento
+adicional. La lectura eventual estima 1.5 RRU para el snapshot y 0.5 RRU para el
+estado META; timeline y valores reales pueden incrementar el coste. No es
+medición AWS.
+
+La ingesta real permanece deshabilitada. #114 continúa como bloqueo para datos
+Riot reales. IAM Roles Anywhere/PKI permanecen aplazados en #155.
+
+## F4C — entrega IAM v5 y PKI Docker lista (2026-12-09)
+
+El PO suministró el baseline de Identity Center; se generaron la plantilla v5 completa y diff semántico, preservando los ocho statements Provisioner, DataTester, parámetros, outputs, logical IDs y asignaciones. `ValidateTemplate` y `cfn-lint` pasaron. No se desplegó el stack. IAM v5 limita PassRole, tipos de recursos y políticas; el handoff documenta los límites IAM de `CreateRole` trust e `ImportCrl`.
+
+La imagen `improved-train-pki:1.0.0` y el ciclo efímero pasaron pruebas criptográficas completas, incluida la persistencia de revocación al restaurar. Operación y comandos: [handoff F4C](BUILD_INTELLIGENCE_F4C2_HANDOFF.md), [Compose PKI](../docker-compose.pki.yml). No se creó la CA real ni hubo cambios AWS. Por prioridad del PO, IAM Roles Anywhere y PKI quedan aparcados como deuda técnica en #155; no ejecutar las acciones de despliegue/custodia todavía. Siguiente prioridad: F5A mediante conexión temporal del backend con SSO DataTester. Mantener ingesta deshabilitada y #114 como bloqueo de datos reales.
+
+## F4B.4C — integración sintética cerrada
+
+GO para F4B.4. DynamoDB Local y AWS Development aprobaron persistencia,
+agregaciones, referencia de 100 eventos y limpieza por clave con verificación
+del GSI. Ingesta inicial medida: 111 WRU de tabla, 10 WRU del GSI y 1 RRU en
+la consulta de referencia. La conciliación CloudWatch quedó sin acceso.
+Ver [resultados y proyección F4B.4C](BUILD_INTELLIGENCE_F4B4C_RESULTS.md).
+#114 mantiene el bloqueo para datos reales.
+
+## F4B.4B — ejecución AWS sintética
+
+El harness pasó con DataTester en Development y confirmó limpieza por claves;
+la telemetría agrega capacidad y omite limpieza/reintentos, por lo que F4B.4
+continúa NO-GO. Ver [resultados F4B.4B](BUILD_INTELLIGENCE_F4B4B_AWS_RESULTS.md).
+
+## F4B.4A — harness de integración
+
+Harness de pruebas sintéticas aislado para DynamoDB Local y Development, con
+AWS opt-in y validación STS. La ejecución AWS no se ha realizado; #114 sigue
+bloqueando datos reales. Uso y recuperación: [harness F4B.4A](BUILD_INTELLIGENCE_F4B4A_HARNESS.md).
+
+## F4B.4 — comprobación parcial de AWS
+
+La infraestructura Development está activa y se verificaron TTL, PITR, capacidad,
+tags e identidades SSO. Build y pruebas backend/Local pasan. El harness AWS y
+las pruebas sintéticas reales siguen pendientes; ver
+[estado F4B.4](BUILD_INTELLIGENCE_F4B4_STATUS.md). #114 mantiene el bloqueo.
+
+Última actualización: 2026-12-08
+
+Checkpoint final previo a F4B: el PO autorizó commits exclusivamente locales.
+Los checkpoints de modelos, persistencia, estadísticas y API se compilaron desde
+copias del índice sin cambios posteriores y pasaron las pruebas correspondientes.
+El inventario original fue respaldado con SHA-256; ver
+[BUILD_INTELLIGENCE_CHECKPOINT.md](BUILD_INTELLIGENCE_CHECKPOINT.md).
+ResourceMemoryTests es una prueba previamente intermitente: la causa original
+no está demostrada. #114 sigue bloqueando activación. F4B no ha comenzado.
+
+F4A.1 añade TTL epoch configurable, filtros de expiración, límites on-demand de
+tabla/GSI y estimación por atributos. Build Release, 138 unitarias, 45 integraciones,
+DynamoDB Local, cfn-lint y Compose pasan; el test GC pasó 12 repeticiones tras
+aislar la pila del análisis. Checkpoints propuestos, mediciones y límites en
+[BUILD_INTELLIGENCE_HARDENING.md](BUILD_INTELLIGENCE_HARDENING.md). No hay commits
+ni F4B, AWS/Riot o frontend; #114 mantiene el bloqueo.
+
+## BUILD-INTEL — primera fase backend aislada (2026-12-08)
+
+Se creó el worktree `/tmp/improved-train-build-intel` sobre `origin/main`
+`6b45220`, en la rama `feature/build-intel-dynamodb`; el checkout
+`release/release-07-rc` conserva sus cambios UX y no fue modificado. La primera
+fase de #114–#120/#134 añade contratos `build-v1`, normalización Match-V5 para
+participantes, perks, hechizos, objetos, rol y timeline opcional, repositorio
+DynamoDB desacoplado y plantilla CloudFormation declarativa. La feature flag
+está apagada por defecto; no se aprovisionó AWS, no se activó ingesta/backfill,
+no se hizo push/merge y no se modificó frontend.
+
+La matriz y el plan están en
+[`docs/BUILD_INTELLIGENCE_DYNAMODB.md`](BUILD_INTELLIGENCE_DYNAMODB.md). La
+revisión oficial consultada de Riot exige registro/auditoría, boilerplate
+visible, HTTPS y secreto protegido, y prohíbe desanonimizar jugadores ocultos o
+dar ventaja injusta; completar #114 queda pendiente antes de conectar ingesta.
+Restore y suite backend pasan; la plantilla no se ejecutó contra AWS.
+
+## BUILD-INTEL — fase 2: integridad local (2026-12-08)
+
+En la misma rama se completó el procesamiento sintético de timelines: compras,
+ventas, undo, destrucción, transformaciones y upgrades tienen orden estable,
+metadatos de completitud y reconstrucción neta separada del inventario final.
+El repositorio DynamoDB ahora abstrae el cliente low-level, aplica condiciones
+para reemplazar solo registros incompletos, retry con backoff/jitter, fallos
+parciales, límite de tamaño, consulta GSI paginada y telemetría sin PUUID.
+Las pruebas usan un emulador determinista compatible con las operaciones
+ejercitadas; no hay DynamoDB Local instalado (falta Java) y no se contactó AWS.
+
+Se añadió un motor estadístico interno y no expuesto que segmenta estrictamente
+por parche/campeón/rol/cola y calcula frecuencias, muestra, win rate y Wilson
+95%. CloudFormation incluye políticas IAM runtime/provisioning separadas; no se
+adjuntan ni se aprovisionan. La feature flag sigue apagada y #114 continúa
+bloqueando la ingesta real.
+
+## BUILD-INTEL — fase 3: API histórica y preparación local (2026-12-08)
+
+Se añadió el contrato interno `GET /api/v1/builds/champions/{championId}` con
+vistas parametrizadas y `GET /api/v1/builds/patches`, proveedor de versiones
+desacoplado, caché segmentada por parche/vista/filtros y límite de paginación.
+La API y DynamoDB permanecen fail-closed por defecto; las pruebas activan la API
+solo en un host de integración con datos sintéticos. OpenAPI y ejemplos para Echo
+UI están en [`docs/BUILD_INTELLIGENCE_API.md`](BUILD_INTELLIGENCE_API.md).
+
+El script `scripts/test-dynamodb-local.sh` usa exclusivamente la imagen oficial
+fijada `amazon/dynamodb-local:2.6.1`, puerto 18000, red Compose propia y
+credenciales ficticias. La prueba crea y elimina una tabla/GSI temporal en el
+emulador; no reproduce IAM, throttling, capacidad ni consistencia de AWS real.
+CloudFormation fue validado con cfn-lint en contenedor aislado, sin AWS CLI,
+ChangeSet ni despliegue. #114 sigue siendo bloqueo de activación y no hubo
+llamadas a Riot, AWS, ingesta, backfill, recomendaciones, commit, push o merge.
+
+## BUILD-INTEL — fase 4A: preparación AWS sin conexión (2026-12-08)
+
+Se auditó el inventario completo de fases 1–3 y la rama continúa en
+`6b452208a3aa`, sin commits locales. `origin/main` apunta a la misma base; Echo
+UI permanece en el worktree `/data/projects/improved-train` sobre
+`release/release-07-rc`, que no fue modificado. No hay archivos frontend,
+secretos, perfiles AWS ni variables AWS en el worktree/host.
+
+La plantilla usa como candidatos `us-east-1`, stack
+`improved-train-build-intel-dev` y tabla `improved-train-builds-dev`, pero no se
+crearon recursos. AWS CLI no está instalado; Docker 29.1.3 y
+`AWSSDK.DynamoDBv2 4.1.0.4` están disponibles. El procedimiento personal,
+credenciales temporales, costos por escenarios, retención sintética de 30 días,
+rollback y limpieza de `Retain` están en
+[`docs/BUILD_INTELLIGENCE_AWS_PREPARATION.md`](BUILD_INTELLIGENCE_AWS_PREPARATION.md).
+
+No se ejecutó STS ni ninguna llamada AWS autenticada. #114 sigue bloqueando
+datos Riot reales, ingesta, backfill y exposición pública.
+
 ## ECHO-INVENTORY-FIX — botas verificadas por posición
+
 
 El historial propaga `teamPosition` de Match-V5 hasta el Home. Solo se
 renderiza la posición adicional si la fila indica `BOTTOM`, el ID de misión

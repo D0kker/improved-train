@@ -23,7 +23,7 @@ public sealed class RequestAnalysisCalculator(
                     player.TeamId, player.ParticipantId, player.ChampionId, player.ChampionName,
                     player.TeamPosition, player.Kills, player.Deaths, player.Assists, player.Win)
                 {
-                    ItemIds = player.ItemIds,
+                    ItemIds = player.CompleteItemIds,
                     RoleBoundItemId = player.RoleBoundItemId,
                 }).ToArray())).ToArray());
 

@@ -1,0 +1,50 @@
+name: improved-train-build-intel
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+      target: roles-anywhere-runtime
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      BuildIntelligence__Api__Enabled: "false"
+      BuildIntelligence__DynamoDb__Enabled: "false"
+      BuildIntelligence__Runtime__Mode: RolesAnywhere
+      BuildIntelligence__Runtime__AccountId: "549509005555"
+      BuildIntelligence__Runtime__Region: us-east-1
+      BuildIntelligence__Runtime__ProfilePath: /run/build-intel/aws-config
+      BuildIntelligence__Runtime__ProfileName: improved-train-runtime
+      BuildIntelligence__Runtime__RoleName: improved-train-builds-runtime-dev
+      BuildIntelligence__Runtime__ProbeEnabled: ${BUILD_INTEL_PROBE_ENABLED:-false}
+      AWS_EC2_METADATA_DISABLED: "true"
+    group_add:
+      - "${BUILD_INTEL_PKI_GID:?Indica el GID del material PKI preparado}"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - type: bind
+        source: ${BUILD_INTEL_PKI_DIR:?Indica el directorio PKI preparado}/aws-config
+        target: /run/build-intel/aws-config
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${BUILD_INTEL_PKI_DIR:?Indica el directorio PKI preparado}/client.crt
+        target: /run/build-intel/client.crt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${BUILD_INTEL_PKI_DIR:?Indica el directorio PKI preparado}/client.key
+        target: /run/build-intel/client.key
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/build-intel-readiness"]
+      interval: 20s
+      timeout: 15s
+      retries: 6
+      start_period: 5s

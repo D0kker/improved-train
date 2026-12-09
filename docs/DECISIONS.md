@@ -1,6 +1,74 @@
+## D-052 — Captura integral global de Match-V5 en F5A
+
+- Fecha: 2026-12-09
+- Estado: implementada y validada con fixtures, DynamoDB Local y captura
+  sintética en DynamoDB Development mediante DataTester temporal; Riot real,
+  backfill y API pública permanecen deshabilitados por #114.
+- Decisión: una partida finalizada con diez participantes en dos equipos de
+  cinco se deduplica por Match ID global. Se conservan cola/modo/mapa. Se derivan
+  compañeros y adversarios desde Team ID; el rival de línea solo se guarda ante
+  una posición única. Detalle e historial de objetos tienen completitud
+  independiente; los eventos se ordenan por timestamp y orden de origen, sin
+  fabricar datos ausentes. La captura Build Intelligence admite únicamente
+  partidas finalizadas `CLASSIC`/`MATCHED_GAME` en mapa 11 y colas públicas
+  400/420/430/440/480/490; custom y modos no revisados quedan fuera.
+- Razón: una consulta de cualquiera de los participantes debe producir una
+  observación para cada jugador sin duplicar la partida ni volver a descargar
+  detalles completos.
+- Consecuencias: `pk` queda `MATCH#{matchId}` y la región es atributo. El orden
+  estable forma parte de la clave timeline. La lectura de snapshots completos
+  cuesta más RRU que consultar solo el GSI; las estimaciones locales están en
+  `docs/BUILD_INTELLIGENCE_DYNAMODB.md` y no sustituyen una medición AWS. La
+  restricción de colas reduce el alcance del piloto y requiere revisar el
+  catálogo oficial si Riot cambia IDs; no acredita aprobación de Riot.
+
+## D-050 — PKI local Docker y acceso IAM F4C acotado
+
+- Fecha: 2026-12-09
+- Estado: aprobada por el PO; implementación lista, despliegues pendientes.
+- Decisión: usar IAM Roles Anywhere con una CA Development autogestionada en OpenSSL dentro de Docker. La clave CA cifrada queda bajo custodia del propietario en `/data/pki/improved-train-dev/`; CA RSA-4096 1825 días, certificado cliente RSA-3072 90 días y renovación recomendada 30 días antes del vencimiento. Sesiones AWS duran 900 segundos. Provisioner y rol CFN usan permisos y recursos nombrados; el trust y Profile runtime quedan apagados al inicio y al cierre de pruebas.
+- Razón: mantener costo incremental AWS de autenticación en USD 0, evitar credenciales permanentes y limitar la superficie de custodia, conservando los harnesses de identidad y DataTester existentes.
+- Consecuencias: el contenedor reduce superficie, pero no es frontera contra root/administradores Docker. IAM no restringe el documento trust en `CreateRole` ni enlaza `ImportCrl` a Trust Anchor; revisar propiedades del Change Set y tags/CRL. No se crea CA ni se despliega plantilla hasta ejecutar las intervenciones administrativas y ceremoniales del handoff. Ingesta real continúa bloqueada por #114.
+
 # Decisiones del proyecto
 
 Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos ni jobs**. Las decisiones anteriores se conservan como historia; no deben interpretarse como requisitos de persistencia actuales. Los servicios activos siguen en T03 hasta un despliegue autorizado por separado.
+
+## D-048 — Modelo DynamoDB de builds históricas preparado, no conectado
+
+- Fecha: 2026-12-08
+- Estado: implementada en worktree aislado; pendiente de aprobación #114 y de
+  cuenta, región y costos antes de cualquier aprovisionamiento.
+- Decisión: usar una tabla DynamoDB `PAY_PER_REQUEST` por entorno, cifrada, con
+  PK/SK para partida, participante y timeline, y un GSI por
+  `patch+championId+role+queueId`. Los registros llevan `build-v1`, conservan
+  `gameVersion` exacta y normalizan el parche a `major.minor`. Las escrituras
+  usan `attribute_not_exists(pk)` y la persistencia está desactivada por defecto.
+- Razón: preparar consultas históricas eficientes sin `Scan`, mezclar parches
+  silenciosamente ni reemplazar PostgreSQL/stateless antes de resolver
+  cumplimiento, retención, IAM y costo.
+- Consecuencias: CloudFormation es solo revisión; PITR queda parametrizado y no
+  hay credenciales/ARNs. El repositorio se registra solo cuando la feature flag
+  está habilitada, apagada por defecto; sin ella no hay llamadas DynamoDB ni
+  captura de Build Intelligence. Datos ausentes permanecen ausentes/NULL.
+
+## D-049 — Persistencia local idempotente y estadísticas internas sin API
+
+- Fecha: 2026-12-08
+- Estado: implementada en la fase 2, pendiente de revisión del PO.
+- Decisión: aislar el SDK mediante `IDynamoDbStore`, usar escrituras
+  condicionales que permiten reemplazar solo registros incompletos, reintentar
+  throttling/errores 5xx con backoff y jitter, devolver fallos parciales sin
+  PUUIDs y paginar el GSI mediante cursor opaco. El motor estadístico opera solo
+  sobre observaciones sintéticas y exige dimensiones exactas de parche, campeón,
+  rol y cola.
+- Razón: probar concurrencia, recuperación y agregación sin endpoint Riot, AWS
+  ni dependencia de un servicio externo; mantener la persistencia apagada por
+  defecto y evitar mezclar parches.
+- Consecuencias: el test usa un emulador determinista compatible con las
+  operaciones low-level ejercitadas, no certifica DynamoDB Local administrado.
+  La consistencia eventual del GSI, particiones calientes y costo por retry
+  quedan documentados para la conexión AWS posterior.
 
 ## D-001 — Foundation documental antes del código
 
@@ -370,3 +438,37 @@ Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos n
 - Decisión: consultar Spectator-V5 directamente con encryptedPUUID; solo 404 del endpoint de Spectator representa ausencia. El endpoint local active-game presenta 401/403 upstream como 403 seguro; el resto conserva middleware y límites existentes.
 - Razón: el contrato oficial requiere PUUID pese al nombre histórico by-summoner. Un Summoner ID puede producir falsos negativos y el lookup previo agrega otra fuente de ausencia incorrecta.
 - Consecuencias: se elimina un lookup del owner; sin caché de estado activo, sin cambios a participantes anónimos ni a otros endpoints. 403 no distingue credencial de restricción. Validación real pendiente por 403 de Account-V1. [Evidencia](releases/ECHO_HOME_FIX.md).
+
+## D-050 — API histórica fail-closed y contrato parametrizado
+
+- Fecha: 2026-12-08
+- Estado: implementada localmente, pendiente de revisión del PO y bloqueada por #114
+- Decisión: usar una ruta histórica de builds por campeón con una vista
+  parametrizada (`summary`, `items`, `runes`, `summoner-spells`,
+  `purchase-order`) y una ruta separada para parches. Resolver el parche mediante
+  `IBuildPatchVersionProvider`; no detectar ni obtener parches desde Riot en esta
+  fase y no mezclar parches silenciosamente.
+- Razón: evita duplicar handlers y conserva una segmentación estadística estricta
+  por esquema, parche, campeón, rol y cola. El consumidor recibe parche solicitado,
+  efectivo, versiones completas, cobertura, calidad y Wilson 95%.
+- Consecuencias: la API devuelve 404 `historical_builds_disabled` por defecto,
+  no expone PUUIDs ni recomendaciones y solo se habilita en pruebas sintéticas.
+  La caché en memoria usa TTL y single-flight; una futura invalidación por parche
+  se obtiene por clave, sin introducir Redis. Cualquier fallback entre parches
+  requiere decisión posterior y debe ser explícito.
+
+## D-051 — Preparación AWS sin credenciales ni recursos en Fase 4A
+
+- Fecha: 2026-12-08
+- Estado: propuesta pendiente de aprobación del PO
+- Decisión: preparar `us-east-1`, stack `improved-train-build-intel-dev`, tabla
+  `improved-train-builds-dev`, PAY_PER_REQUEST, SSE administrado, PITR apagado en
+  dev y alerta candidata de `$5/mes`, sin ejecutar AWS ni crear ChangeSets.
+- Razón: confirmar identidad, cuenta, costo, retención de 30 días e IAM mínimo
+  antes de cualquier cambio externo. El perfil futuro será
+  `improved-train-personal`; no se usará `default` ni una credencial corporativa.
+- Consecuencias: la retención sintética requiere que el repositorio escriba
+  `expiresAt` antes de activar TTL; `Retain` protege contra borrado accidental,
+  pero exige limpieza manual para evitar recursos facturables. Las estimaciones
+  de WRU/RRU son de planificación local y deberán validarse con CloudWatch tras
+  una aprobación independiente.

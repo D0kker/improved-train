@@ -1,0 +1,556 @@
+{
+  "Status": "REVIEW_ONLY",
+  "AccountId": "549509005555",
+  "Region": "us-east-1",
+  "StackName": "improved-train-runtime-identity-dev",
+  "CloudFormationTemplate": "infrastructure/aws/build-intelligence-roles-anywhere.yaml",
+  "ChangeSets": {
+    "CreateDisabled": {
+      "Name": "f4c-runtime-identity-dev-initial",
+      "Type": "CREATE",
+      "EnableRuntimeIdentity": "false"
+    },
+    "Enable": {
+      "Name": "f4c-runtime-identity-dev-enable",
+      "Type": "UPDATE",
+      "EnableRuntimeIdentity": "true"
+    },
+    "Disable": {
+      "Name": "f4c-runtime-identity-dev-disable",
+      "Type": "UPDATE",
+      "EnableRuntimeIdentity": "false"
+    },
+    "RollbackToDisabled": {
+      "Name": "f4c-runtime-identity-dev-rollback",
+      "Type": "UPDATE",
+      "EnableRuntimeIdentity": "false"
+    }
+  },
+  "OperatorPermissionSet": {
+    "Name": "ImprovedTrain-Provisioner",
+    "ProvisionedRoleArn": "arn:aws:iam::549509005555:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_ImprovedTrain-Provisioner_71f70d0511f071d8",
+    "ProvisionedInlinePolicyName": "AwsSSOInlinePolicy",
+    "ProvisionedBaselineStatementCount": 8,
+    "ProvisionedBaselineCanonicalSha256": "a087cec2c5d6e7d7a4e1952471995a80a835eeff2616226fc265f719b86603c8",
+    "IdentityCenterSourceStatus": "UNVERIFIED_ACCESS_DENIED",
+    "InlinePolicyCandidate": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Condition": {
+            "StringEquals": {
+              "aws:RequestedRegion": "us-east-1"
+            }
+          },
+          "Action": [
+            "cloudformation:ValidateTemplate",
+            "cloudformation:GetTemplateSummary"
+          ],
+          "Resource": "*",
+          "Effect": "Allow",
+          "Sid": "ValidateTemplates"
+        },
+        {
+          "Action": [
+            "cloudformation:CreateChangeSet",
+            "cloudformation:DescribeChangeSet",
+            "cloudformation:DeleteChangeSet",
+            "cloudformation:ListChangeSets",
+            "cloudformation:ExecuteChangeSet",
+            "cloudformation:DescribeStacks",
+            "cloudformation:DescribeStackEvents",
+            "cloudformation:DescribeStackResource",
+            "cloudformation:DescribeStackResources",
+            "cloudformation:ListStackResources",
+            "cloudformation:GetTemplate",
+            "cloudformation:ContinueUpdateRollback",
+            "cloudformation:CancelUpdateStack"
+          ],
+          "Resource": "arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-build-intel-dev/*",
+          "Effect": "Allow",
+          "Sid": "ManageProjectChangeSets"
+        },
+        {
+          "Action": [
+            "iam:GetRole",
+            "iam:GetContextKeysForPrincipalPolicy",
+            "iam:SimulatePrincipalPolicy",
+            "iam:ListAttachedRolePolicies",
+            "iam:ListRolePolicies",
+            "iam:GetRolePolicy"
+          ],
+          "Resource": "arn:aws:iam::549509005555:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_ImprovedTrain-Provisioner_71f70d0511f071d8",
+          "Effect": "Allow",
+          "Sid": "InspectAndSimulateOwnProvisionerRole"
+        },
+        {
+          "Action": [
+            "dynamodb:CreateTable",
+            "dynamodb:DescribeTable",
+            "dynamodb:UpdateTable",
+            "dynamodb:UpdateTimeToLive",
+            "dynamodb:DescribeTimeToLive",
+            "dynamodb:UpdateContinuousBackups",
+            "dynamodb:DescribeContinuousBackups",
+            "dynamodb:TagResource",
+            "dynamodb:UntagResource",
+            "dynamodb:ListTagsOfResource",
+            "dynamodb:GetResourcePolicy",
+            "dynamodb:DescribeKinesisStreamingDestination"
+          ],
+          "Resource": "arn:aws:dynamodb:us-east-1:549509005555:table/improved-train-builds-dev",
+          "Effect": "Allow",
+          "Sid": "ConfigureProjectTable"
+        },
+        {
+          "Action": "dynamodb:DescribeContributorInsights",
+          "Resource": [
+            "arn:aws:dynamodb:us-east-1:549509005555:table/improved-train-builds-dev",
+            "arn:aws:dynamodb:us-east-1:549509005555:table/improved-train-builds-dev/index/*"
+          ],
+          "Effect": "Allow",
+          "Sid": "ReadContributorInsightsState"
+        },
+        {
+          "Action": [
+            "dynamodb:GetItem",
+            "dynamodb:BatchGetItem",
+            "dynamodb:PutItem",
+            "dynamodb:UpdateItem",
+            "dynamodb:DeleteItem",
+            "dynamodb:BatchWriteItem",
+            "dynamodb:ConditionCheckItem"
+          ],
+          "Resource": "arn:aws:dynamodb:us-east-1:549509005555:table/improved-train-builds-dev",
+          "Effect": "Allow",
+          "Sid": "TestProjectTableData"
+        },
+        {
+          "Action": "dynamodb:Query",
+          "Resource": [
+            "arn:aws:dynamodb:us-east-1:549509005555:table/improved-train-builds-dev",
+            "arn:aws:dynamodb:us-east-1:549509005555:table/improved-train-builds-dev/index/*"
+          ],
+          "Effect": "Allow",
+          "Sid": "QueryProjectTableAndIndexes"
+        },
+        {
+          "Action": [
+            "iam:CreatePolicy",
+            "iam:GetPolicy",
+            "iam:GetPolicyVersion",
+            "iam:ListPolicyVersions",
+            "iam:ListEntitiesForPolicy",
+            "iam:ListPolicyTags",
+            "iam:TagPolicy",
+            "iam:UntagPolicy",
+            "iam:DeletePolicyVersion",
+            "iam:DeletePolicy"
+          ],
+          "Resource": [
+            "arn:aws:iam::549509005555:policy/improved-train-builds-runtime-dev",
+            "arn:aws:iam::549509005555:policy/improved-train-builds-provisioning-dev"
+          ],
+          "Effect": "Allow",
+          "Sid": "CreateReadAndRollbackProjectPolicies"
+        },
+        {
+          "Sid": "F4C2CreateIdentityChangeSets",
+          "Effect": "Allow",
+          "Action": "cloudformation:CreateChangeSet",
+          "Resource": "arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*",
+          "Condition": {
+            "StringEquals": {
+              "cloudformation:ChangeSetName": [
+                "f4c-runtime-identity-dev-initial",
+                "f4c-runtime-identity-dev-enable",
+                "f4c-runtime-identity-dev-disable",
+                "f4c-runtime-identity-dev-rollback"
+              ]
+            },
+            "ArnEquals": {
+              "cloudformation:RoleArn": "arn:aws:iam::549509005555:role/improved-train-runtime-identity-dev-cfn-execution"
+            }
+          }
+        },
+        {
+          "Sid": "F4C2ExecuteOrDiscardIdentityChangeSets",
+          "Effect": "Allow",
+          "Action": [
+            "cloudformation:ExecuteChangeSet",
+            "cloudformation:DeleteChangeSet"
+          ],
+          "Resource": "arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*",
+          "Condition": {
+            "StringEquals": {
+              "cloudformation:ChangeSetName": [
+                "f4c-runtime-identity-dev-initial",
+                "f4c-runtime-identity-dev-enable",
+                "f4c-runtime-identity-dev-disable",
+                "f4c-runtime-identity-dev-rollback"
+              ]
+            }
+          }
+        },
+        {
+          "Sid": "F4C2ReadIdentityStack",
+          "Effect": "Allow",
+          "Action": [
+            "cloudformation:DescribeChangeSet",
+            "cloudformation:ListChangeSets",
+            "cloudformation:DescribeStacks",
+            "cloudformation:DescribeStackEvents",
+            "cloudformation:DescribeStackResource",
+            "cloudformation:ListStackResources",
+            "cloudformation:GetTemplate"
+          ],
+          "Resource": "arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*"
+        },
+        {
+          "Sid": "F4C2PassOnlyExecutionRole",
+          "Effect": "Allow",
+          "Action": "iam:PassRole",
+          "Resource": "arn:aws:iam::549509005555:role/improved-train-runtime-identity-dev-cfn-execution",
+          "Condition": {
+            "StringEquals": {
+              "iam:PassedToService": "cloudformation.amazonaws.com"
+            }
+          }
+        },
+        {
+          "Sid": "F4C2InspectIdentityRoles",
+          "Effect": "Allow",
+          "Action": "iam:GetRole",
+          "Resource": [
+            "arn:aws:iam::549509005555:role/improved-train-runtime-identity-dev-cfn-execution",
+            "arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev",
+            "arn:aws:iam::549509005555:role/aws-service-role/rolesanywhere.amazonaws.com/AWSServiceRoleForRolesAnywhere"
+          ]
+        },
+        {
+          "Sid": "F4C2InspectIdentityRolePolicies",
+          "Effect": "Allow",
+          "Action": [
+            "iam:ListAttachedRolePolicies",
+            "iam:ListRolePolicies",
+            "iam:GetRolePolicy"
+          ],
+          "Resource": [
+            "arn:aws:iam::549509005555:role/improved-train-runtime-identity-dev-cfn-execution",
+            "arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev"
+          ]
+        },
+        {
+          "Sid": "F4C2ReadTaggedTrustAnchor",
+          "Effect": "Allow",
+          "Action": "rolesanywhere:GetTrustAnchor",
+          "Resource": "arn:aws:rolesanywhere:us-east-1:549509005555:trust-anchor/*",
+          "Condition": {
+            "StringEquals": {
+              "aws:ResourceTag/Project": "improved-train",
+              "aws:ResourceTag/Environment": "dev",
+              "aws:ResourceTag/Workload": "build-intelligence"
+            }
+          }
+        },
+        {
+          "Sid": "F4C2ReadTaggedProfile",
+          "Effect": "Allow",
+          "Action": "rolesanywhere:GetProfile",
+          "Resource": "arn:aws:rolesanywhere:us-east-1:549509005555:profile/*",
+          "Condition": {
+            "StringEquals": {
+              "aws:ResourceTag/Project": "improved-train",
+              "aws:ResourceTag/Environment": "dev",
+              "aws:ResourceTag/Workload": "build-intelligence"
+            }
+          }
+        },
+        {
+          "Sid": "F4C2CancelIdentityUpdate",
+          "Effect": "Allow",
+          "Action": "cloudformation:CancelUpdateStack",
+          "Resource": "arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*"
+        },
+        {
+          "Sid": "F4C2ContinueIdentityRollback",
+          "Effect": "Allow",
+          "Action": "cloudformation:ContinueUpdateRollback",
+          "Resource": "arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*",
+          "Condition": {
+            "ArnEquals": {
+              "cloudformation:RoleArn": "arn:aws:iam::549509005555:role/improved-train-runtime-identity-dev-cfn-execution"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "CloudFormationExecutionRole": {
+    "RoleArn": "arn:aws:iam::549509005555:role/improved-train-runtime-identity-dev-cfn-execution",
+    "DiscoveryStatus": "UNVERIFIED_ACCESS_DENIED",
+    "TrustPolicyCandidate": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "AllowCloudFormationService",
+          "Effect": "Allow",
+          "Principal": {
+            "Service": "cloudformation.amazonaws.com"
+          },
+      "Action": "sts:AssumeRole",
+      "Condition": {
+        "StringEquals": {
+          "aws:SourceAccount": "549509005555"
+        },
+        "ArnLike": {
+          "aws:SourceArn": "arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*"
+        }
+      }
+        }
+      ]
+    },
+    "InlinePolicyCandidate": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "CreateTaggedRuntimeRole",
+          "Effect": "Allow",
+          "Action": "iam:CreateRole",
+          "Resource": "arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev",
+          "Condition": {
+            "StringEquals": {
+              "aws:RequestTag/Project": "improved-train",
+              "aws:RequestTag/Environment": "dev",
+              "aws:RequestTag/Workload": "build-intelligence"
+            }
+          }
+        },
+        {
+          "Sid": "ManageNamedRuntimeRole",
+          "Effect": "Allow",
+          "Action": [
+            "iam:GetRole",
+            "iam:ListAttachedRolePolicies",
+            "iam:ListRolePolicies",
+            "iam:GetRolePolicy",
+            "iam:DeleteRole"
+          ],
+          "Resource": "arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev"
+        },
+        {
+          "Sid": "TagNamedRuntimeRole",
+          "Effect": "Allow",
+          "Action": "iam:TagRole",
+          "Resource": "arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev",
+          "Condition": {
+            "StringEqualsIfExists": {
+              "aws:RequestTag/Project": "improved-train",
+              "aws:RequestTag/Environment": "dev",
+              "aws:RequestTag/Workload": "build-intelligence"
+            }
+          }
+        },
+        {
+          "Sid": "UntagOnlyNonIdentityTagsOnRuntimeRole",
+          "Effect": "Allow",
+          "Action": "iam:UntagRole",
+          "Resource": "arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev",
+          "Condition": {
+            "ForAllValues:StringNotEquals": {
+              "aws:TagKeys": [
+                "Project",
+                "Environment",
+                "Workload"
+              ]
+            },
+            "Null": {
+              "aws:TagKeys": "false"
+            }
+          }
+        },
+        {
+          "Sid": "ReadExistingRuntimePolicy",
+          "Effect": "Allow",
+          "Action": "iam:GetPolicy",
+          "Resource": "arn:aws:iam::549509005555:policy/improved-train-builds-runtime-dev"
+        },
+        {
+          "Sid": "AttachAndDetachOnlyExistingRuntimePolicy",
+          "Effect": "Allow",
+          "Action": [
+            "iam:AttachRolePolicy",
+            "iam:DetachRolePolicy"
+          ],
+          "Resource": "arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev",
+          "Condition": {
+            "ArnEquals": {
+              "iam:PolicyARN": "arn:aws:iam::549509005555:policy/improved-train-builds-runtime-dev"
+            }
+          }
+        },
+        {
+          "Sid": "PassOnlyRuntimeRoleToRolesAnywhere",
+          "Effect": "Allow",
+          "Action": "iam:PassRole",
+          "Resource": "arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev",
+          "Condition": {
+            "StringEquals": {
+              "iam:PassedToService": "rolesanywhere.amazonaws.com"
+            }
+          }
+        },
+        {
+          "Sid": "InitializeOnlyRolesAnywhereServiceLinkedRole",
+          "Effect": "Allow",
+          "Action": "iam:CreateServiceLinkedRole",
+          "Resource": "arn:aws:iam::549509005555:role/aws-service-role/rolesanywhere.amazonaws.com/AWSServiceRoleForRolesAnywhere",
+          "Condition": {
+            "StringEquals": {
+              "iam:AWSServiceName": "rolesanywhere.amazonaws.com"
+            }
+          }
+        },
+        {
+          "Sid": "CreateTaggedIdentityResourcesInRegion",
+          "Effect": "Allow",
+          "Action": [
+            "rolesanywhere:CreateTrustAnchor",
+            "rolesanywhere:CreateProfile"
+          ],
+          "Resource": "*",
+          "Condition": {
+            "StringEquals": {
+              "aws:RequestedRegion": "us-east-1",
+              "aws:RequestTag/Project": "improved-train",
+              "aws:RequestTag/Environment": "dev",
+              "aws:RequestTag/Workload": "build-intelligence"
+            }
+          }
+        },
+        {
+          "Sid": "TagIdentityResourcesAtCreation",
+          "Effect": "Allow",
+          "Action": "rolesanywhere:TagResource",
+          "Resource": [
+            "arn:aws:rolesanywhere:us-east-1:549509005555:trust-anchor/*",
+            "arn:aws:rolesanywhere:us-east-1:549509005555:profile/*"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "aws:RequestTag/Project": "improved-train",
+              "aws:RequestTag/Environment": "dev",
+              "aws:RequestTag/Workload": "build-intelligence"
+            },
+            "StringEqualsIfExists": {
+              "aws:ResourceTag/Project": "improved-train",
+              "aws:ResourceTag/Environment": "dev",
+              "aws:ResourceTag/Workload": "build-intelligence"
+            }
+          }
+        },
+        {
+          "Sid": "TagExistingIdentityResources",
+          "Effect": "Allow",
+          "Action": "rolesanywhere:TagResource",
+          "Resource": [
+            "arn:aws:rolesanywhere:us-east-1:549509005555:trust-anchor/*",
+            "arn:aws:rolesanywhere:us-east-1:549509005555:profile/*"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "aws:ResourceTag/Project": "improved-train",
+              "aws:ResourceTag/Environment": "dev",
+              "aws:ResourceTag/Workload": "build-intelligence"
+            },
+            "StringEqualsIfExists": {
+              "aws:RequestTag/Project": "improved-train",
+              "aws:RequestTag/Environment": "dev",
+              "aws:RequestTag/Workload": "build-intelligence"
+            }
+          }
+        },
+        {
+          "Sid": "UntagOnlyNonIdentityTags",
+          "Effect": "Allow",
+          "Action": "rolesanywhere:UntagResource",
+          "Resource": [
+            "arn:aws:rolesanywhere:us-east-1:549509005555:trust-anchor/*",
+            "arn:aws:rolesanywhere:us-east-1:549509005555:profile/*"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "aws:ResourceTag/Project": "improved-train",
+              "aws:ResourceTag/Environment": "dev",
+              "aws:ResourceTag/Workload": "build-intelligence"
+            },
+            "ForAllValues:StringNotEquals": {
+              "aws:TagKeys": [
+                "Project",
+                "Environment",
+                "Workload"
+              ]
+            },
+            "Null": {
+              "aws:TagKeys": "false"
+            }
+          }
+        },
+        {
+          "Sid": "ReadAndManageTaggedTrustAnchor",
+          "Effect": "Allow",
+          "Action": [
+            "rolesanywhere:GetTrustAnchor",
+            "rolesanywhere:UpdateTrustAnchor",
+            "rolesanywhere:EnableTrustAnchor",
+            "rolesanywhere:DisableTrustAnchor",
+            "rolesanywhere:DeleteTrustAnchor"
+          ],
+          "Resource": "arn:aws:rolesanywhere:us-east-1:549509005555:trust-anchor/*",
+          "Condition": {
+            "StringEquals": {
+              "aws:ResourceTag/Project": "improved-train",
+              "aws:ResourceTag/Environment": "dev",
+              "aws:ResourceTag/Workload": "build-intelligence"
+            }
+          }
+        },
+        {
+          "Sid": "ReadAndManageTaggedProfile",
+          "Effect": "Allow",
+          "Action": [
+            "rolesanywhere:GetProfile",
+            "rolesanywhere:UpdateProfile",
+            "rolesanywhere:EnableProfile",
+            "rolesanywhere:DisableProfile",
+            "rolesanywhere:PutAttributeMapping",
+            "rolesanywhere:DeleteAttributeMapping",
+            "rolesanywhere:DeleteProfile"
+          ],
+          "Resource": "arn:aws:rolesanywhere:us-east-1:549509005555:profile/*",
+          "Condition": {
+            "StringEquals": {
+              "aws:ResourceTag/Project": "improved-train",
+              "aws:ResourceTag/Environment": "dev",
+              "aws:ResourceTag/Workload": "build-intelligence"
+            }
+          }
+        },
+        {
+          "Sid": "ListResourceTagsInRegion",
+          "Effect": "Allow",
+          "Action": "rolesanywhere:ListTagsForResource",
+          "Resource": "*",
+          "Condition": {
+            "StringEquals": {
+              "aws:RequestedRegion": "us-east-1"
+            },
+            "StringEqualsIfExists": {
+              "aws:ResourceAccount": "549509005555"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

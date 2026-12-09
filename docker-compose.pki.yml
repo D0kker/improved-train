@@ -1,0 +1,66 @@
+name: improved-train-pki
+
+services:
+  pki:
+    image: improved-train-pki:1.0.0
+    build:
+      context: ./infrastructure/pki
+      dockerfile: Dockerfile
+    container_name: improved-train-pki
+    user: "${PKI_UID:-10001}:${PKI_GID:-10001}"
+    read_only: true
+    network_mode: none
+    restart: "no"
+    stdin_open: true
+    tty: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 48
+    mem_limit: 256m
+    cpus: 0.5
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777
+    volumes:
+      - type: bind
+        source: ${PKI_ROOT:?Set PKI_ROOT to the owner-controlled PKI directory}/ca
+        target: /pki/ca
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${PKI_ROOT:?Set PKI_ROOT to the owner-controlled PKI directory}/issued
+        target: /pki/issued
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${PKI_ROOT:?Set PKI_ROOT to the owner-controlled PKI directory}/csr
+        target: /pki/csr
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${PKI_ROOT:?Set PKI_ROOT to the owner-controlled PKI directory}/crl
+        target: /pki/crl
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${PKI_ROOT:?Set PKI_ROOT to the owner-controlled PKI directory}/db
+        target: /pki/db
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${PKI_ROOT:?Set PKI_ROOT to the owner-controlled PKI directory}/client-private
+        target: /pki/client-private
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${PKI_ROOT:?Set PKI_ROOT to the owner-controlled PKI directory}/backups
+        target: /pki/backups
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${PKI_ROOT:?Set PKI_ROOT to the owner-controlled PKI directory}/config/ca.cnf
+        target: /pki/config/ca.cnf
+        read_only: true
+        bind:
+          create_host_path: false

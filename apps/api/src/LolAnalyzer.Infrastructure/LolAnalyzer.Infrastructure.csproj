@@ -4,6 +4,11 @@
     <ProjectReference Include="../LolAnalyzer.Domain/LolAnalyzer.Domain.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="LolAnalyzer.UnitTests" />
+    <PackageReference Include="AWSSDK.DynamoDBv2" />
+    <PackageReference Include="AWSSDK.SecurityToken" />
+  </ItemGroup>
+  <ItemGroup>
     <Compile Remove="Persistence/**/*.cs;Migrations/**/*.cs;Health/**/*.cs;Caching/RedisCacheService.cs;Caching/StackExchangeRedisCacheStore.cs;Caching/IRedisCacheStore.cs" />
   </ItemGroup>
 </Project>

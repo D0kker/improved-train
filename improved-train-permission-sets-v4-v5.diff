@@ -1,0 +1,401 @@
+--- identity-center-baseline.yaml (v4)
++++ improved-train-permission-sets-v5.yaml
+@@ -137,0 +138,185 @@
++          - Sid: F4C5CreateRuntimeChangeSet
++            Effect: Allow
++            Action: cloudformation:CreateChangeSet
++            Resource: arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*
++            Condition:
++              StringEquals:
++                cloudformation:ChangeSetName:
++                - f4c-runtime-identity-dev-initial
++                - f4c-runtime-identity-dev-enable
++                - f4c-runtime-identity-dev-disable
++                - f4c-runtime-identity-dev-rollback
++              ArnEquals:
++                cloudformation:RoleArn: arn:aws:iam::549509005555:role/improved-train-runtime-identity-dev-cfn-execution
++              ForAllValues:StringEquals:
++                cloudformation:ResourceTypes:
++                - AWS::IAM::Role
++                - AWS::RolesAnywhere::TrustAnchor
++                - AWS::RolesAnywhere::Profile
++              'Null':
++                cloudformation:ResourceTypes: 'false'
++          - Sid: F4C5ExecuteOrDeleteReservedChangeSets
++            Effect: Allow
++            Action:
++            - cloudformation:ExecuteChangeSet
++            - cloudformation:DeleteChangeSet
++            Resource: arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*
++            Condition:
++              StringEquals:
++                cloudformation:ChangeSetName:
++                - f4c-runtime-identity-dev-initial
++                - f4c-runtime-identity-dev-enable
++                - f4c-runtime-identity-dev-disable
++                - f4c-runtime-identity-dev-rollback
++          - Sid: F4C5DescribeReservedChangeSets
++            Effect: Allow
++            Action: cloudformation:DescribeChangeSet
++            Resource: arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*
++            Condition:
++              StringEquals:
++                cloudformation:ChangeSetName:
++                - f4c-runtime-identity-dev-initial
++                - f4c-runtime-identity-dev-enable
++                - f4c-runtime-identity-dev-disable
++                - f4c-runtime-identity-dev-rollback
++          - Sid: F4C5ListRuntimeChangeSets
++            Effect: Allow
++            Action: cloudformation:ListChangeSets
++            Resource: arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*
++          - Sid: F4C5ReadRuntimeStack
++            Effect: Allow
++            Action:
++            - cloudformation:DescribeStacks
++            - cloudformation:DescribeStackEvents
++            - cloudformation:DescribeStackResource
++            - cloudformation:DescribeStackResources
++            - cloudformation:ListStackResources
++            - cloudformation:GetTemplate
++            Resource: arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*
++          - Sid: F4C5ContinueRuntimeRollback
++            Effect: Allow
++            Action: cloudformation:ContinueUpdateRollback
++            Resource: arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*
++            Condition:
++              ArnEquals:
++                cloudformation:RoleArn: arn:aws:iam::549509005555:role/improved-train-runtime-identity-dev-cfn-execution
++          - Sid: F4C5CancelRuntimeStackUpdate
++            Effect: Allow
++            Action: cloudformation:CancelUpdateStack
++            Resource: arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*
++          - Sid: F4C5PassOnlyRuntimeExecutionRole
++            Effect: Allow
++            Action: iam:PassRole
++            Resource: arn:aws:iam::549509005555:role/improved-train-runtime-identity-dev-cfn-execution
++            Condition:
++              StringEquals:
++                iam:PassedToService: cloudformation.amazonaws.com
++          - Sid: F4C5InspectF4CRoles
++            Effect: Allow
++            Action: iam:GetRole
++            Resource:
++            - arn:aws:iam::549509005555:role/improved-train-runtime-identity-dev-cfn-execution
++            - arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev
++            - arn:aws:iam::549509005555:role/aws-service-role/rolesanywhere.amazonaws.com/AWSServiceRoleForRolesAnywhere
++          - Sid: F4C5InspectRuntimeRolePolicies
++            Effect: Allow
++            Action:
++            - iam:ListAttachedRolePolicies
++            - iam:ListRolePolicies
++            - iam:GetRolePolicy
++            Resource:
++            - arn:aws:iam::549509005555:role/improved-train-runtime-identity-dev-cfn-execution
++            - arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev
++          - Sid: F4C5SimulateF4CRoles
++            Effect: Allow
++            Action:
++            - iam:GetContextKeysForPrincipalPolicy
++            - iam:SimulatePrincipalPolicy
++            Resource:
++            - arn:aws:iam::549509005555:role/improved-train-runtime-identity-dev-cfn-execution
++            - arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev
++          - Sid: F4C5SimulateCandidatePolicies
++            Effect: Allow
++            Action:
++            - iam:GetContextKeysForCustomPolicy
++            - iam:SimulateCustomPolicy
++            Resource: '*'
++          - Sid: F4C5ValidatePoliciesWithAccessAnalyzer
++            Effect: Allow
++            Action: access-analyzer:ValidatePolicy
++            Resource: '*'
++            Condition:
++              StringEquals:
++                aws:RequestedRegion: us-east-1
++          - Sid: F4C5ReadTaggedTrustAnchor
++            Effect: Allow
++            Action: rolesanywhere:GetTrustAnchor
++            Resource: arn:aws:rolesanywhere:us-east-1:549509005555:trust-anchor/*
++            Condition:
++              StringEquals:
++                aws:ResourceTag/Project: improved-train
++                aws:ResourceTag/Environment: dev
++                aws:ResourceTag/Workload: build-intelligence
++          - Sid: F4C5ReadTaggedProfile
++            Effect: Allow
++            Action: rolesanywhere:GetProfile
++            Resource: arn:aws:rolesanywhere:us-east-1:549509005555:profile/*
++            Condition:
++              StringEquals:
++                aws:ResourceTag/Project: improved-train
++                aws:ResourceTag/Environment: dev
++                aws:ResourceTag/Workload: build-intelligence
++          - Sid: F4C5ReadTaggedCrl
++            Effect: Allow
++            Action: rolesanywhere:GetCrl
++            Resource: arn:aws:rolesanywhere:us-east-1:549509005555:crl/*
++            Condition:
++              StringEquals:
++                aws:ResourceTag/Project: improved-train
++                aws:ResourceTag/Environment: dev
++                aws:ResourceTag/Workload: build-intelligence
++                aws:ResourceTag/Name: improved-train-build-intel-dev-crl
++          - Sid: F4C5ListRolesAnywhereMetadataInRegion
++            Effect: Allow
++            Action:
++            - rolesanywhere:ListTrustAnchors
++            - rolesanywhere:ListProfiles
++            - rolesanywhere:ListCrls
++            - rolesanywhere:ListTagsForResource
++            Resource: '*'
++            Condition:
++              StringEquals:
++                aws:RequestedRegion: us-east-1
++          - Sid: F4C5ImportTaggedCrlInRegion
++            Effect: Allow
++            Action: rolesanywhere:ImportCrl
++            Resource: '*'
++            Condition:
++              StringEquals:
++                aws:RequestedRegion: us-east-1
++                aws:RequestTag/Project: improved-train
++                aws:RequestTag/Environment: dev
++                aws:RequestTag/Workload: build-intelligence
++                aws:RequestTag/Name: improved-train-build-intel-dev-crl
++              ForAllValues:StringEquals:
++                aws:TagKeys:
++                - Project
++                - Environment
++                - Workload
++                - Name
++              'Null':
++                aws:TagKeys: 'false'
++          - Sid: F4C5ManageTaggedCrl
++            Effect: Allow
++            Action:
++            - rolesanywhere:UpdateCrl
++            - rolesanywhere:EnableCrl
++            - rolesanywhere:DisableCrl
++            - rolesanywhere:DeleteCrl
++            Resource: arn:aws:rolesanywhere:us-east-1:549509005555:crl/*
++            Condition:
++              StringEquals:
++                aws:ResourceTag/Project: improved-train
++                aws:ResourceTag/Environment: dev
++                aws:ResourceTag/Workload: build-intelligence
++                aws:ResourceTag/Name: improved-train-build-intel-dev-crl
+@@ -197,0 +383,212 @@
++  F4CRuntimeIdentityExecutionRole:
++    Type: AWS::IAM::Role
++    Properties:
++      RoleName: improved-train-runtime-identity-dev-cfn-execution
++      AssumeRolePolicyDocument:
++        Version: '2012-10-17'
++        Statement:
++        - Sid: AllowOnlyTheNamedRuntimeStack
++          Effect: Allow
++          Principal:
++            Service: cloudformation.amazonaws.com
++          Action: sts:AssumeRole
++          Condition:
++            StringEquals:
++              aws:SourceAccount: '549509005555'
++            ArnLike:
++              aws:SourceArn: arn:aws:cloudformation:us-east-1:549509005555:stack/improved-train-runtime-identity-dev/*
++      Policies:
++      - PolicyName: F4CRuntimeIdentityProvisioning
++        PolicyDocument:
++          Version: '2012-10-17'
++          Statement:
++          - Sid: CreateOnlyTaggedRuntimeRole
++            Effect: Allow
++            Action: iam:CreateRole
++            Resource: arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev
++            Condition:
++              StringEquals:
++                aws:RequestTag/Project: improved-train
++                aws:RequestTag/Environment: dev
++                aws:RequestTag/Workload: build-intelligence
++              ForAllValues:StringEquals:
++                aws:TagKeys:
++                - Project
++                - Environment
++                - Workload
++              'Null':
++                aws:TagKeys: 'false'
++          - Sid: ReadAndDeleteOnlyRuntimeRole
++            Effect: Allow
++            Action:
++            - iam:GetRole
++            - iam:ListAttachedRolePolicies
++            - iam:ListRolePolicies
++            - iam:GetRolePolicy
++            - iam:DeleteRole
++            Resource: arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev
++          - Sid: TagRuntimeRoleWithoutChangingIdentityTags
++            Effect: Allow
++            Action: iam:TagRole
++            Resource: arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev
++            Condition:
++              StringEqualsIfExists:
++                aws:RequestTag/Project: improved-train
++                aws:RequestTag/Environment: dev
++                aws:RequestTag/Workload: build-intelligence
++              ForAllValues:StringEquals:
++                aws:TagKeys:
++                - Project
++                - Environment
++                - Workload
++              'Null':
++                aws:TagKeys: 'false'
++          - Sid: ReadOnlyExistingRuntimePolicy
++            Effect: Allow
++            Action: iam:GetPolicy
++            Resource: arn:aws:iam::549509005555:policy/improved-train-builds-runtime-dev
++          - Sid: AttachOnlyExistingRuntimePolicy
++            Effect: Allow
++            Action:
++            - iam:AttachRolePolicy
++            - iam:DetachRolePolicy
++            Resource: arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev
++            Condition:
++              ArnEquals:
++                iam:PolicyARN: arn:aws:iam::549509005555:policy/improved-train-builds-runtime-dev
++          - Sid: PassOnlyRuntimeRoleToRolesAnywhere
++            Effect: Allow
++            Action: iam:PassRole
++            Resource: arn:aws:iam::549509005555:role/improved-train-builds-runtime-dev
++            Condition:
++              StringEquals:
++                iam:PassedToService: rolesanywhere.amazonaws.com
++          - Sid: InitializeOnlyRolesAnywhereServiceLinkedRole
++            Effect: Allow
++            Action: iam:CreateServiceLinkedRole
++            Resource: arn:aws:iam::549509005555:role/aws-service-role/rolesanywhere.amazonaws.com/AWSServiceRoleForRolesAnywhere
++            Condition:
++              StringEquals:
++                iam:AWSServiceName: rolesanywhere.amazonaws.com
++          - Sid: CreateTaggedRolesAnywhereResourcesInRegion
++            Effect: Allow
++            Action:
++            - rolesanywhere:CreateTrustAnchor
++            - rolesanywhere:CreateProfile
++            Resource: '*'
++            Condition:
++              StringEquals:
++                aws:RequestedRegion: us-east-1
++                aws:RequestTag/Project: improved-train
++                aws:RequestTag/Environment: dev
++                aws:RequestTag/Workload: build-intelligence
++              ForAllValues:StringEquals:
++                aws:TagKeys:
++                - Project
++                - Environment
++                - Workload
++              'Null':
++                aws:TagKeys: 'false'
++          - Sid: TagRolesAnywhereResourcesAtCreation
++            Effect: Allow
++            Action: rolesanywhere:TagResource
++            Resource:
++            - arn:aws:rolesanywhere:us-east-1:549509005555:trust-anchor/*
++            - arn:aws:rolesanywhere:us-east-1:549509005555:profile/*
++            Condition:
++              StringEquals:
++                aws:RequestTag/Project: improved-train
++                aws:RequestTag/Environment: dev
++                aws:RequestTag/Workload: build-intelligence
++              ForAllValues:StringEquals:
++                aws:TagKeys:
++                - Project
++                - Environment
++                - Workload
++              'Null':
++                aws:TagKeys: 'false'
++          - Sid: TagOnlyOwnedRolesAnywhereResources
++            Effect: Allow
++            Action: rolesanywhere:TagResource
++            Resource:
++            - arn:aws:rolesanywhere:us-east-1:549509005555:trust-anchor/*
++            - arn:aws:rolesanywhere:us-east-1:549509005555:profile/*
++            Condition:
++              StringEquals:
++                aws:ResourceTag/Project: improved-train
++                aws:ResourceTag/Environment: dev
++                aws:ResourceTag/Workload: build-intelligence
++              StringEqualsIfExists:
++                aws:RequestTag/Project: improved-train
++                aws:RequestTag/Environment: dev
++                aws:RequestTag/Workload: build-intelligence
++              ForAllValues:StringEquals:
++                aws:TagKeys:
++                - Project
++                - Environment
++                - Workload
++              'Null':
++                aws:TagKeys: 'false'
++          - Sid: UntagOnlyNonIdentityRolesAnywhereTags
++            Effect: Allow
++            Action: rolesanywhere:UntagResource
++            Resource:
++            - arn:aws:rolesanywhere:us-east-1:549509005555:trust-anchor/*
++            - arn:aws:rolesanywhere:us-east-1:549509005555:profile/*
++            Condition:
++              StringEquals:
++                aws:ResourceTag/Project: improved-train
++                aws:ResourceTag/Environment: dev
++                aws:ResourceTag/Workload: build-intelligence
++              ForAllValues:StringNotEquals:
++                aws:TagKeys:
++                - Project
++                - Environment
++                - Workload
++              'Null':
++                aws:TagKeys: 'false'
++          - Sid: ManageTaggedTrustAnchorForStack
++            Effect: Allow
++            Action:
++            - rolesanywhere:GetTrustAnchor
++            - rolesanywhere:UpdateTrustAnchor
++            - rolesanywhere:EnableTrustAnchor
++            - rolesanywhere:DisableTrustAnchor
++            - rolesanywhere:DeleteTrustAnchor
++            Resource: arn:aws:rolesanywhere:us-east-1:549509005555:trust-anchor/*
++            Condition:
++              StringEquals:
++                aws:ResourceTag/Project: improved-train
++                aws:ResourceTag/Environment: dev
++                aws:ResourceTag/Workload: build-intelligence
++          - Sid: ManageTaggedProfileForStack
++            Effect: Allow
++            Action:
++            - rolesanywhere:GetProfile
++            - rolesanywhere:UpdateProfile
++            - rolesanywhere:EnableProfile
++            - rolesanywhere:DisableProfile
++            - rolesanywhere:PutAttributeMapping
++            - rolesanywhere:DeleteAttributeMapping
++            - rolesanywhere:DeleteProfile
++            Resource: arn:aws:rolesanywhere:us-east-1:549509005555:profile/*
++            Condition:
++              StringEquals:
++                aws:ResourceTag/Project: improved-train
++                aws:ResourceTag/Environment: dev
++                aws:ResourceTag/Workload: build-intelligence
++          - Sid: ReadRolesAnywhereTagsInRegion
++            Effect: Allow
++            Action: rolesanywhere:ListTagsForResource
++            Resource: '*'
++            Condition:
++              StringEquals:
++                aws:RequestedRegion: us-east-1
++                aws:ResourceAccount: '549509005555'
++      Tags:
++      - Key: Project
++        Value: improved-train
++      - Key: Environment
++        Value: dev
++      - Key: Workload
++        Value: build-intelligence

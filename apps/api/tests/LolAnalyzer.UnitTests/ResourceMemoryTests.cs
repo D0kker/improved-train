@@ -16,7 +16,13 @@ public sealed class ResourceMemoryTests
         var cache = new MemoryCacheService(TimeProvider.System);
         var responses = new RiotResponseCache(cache);
         var service = StatelessFixture.Service(new CachedFixtureClient(new StatelessFixture(), responses));
-        var reference = await CompleteAsync(service, TestContext.Current.CancellationToken);
+        WeakReference? reference = null;
+        // A completed async state machine can stay rooted by its executing continuation.
+        // Finish and join a dedicated stack before testing ownership by the live service.
+        var worker = new Thread(() => reference = Complete(service, TestContext.Current.CancellationToken));
+        worker.Start();
+        worker.Join();
+        Assert.NotNull(reference);
         for (var attempt = 0; attempt < 3 && reference.IsAlive; attempt++)
         {
             GC.Collect();
@@ -32,9 +38,9 @@ public sealed class ResourceMemoryTests
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static async Task<WeakReference> CompleteAsync(OnDemandAnalysisService service, CancellationToken token)
+    private static WeakReference Complete(OnDemandAnalysisService service, CancellationToken token)
     {
-        var result = await service.AnalyzeAsync("LA1_TARGET", "owner", "LA1", token);
+        var result = service.AnalyzeAsync("LA1_TARGET", "owner", "LA1", token).GetAwaiter().GetResult();
         return new WeakReference(result);
     }
 

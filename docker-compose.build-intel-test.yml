@@ -1,0 +1,20 @@
+services:
+  api:
+    build:
+      target: roles-anywhere-runtime-test
+    healthcheck:
+      disable: true
+    environment:
+      BUILD_INTEL_RUNTIME_OPT_IN: ${BUILD_INTEL_RUNTIME_OPT_IN:-false}
+      BUILD_INTEL_RUNTIME_PHASE: runtime
+      BUILD_INTEL_RUNTIME_ACCOUNT: "549509005555"
+      BUILD_INTEL_RUNTIME_REGION: us-east-1
+      BUILD_INTEL_RUNTIME_TABLE: improved-train-builds-dev
+      BUILD_INTEL_RUNTIME_PROFILE_PATH: /run/build-intel/aws-config
+      BUILD_INTEL_RUNTIME_MANIFEST_DIRECTORY: /run/build-intel-manifests
+    volumes:
+      - type: bind
+        source: ${BUILD_INTEL_RUNTIME_MANIFEST_DIRECTORY:?Prepara el directorio de manifiestos compartido}
+        target: /run/build-intel-manifests
+        bind:
+          create_host_path: false

@@ -447,7 +447,30 @@ public sealed class RiotApiClient(
             GetDurationSeconds(info),
             GetNullableString(info, "gameVersion"),
             rawJson,
-            participants);
+            participants)
+        {
+            GameMode = GetNullableString(info, "gameMode"),
+            GameType = GetNullableString(info, "gameType"),
+            MapId = GetNullableInt(info, "mapId")
+        };
+    }
+
+    public Task<string?> GetMatchTimelineAsync(string riotMatchId, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(riotMatchId);
+        return responseCache.GetOrCreateAsync(
+            $"{options.RegionalRouting}:{RiotCacheKeys.Timeline(riotMatchId)}",
+            TimeSpan.FromSeconds(cacheOptions.MatchDetailsTtlSeconds), "riot-match-timeline",
+            token => FetchMatchTimelineAsync(riotMatchId, token), cancellationToken);
+    }
+
+    private async Task<string?> FetchMatchTimelineAsync(string riotMatchId, CancellationToken cancellationToken)
+    {
+        var path = $"lol/match/v5/matches/{Uri.EscapeDataString(riotMatchId)}/timeline";
+        using var response = await SendGetAsync(path, "match_timeline", cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.NotFound) return null;
+        if (!response.IsSuccessStatusCode) throw new RiotApiException(response.StatusCode);
+        return await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private static RiotMatchParticipantData ParseParticipant(JsonElement participant) => new(
@@ -467,28 +490,52 @@ public sealed class RiotApiClient(
         GetRequiredInt(participant, "goldEarned"),
         GetRequiredInt(participant, "totalDamageDealtToChampions"),
         GetRequiredInt(participant, "visionScore"),
-        GetRequiredInt(participant, "totalMinionsKilled") + GetRequiredInt(participant, "neutralMinionsKilled"))
-    {
-        ProfileIconId = GetNullableInt(participant, "profileIcon"),
-        ItemIds = ParseItems(participant),
-        // Optional/undocumented Match-V5 field: only display it when Riot
-        // supplies a valid item ID; never infer it from role or champion.
-        RoleBoundItemId = GetNullableInt(participant, "roleBoundItem") is { } roleBoundItem
-            and >= 0 and <= 99999
-            ? roleBoundItem
-            : null,
-    };
+        GetRequiredInt(participant, "totalMinionsKilled") + GetRequiredInt(participant, "neutralMinionsKilled"),
+        GetNullableInt(participant, "summoner1Id"),
+        GetNullableInt(participant, "summoner2Id"),
+        ParsePerks(participant),
+        ParseItems(participant),
+        GetNullableInt(participant, "roleBoundItem") is { } roleBoundItem and >= 0 and <= 99999 ? roleBoundItem : null)
+    { ProfileIconId = GetNullableInt(participant, "profileIcon") };
 
-    private static int[]? ParseItems(JsonElement participant)
+
+    private static RiotPerksData? ParsePerks(JsonElement participant)
     {
-        var items = new int[7];
-        for (var index = 0; index < items.Length; index++)
+        if (!participant.TryGetProperty("perks", out var perks) || perks.ValueKind != JsonValueKind.Object)
+            return null;
+
+        var styles = perks.TryGetProperty("styles", out var styleArray) && styleArray.ValueKind == JsonValueKind.Array
+            ? styleArray.EnumerateArray().ToArray()
+            : [];
+        var selections = new List<RiotPerkSelection>();
+        foreach (var style in styles)
         {
-            var value = GetNullableInt(participant, $"item{index}");
-            if (value is null or < 0 or > 99999) return null;
-            items[index] = value.Value;
+            var description = GetNullableString(style, "description");
+            if (!style.TryGetProperty("selections", out var selected) || selected.ValueKind != JsonValueKind.Array)
+                continue;
+            foreach (var selection in selected.EnumerateArray())
+            {
+                var perk = GetNullableInt(selection, "perk");
+                if (perk.HasValue)
+                    selections.Add(new RiotPerkSelection(description ?? "unknown", perk.Value,
+                        GetNullableInt(selection, "var1") ?? 0, GetNullableInt(selection, "var2") ?? 0,
+                        GetNullableInt(selection, "var3") ?? 0));
+            }
         }
-        return items;
+
+        var statPerks = perks.TryGetProperty("statPerks", out var stats) && stats.ValueKind == JsonValueKind.Object ? stats : default;
+        return new RiotPerksData(
+            styles.Length > 0 ? GetNullableInt(styles[0], "style")?.ToString(System.Globalization.CultureInfo.InvariantCulture) : null,
+            styles.Length > 1 ? GetNullableInt(styles[1], "style")?.ToString(System.Globalization.CultureInfo.InvariantCulture) : null,
+            selections,
+            GetNullableInt(statPerks, "offense"), GetNullableInt(statPerks, "flex"), GetNullableInt(statPerks, "defense"));
+    }
+
+    private static int?[]? ParseItems(JsonElement participant)
+    {
+        var names = new[] { "item0", "item1", "item2", "item3", "item4", "item5", "item6" };
+        if (!names.Any(name => participant.TryGetProperty(name, out _))) return null;
+        return names.Select(name => GetNullableInt(participant, name)).ToArray();
     }
 
     private static JsonElement GetRequiredObject(JsonElement source, string propertyName) =>
@@ -517,7 +564,7 @@ public sealed class RiotApiClient(
 
     private static int? GetNullableInt(JsonElement source, string propertyName)
     {
-        if (!source.TryGetProperty(propertyName, out var property) || property.ValueKind != JsonValueKind.Number)
+        if (source.ValueKind != JsonValueKind.Object || !source.TryGetProperty(propertyName, out var property) || property.ValueKind != JsonValueKind.Number)
         {
             return null;
         }

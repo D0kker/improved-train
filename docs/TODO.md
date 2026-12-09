@@ -1,3 +1,12 @@
+## BUILD-INTEL — integración a main
+
+- [x] Incorporar `origin/main` sin perder Echo UI; conservar la captura integral
+  de diez participantes y las flags de ingesta real apagadas.
+- [x] Validar Release, suites backend, DynamoDB Local, frontend completo,
+  Compose y `git diff --check` en la rama integrada.
+- [ ] Confirmar PR y checks obligatorios antes de fusionar a main.
+- [ ] Registrar SHA final de main y actualizar #155; #114 y F5B siguen abiertos.
+
 ## RELEASE-09 — cierre visual aprobado por el PO
 
 - [x] Aprobación visual de UX-02/03/04 y autorización de integración; frontend aprobado como base, mejoras menores pendientes.
@@ -36,6 +45,101 @@
 - [ ] Revisar visualmente con el PO y decidir publicación/preview compartido. No se actualizó 8082.
 
 # Roadmap
+
+Última actualización: 2026-12-09
+
+- [x] F4A.1: TTL sintético, throughput parametrizado, medición por atributos y
+  estabilización del alcance del test GC; ver BUILD_INTELLIGENCE_HARDENING.md.
+- [x] Compilar y probar checkpoints de modelos, persistencia, estadísticas y API
+  en copias aisladas del índice antes de confirmar cada commit local.
+- [x] F4B.4: validar DynamoDB Development con datos sintéticos.
+- [x] F4C: generar plantilla IAM v5 y diff desde baseline real entregado; preservar recursos, asignaciones y baseline Provisioner; validar CloudFormation, cfn-lint y cuotas IAM.
+- [x] F4C: implementar imagen/Compose PKI Docker y probar ciclo efímero completo de CA, CSR, emisión, revocación, CRL, respaldo y recuperación.
+- [ ] F4C — deuda técnica aplazada a #155: despliegue administrativo v5 y custodia interactiva de CA; no ejecutar por ahora.
+- [ ] F4C — deuda técnica aplazada a #155: aprovisionamiento y pruebas Roles Anywhere; mantener ingesta deshabilitada y #114 bloqueando datos reales.
+- [x] F5A — captura integral sintética: diez participantes, relaciones derivadas,
+  inventario final, Match-V5 timeline con orden estable, idempotencia global y
+  recuperación de detalle/timeline parcial; validado con fixtures y mocks.
+- [x] F5A: conexión temporal del backend mediante SSO DataTester y validación
+  end-to-end sintética contra DynamoDB Development: diez participantes, cien
+  eventos, métricas, recuperación parcial y limpieza por manifiesto. Ver
+  [resultados F5A](BUILD_INTELLIGENCE_F5A_RESULTS.md). #114 sigue bloqueando
+  ingesta Riot real, backfill y API pública.
+- [x] F5B: contrastar #114 con políticas oficiales, preparar solicitud en
+  inglés, analizar latencia y costos F5A, y documentar un piloto privado;
+  [matriz y guardas](BUILD_INTELLIGENCE_F5A_COMPLIANCE.md).
+- [x] F5B: excluir de captura Build Intelligence custom, ARAM, colas ausentes y
+  modos no revisados; prueba focalizada con mocks.
+- [ ] #114: el PO registra/actualiza el producto y obtiene respuesta de Riot
+  sobre diez participantes, timeline, relaciones, publicación y retención;
+  confirmar clave adecuada para piloto privado.
+- [ ] Antes de ingesta real: aprobar retención y borrado, implementar cupo
+  diario durable de 100 Match ID nuevos, localización/borrado por PUUID y
+  métricas F5A runtime; verificar atribución Riot visible en toda interfaz
+  piloto y minimizar PUUID en respuestas públicas; probar las guardas con
+  fixtures.
+- [ ] PO autoriza por separado una ventana piloto privada, presupuesto meta
+  USD 5/mes y custodia del secreto; mantener backfill y API pública apagados.
+- [ ] Aprobar benchmark de timeline agrupado y caché sensible a expiración.
+
+La especificación original en `lol_network_analyzer_spec.md` conserva el detalle. Esta vista registra alcance y evidencia; no convierte ideas futuras en compromisos.
+
+## BUILD-INTEL — primera fase aislada (#114–#120, #134)
+
+- [x] Confirmar `origin/main` (`6b45220`) como base limpia y crear el worktree
+  `/tmp/improved-train-build-intel` en `feature/build-intel-dynamodb`, sin tocar
+  el checkout UX `release/release-07-rc`.
+- [x] Revisar historias, dependencias y políticas Riot: solo histórico/post-
+  partida; sin datos de partida activa, desanonimización ni recomendaciones.
+- [x] Implementar contratos `build-v1`, versión exacta, parche `major.minor`,
+  rol, cola, diez participantes, perks, hechizos, inventario y timeline opcional.
+- [x] Preparar repositorio DynamoDB condicional y CloudFormation sin ejecutar
+  AWS; persistencia apagada por defecto e idempotencia por `matchId+PUUID`.
+- [x] Añadir pruebas focalizadas e integración segura sin AWS; la fase 1 cerró
+  con 135 unitarias (2 skips existentes) y 36 integraciones (1 skip existente).
+- [ ] Resolver #114, elegir región/cuenta personal y aprobar costos, retención,
+  PITR e IAM antes de cualquier stack o ingesta.
+- [ ] Conectar persistencia, timeline real, agregados y API en fases autorizadas.
+
+### Fase 2 — integridad local (#117, #118, #119, #134)
+
+- [x] Procesar fixtures sintéticos de timeline con compras, ventas, undo,
+  destrucción, transformaciones y upgrades; ordenar determinísticamente,
+  separar secuencia neta de inventario final y marcar datos parciales.
+- [x] Completar el puerto DynamoDB con idempotencia concurrente, actualización
+  de registros incompletos, retries con jitter, fallos parciales, cursor GSI,
+  telemetría sin PUUID y límite de tamaño conservador.
+- [x] Añadir motor estadístico interno por parche/campeón/rol/cola con objetos,
+  runas, hechizos, secuencias, win rate, muestra y Wilson 95%; sin API pública.
+- [x] Añadir emulador determinista de operaciones DynamoDB usadas por las
+  pruebas y políticas IAM separadas en CloudFormation, sin adjuntarlas.
+- [x] Validar contra `amazon/dynamodb-local:2.6.1` en Compose aislado, con tabla
+  temporal, GSI, condiciones, concurrencia, paginación y limpieza al finalizar.
+
+### Fase 3 — API histórica y preparación local (#120, #134)
+
+- [x] Publicar contrato interno parametrizado de builds históricas, fail-closed,
+  con proveedor de parche abstracto, Wilson 95%, cobertura y estados explícitos.
+- [x] Añadir caché segmentada por esquema/parche/campeón/rol/cola/vista/filtros,
+  TTL, single-flight, límites y cancelación sin incorporar Redis.
+- [x] Documentar OpenAPI, ejemplos sintéticos y estados para Echo UI sin tocar
+  frontend ni exponer PUUIDs o registros individuales.
+- [x] Validar CloudFormation con cfn-lint aislado, tags por ambiente, SSE, PITR
+  parametrizado, Retain y políticas IAM separadas.
+- [ ] Resolver #114 y aprobar cuenta/región/costos/retención antes de conectar
+  AWS, Riot, ingesta, backfill o activar la API.
+
+### Fase 4A — preparación AWS sin conexión
+
+- [x] Auditar fases 1–3, divergencias, secretos, worktrees y cambios frontend.
+- [x] Preparar parámetros dev, perfil personal, ChangeSet, rollback y limpieza
+  segura sin ejecutar AWS.
+- [x] Documentar estimaciones locales de WRU/RRU, GSI, tamaño, caché y escenarios
+  mensuales; distinguirlas de consumo medido en AWS.
+- [ ] Instalar/verificar AWS CLI en el entorno personal del PO y confirmar STS
+  únicamente después de autorización explícita.
+- [ ] Aprovisionar dev solo tras aprobación del PO, #114, cuenta, región,
+  presupuesto y retención.
 
 ## RELEASE-07 — Home final
 
@@ -100,6 +204,7 @@ La especificación original en `lol_network_analyzer_spec.md` conserva el detall
 - [x] Validar 86 pruebas, lint, tipos, build, audit producción y Compose; capturas sintéticas sin overflow en cinco anchos.
 - [x] Revisión focalizada de contraste y captura en la rama integrada; axe sigue incompleto y no se declara conformidad WCAG integral.
 - [ ] Aprobación visual del PO e integración final; PR #107 continúa abierto como origen, no fusionar además del PR integrado.
+
 
 ## T04.6 — análisis de partida
 
