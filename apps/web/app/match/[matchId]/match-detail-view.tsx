@@ -220,20 +220,18 @@ function MatchDetailContent({
         : coverage?.status === "error"
           ? "error"
           : "insufficient";
+  const backHref = returnProfile
+    ? `/player/${encodeURIComponent(returnProfile.gameName)}/${encodeURIComponent(returnProfile.tagLine)}${platformRegion ? `?platformRegion=${encodeURIComponent(platformRegion)}` : ""}`
+    : "/";
   return (
     <main className="dashboard-shell" id="main-content" tabIndex={-1}>
       <SiteHeader />
       <div className="dashboard-content detail-content match-analysis">
-        <Link
-          className="back-link"
-          href={
-            returnProfile
-              ? `/player/${encodeURIComponent(returnProfile.gameName)}/${encodeURIComponent(returnProfile.tagLine)}${platformRegion ? `?platformRegion=${encodeURIComponent(platformRegion)}` : ""}`
-              : "/"
-          }
-        >
-          {returnProfile ? common("backProfile") : common("backSearch")}
-        </Link>
+        {!match && (
+          <Link className="back-link" href={backHref}>
+            {returnProfile ? common("backProfile") : common("backSearch")}
+          </Link>
+        )}
         {isLoading && !match && (
           <section className="loading-panel" role="status">
             <span className="spinner" aria-hidden="true" />
@@ -276,6 +274,9 @@ function MatchDetailContent({
             >
               <header className="analysis-section-heading match-page-heading">
                 <h1 id="match-summary-title">{t("summary")}</h1>
+                <Link className="back-link match-back-link" href={backHref}>
+                  {returnProfile ? common("backProfile") : common("backSearch")}
+                </Link>
                 {coverage ? (
                   <a className="analysis-coverage-link" href="#match-coverage">
                     <Badge

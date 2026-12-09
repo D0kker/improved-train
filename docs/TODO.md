@@ -1,10 +1,39 @@
+## RELEASE-09 — cierre visual aprobado por el PO
+
+- [x] Aprobación visual de UX-02/03/04 y autorización de integración; frontend aprobado como base, mejoras menores pendientes.
+- [x] Integrar UX-02 mediante #154 conservando ancestry.
+- [x] Reorientar #156 a main y comprobar que solo añade UX-03/04 y documentación de cierre.
+- [ ] Verificar SUCCESS de web/.NET/containers del HEAD final y fusionar #156; su merge commit será la línea base RELEASE-09.
+- [ ] Resolver el HTTP 403 de Riot Account-V1 y validar las funcionalidades con datos reales en una historia posterior.
+- [ ] Continuar historias funcionales desde origin/main actualizado en worktrees independientes.
+
+## ECHO-MATCH-UX-04 — compactación estructural y alineación
+
+- [x] Basar la rama nueva en UX-03 `275d4b0` y verificar ancestry de UX-02/main.
+- [x] Medir Home/Match antes, identificar causas en shell/gaps y aislar los estilos de fila de los `<li>` internos de inventario.
+- [x] Integrar retorno y resumen; distribuir identidad, inventario y KDA con Grid responsive, conservando `MatchInventory`.
+- [x] Ejecutar frontend 134/134, lint, type-check, build, Prettier dirigido y diff-check.
+- [x] Validar Chromium en 1672/1440/1366/1024/768/390 px, accesibilidad por teclado/touch, tooltips, historial expandido, overflow y targets. Capturas: [ECHO-MATCH-UX-04](design/ECHO_MATCH_UX_04/README.md).
+- [x] Construir imagen `echo-match-ux-04-web:75cd505`, actualizar únicamente sandbox 8082 y verificar SHA, health 200, composición visual y rollback; conservar UX-03 detenido.
+- [ ] Revisión y aprobación visual del PO; no fusionar a main antes de la aprobación.
+
 ## ECHO-MATCH-UX-02 — detalle de partida e inventarios
 
 - [x] Basar rama/worktree aislados en `origin/main` `196cd707` y conservar los demás worktrees y stashes.
 - [x] Unificar el detalle con Echo, diez inventarios Match-V5, roles históricos, relaciones accesibles e i18n.
 - [x] Validar 134 pruebas frontend, lint, type-check, build; .NET 153 unitarias (2 omitidas), 51 integración (1 omitida), build API y diff-check.
 - [x] Capturar fixtures sintéticos y comprobar 1672/1440/1366/1024/768/390 px; evidencia: [capturas](design/ECHO_MATCH_UX_02/README.md).
-- [ ] Publicar la rama por remoto SSH verificado y abrir PR Draft; esperar revisión/CI del PO. No fusionar ni desplegar.
+- [x] Publicar la rama y abrir PR #154 Draft hacia main; checks `dotnet`, `web` y `containers` aprobados.
+- [x] Desplegar commit `612f321` al sandbox 8082 para revisión visual, conservando contenedor/imágenes anteriores y rollback.
+- [ ] Obtener revisión/aprobación del PO; no fusionar.
+
+## ECHO-MATCH-UX-03 — compactación del detalle
+
+- [x] Crear worktree `feature/echo-match-ux-03` desde el head remoto de UX-02 `612f321`, conservando worktrees y stash.
+- [x] Reducir el espacio superior y la altura/gaps de filas sin alterar inventario, tooltips, relaciones ni targets accesibles.
+- [x] Ejecutar 134 pruebas, lint, type-check, build, Prettier dirigido (CSS/README) y diff-check.
+- [x] Validar Chromium 1672/1440/1366/1024/768/390 con fixtures, sin overflow ni solapamientos; capturas: [UX-03](design/ECHO_MATCH_UX_03/README.md).
+- [ ] Revisar visualmente con el PO y decidir publicación/preview compartido. No se actualizó 8082.
 
 # Roadmap
 
@@ -339,7 +368,6 @@ Las secciones siguientes conservan hitos históricos. Sus referencias a EF, Redi
 - Contratos aditivos de icono histórico y participantes ligeros implementados en la rama hija de T04.10; validación y publicación registradas en [informe](T04_10_1_DASHBOARD_DATA_CONTRACTS.md).
 - La integración en T04.10 se realizó mediante #98; main y despliegue siguen pendientes de decisión del PO.
 
-
 ## RELEASE-04 — preparación
 
 - [x] Integrar solo #98 en T04.10, validar ambas tareas y documentar compatibilidad API/web, seguridad y rollback.
@@ -347,7 +375,6 @@ Las secciones siguientes conservan hitos históricos. Sus referencias a EF, Redi
 - [x] T04.10.2: recorrido real de navegador en 320/390/768/1024/1440 con fixtures y 16 capturas; ver [plan](releases/ECHO_RELEASE_04_PLAN.md).
 - [ ] Aprobación visual del PO; contraste inconcluso de axe/evaluación asistiva y assets reales pendientes. PR #97 permanece Draft.
 - [ ] Autorización de merge de #97 y despliegue de API/web; ninguna de estas acciones se ejecuta en esta preparación.
-
 
 ## T04.10.3 — refinamiento visual
 

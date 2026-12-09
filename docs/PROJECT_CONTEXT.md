@@ -1,3 +1,33 @@
+## RELEASE-09 — consolidación de Match UX (2026-12-09)
+
+El PO aprobó UX-02, UX-03 y UX-04 como base visual del frontend Echo, con mejoras menores pendientes; las siguientes historias se enfocan en funcionalidades. UX-02 se integró mediante PR #154 en `9abcc206e1c8c61aa26a4a051a6deb96037b949b`. PR #156 continúa la integración de UX-03/04 hacia main, con CI web, .NET y containers obligatorio antes del merge. El merge commit de #156 será la nueva línea base de RELEASE-09; consultar `origin/main` actualizado para su SHA final.
+
+El árbol de aplicación de `3bf9709` coincide con la revisión desplegada `75cd505`; los cambios posteriores solo documentan evidencia. El HTTP 403 de Riot Account-V1 continúa sin resolver y la validación de datos reales sigue limitada. No se autorizó despliegue para esta release: 8080–8083, imágenes, contenedores y rollback se conservan. Las nuevas historias deben partir del último origin/main con ramas y worktrees independientes.
+
+Auditoría npm de producción: cero vulnerabilidades. Dependabot está deshabilitado en el repositorio; restore/validación .NET se comprueba en Actions. No se incorporan AWS, DynamoDB, cambios de dependencias ni funcionalidades ajenas.
+
+## ECHO-MATCH-UX-04 — compactación estructural (2026-12-09)
+
+Rama `feature/echo-match-ux-04` creada desde UX-03 `275d4b0a3d22b26ce113cda10d07b9b9929fbe47`, cuyo ancestry conserva UX-02 `612f321` y `origin/main` `196cd707`. Se midió primero el dashboard Home y Match: la fila independiente de retorno más el gap del contenedor desplazaban el resumen 33–58 px; el selector `.analysis-team li` también aplicaba grid, padding y bordes a los slots internos de `MatchInventory`. El retorno ahora comparte encabezado con título/cobertura y el layout de filas usa áreas Grid identidad/inventario/KDA con selectors limitados al roster. No cambia contrato, lógica de inventario, API ni llamadas Riot.
+
+Frontend 134/134, lint, type-check, build y Prettier dirigido pasan. Chromium con fixture validó 1672/1440/1366/1024/768/390: título a +5 px del Home desktop/tablet y −8 px móvil; filas desktop 181→137 px; grupos en línea a 8 px y objetivos 44×44; sin overflow. En tablet/móvil inventario queda en la segunda línea; la altura mantiene disclosures históricos, nombres largos y el slot envuelto si hay ocho objetos. Capturas y matriz: [ECHO-MATCH-UX-04](design/ECHO_MATCH_UX_04/README.md).
+
+El sandbox 8082 sirve UX-04 desde la imagen `echo-match-ux-04-web:75cd505`, con revisión `75cd5058b46df063d6f38d03d855935257c94958`; web y API están saludables y responden HTTP 200. Chromium confirmó la composición desplegada a las seis resoluciones, con diez inventarios, sin overflow y targets de 44×44 px. UX-03 permanece detenido y preservado con imagen de rollback; instrucciones: `/tmp/ECHO_MATCH_UX_04_8082_ROLLBACK.md`. No se modificaron 8080/8081/8083 ni main.
+
+## ECHO-MATCH-UX-03 — compactación visual (2026-12-09)
+
+Rama/worktree aislados `feature/echo-match-ux-03`, desde el head remoto de
+ECHO-MATCH-UX-02 `612f321ae37b8f16308755d9668998745953f3d4`. El resumen inicia
+36 px antes en desktop y 12 px antes en móvil. Filas estándar bajan de 204 a
+177 px en desktop y de 199 a 177 px en móvil; el inventario queda a 4 px de la
+identidad, conservando targets de 44 px, catálogo, slots y disclosures.
+Frontend 134/134, lint, type-check, build, Prettier dirigido (CSS y captura README)
+y diff-check aprobados.
+Chromium validó 1672/1440/1366/1024/768/390 sin overflow ni solapamientos.
+Capturas y matriz: [ECHO-MATCH-UX-03](design/ECHO_MATCH_UX_03/README.md).
+Revisión con preview temporal en 127.0.0.1:18085, ya detenido; el sandbox
+8082 conserva ECHO-MATCH-UX-02, sin cambios a 8080/8081/8083.
+
 ## ECHO-MATCH-UX-02 — detalle de partida unificado (2026-12-09)
 
 Implementación aislada `feature/echo-match-ux-02` desde `origin/main`
@@ -10,8 +40,8 @@ llamadas Riot. Capturas de fixture sintético y matriz Chromium 1672/1440/1366/
 1024/768/390 en [ECHO-MATCH-UX-02](design/ECHO_MATCH_UX_02/README.md).
 Validación local: frontend 134 tests, lint, type-check, build; .NET 153
 unitarias (2 omitidas), 51 integración (1 omitida), build API y diff-check.
-Rama y PR Draft pendientes de publicación/revisión. No se desplegó; 8080,
-8082 y 8083 permanecieron intactos.
+PR #154 Draft abierto; commit `612f321` desplegado en el sandbox 8082 para
+revisión. El contenedor/API anterior permanece preservado para rollback.
 
 # Contexto vivo del proyecto
 
@@ -71,6 +101,7 @@ El aparente bloqueo era la inspección de un nodo DOM en una aserción de cierre
 incorrecta tras Tab; el siguiente botón abría su tooltip correctamente.
 Detalle en [ECHO_HISTORY_FIX.md](design/ECHO_HISTORY_FIX.md).
 Publicación limitada a sandbox 8082 y PR Draft, pendiente de aprobación PO.
+
 ## ECHO-HOME-FIX — revisión pendiente (2026-12-09)
 
 Corrección aislada del encabezado y del PUUID de Spectator-V5 desde main,
