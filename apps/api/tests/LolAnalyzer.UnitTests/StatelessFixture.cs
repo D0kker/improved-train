@@ -18,6 +18,8 @@ public sealed class StatelessFixture : IRiotApiClient
     public int? ProfileIconId { get; set; }
     public IReadOnlyList<int>? OwnerItems { get; set; }
     public string? OwnerTeamPosition { get; init; }
+    public bool InventoryForEveryParticipant { get; set; }
+    public int MissingInventoryParticipantId { get; init; } = 8;
     public int DelayMilliseconds { get; set; }
     public bool SeparateHistories { get; set; }
     public bool InjectFuture { get; set; }
@@ -65,7 +67,23 @@ public sealed class StatelessFixture : IRiotApiClient
         if (riotMatchId == FailingMatch) throw new RiotApiException(System.Net.HttpStatusCode.ServiceUnavailable);
         if (riotMatchId == "missing") return null;
         var match = Match(riotMatchId);
-        return match with { Participants = match.Participants.Select(p => p with { ProfileIconId = ProfileIconId, ItemIds = p.Puuid == "owner" ? OwnerItems : null, TeamPosition = p.Puuid == "owner" ? OwnerTeamPosition : p.TeamPosition }).ToArray() };
+        string?[] positions = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"];
+        return match with
+        {
+            Participants = match.Participants.Select((p, index) => p with
+            {
+                ProfileIconId = ProfileIconId,
+                ItemIds = InventoryForEveryParticipant
+                    ? index == MissingInventoryParticipantId
+                        ? null
+                        : Enumerable.Range(0, 7).Select(slot => 1000 + index * 10 + slot).ToArray()
+                    : p.Puuid == "owner" ? OwnerItems : null,
+                RoleBoundItemId = InventoryForEveryParticipant && index == 3 ? 3006 : null,
+                TeamPosition = InventoryForEveryParticipant
+                    ? positions[index % positions.Length]
+                    : p.Puuid == "owner" ? OwnerTeamPosition : p.TeamPosition,
+            }).ToArray(),
+        };
     }
 
     public static RiotMatchData Match(string id)

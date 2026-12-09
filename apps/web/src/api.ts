@@ -154,6 +154,8 @@ export interface MatchParticipant {
   championId: number;
   championName: string;
   teamPosition?: string;
+  itemIds?: number[] | null;
+  roleBoundItemId?: number | null;
   kills: number;
   deaths: number;
   assists: number;

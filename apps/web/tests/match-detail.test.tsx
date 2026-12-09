@@ -6,6 +6,7 @@ import { renderWithIntl as render } from "./render-with-intl.tsx";
 import userEvent from "@testing-library/user-event";
 import { MatchDetailView } from "../app/match/[matchId]/match-detail-view.tsx";
 import type { MatchAnalysisResult } from "../src/api.ts";
+import type { ItemCatalog } from "../src/match-inventory.tsx";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => {
@@ -192,7 +193,7 @@ test("match analysis presents owner, teams, historical pairs, cautious groups an
   render(<MatchDetailView {...props} />);
   for (const name of [
     "Resumen de partida",
-    "Equipos y participantes",
+    "Equipos",
     "Relaciones históricas",
     "Grupos con coincidencias históricas",
     "Cobertura y transparencia",
@@ -266,6 +267,99 @@ test("match analysis presents owner, teams, historical pairs, cautious groups an
   assert.equal(requests[0].method, "POST");
 });
 
+test("renders ten distinct inventories, historical roles and only validated role boots", async () => {
+  const data = fixture();
+  data.coverage.status = "partial";
+  const roles = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"];
+  const catalog: ItemCatalog = {};
+  data.match.teams.forEach((team, teamIndex) =>
+    team.participants.forEach((participant, index) => {
+      const playerIndex = teamIndex * 5 + index;
+      participant.teamPosition = roles[index];
+      participant.itemIds = Array.from({ length: 7 }, (_, slot) => {
+        if (playerIndex === 0 && slot === 2) return 99999;
+        const id = 1000 + playerIndex * 10 + slot;
+        catalog[String(id)] = {
+          name: `Objeto ${id}`,
+          sprite: "item0.png",
+          x: 0,
+          y: 0,
+        };
+        return id;
+      });
+      participant.roleBoundItemId = playerIndex === 8 ? 3999 : 3006;
+      if (playerIndex === 0) {
+        participant.gameName =
+          "林🌟Nombre muy largo para comprobar el ajuste en pantallas pequeñas";
+        participant.tagLine = "Ñandú-例";
+      }
+    }),
+  );
+  catalog["3006"] = {
+    name: "Botas validadas",
+    sprite: "item0.png",
+    x: 0,
+    y: 0,
+    isBoots: true,
+  };
+  let catalogRequests = 0;
+  globalThis.fetch = async (input) => {
+    if (String(input).includes("item-catalog")) {
+      catalogRequests++;
+      return Response.json(catalog);
+    }
+    return Response.json(data);
+  };
+  const user = userEvent.setup();
+  render(<MatchDetailView {...props} />);
+  const blue = await screen.findByRole("region", { name: "Equipo azul" });
+  const red = screen.getByRole("region", { name: "Equipo rojo" });
+  const rows: HTMLElement[] = [
+    ...blue.querySelectorAll<HTMLElement>(":scope > ol > li"),
+    ...red.querySelectorAll<HTMLElement>(":scope > ol > li"),
+  ];
+  await waitFor(() => assert.equal(rows.length, 10));
+  assert.equal(blue.querySelectorAll(":scope > ol > li").length, 5);
+  assert.equal(red.querySelectorAll(":scope > ol > li").length, 5);
+  for (const index of [0, 1, 2, 4, 5, 6, 7, 8, 9]) {
+    const list = within(rows[index]).getByRole("list", {
+      name: "Inventario final",
+    });
+    assert.equal(within(list).getAllByRole("button").length, 7);
+  }
+  assert.equal(
+    within(rows[3]).getAllByRole("button", { name: "Botas validadas" }).length,
+    1,
+  );
+  assert.equal(
+    within(rows[8]).queryByRole("button", { name: "Botas validadas" }),
+    null,
+  );
+  assert.ok(
+    within(rows[0]).getByRole("button", { name: "Objeto desconocido" }),
+  );
+  assert.ok(within(blue).getByText("Ahri · Superior"));
+  assert.ok(within(blue).getByText("Ashe · Jungla"));
+  assert.ok(within(blue).getByText("Lux · Central"));
+  assert.ok(within(blue).getByText("Lux · Inferior"));
+  assert.ok(within(blue).getByText("Lux · Soporte"));
+  assert.ok(
+    within(rows[0]).getByRole("link", { name: /林🌟Nombre.*Ñandú-例/ }),
+  );
+  const firstItem = within(rows[0]).getByRole("button", {
+    name: "Objeto 1000",
+  });
+  await waitFor(() => assert.equal(catalogRequests, 1));
+  await user.hover(firstItem);
+  assert.ok(await screen.findByRole("tooltip", { name: "Objeto 1000" }));
+  await user.click(within(rows[1]).getByText("Evidencia histórica"));
+  assert.ok(within(rows[1]).getByText(/parcial/i));
+  assert.equal(
+    document.querySelectorAll(".analysis-participant-history").length,
+    10,
+  );
+});
+
 test("participant champion and name share an accessible profile link and missing identity stays static", async () => {
   const data = fixture();
   data.match.teams[1].participants[1].gameName =
@@ -285,7 +379,7 @@ test("participant champion and name share an accessible profile link and missing
     /\/player\/Ana\/LAN\?platformRegion=la1/,
   );
   assert.ok(within(link).getByText("Ana"));
-  assert.ok(within(link).getByText("Ahri"));
+  assert.ok(within(link).getByText(/Ahri ·/));
   const icon = link.querySelector(".champion-icon-fallback")!;
   assert.ok(icon);
   let activations = 0;
@@ -395,7 +489,7 @@ test("partial roster and partial coverage remain explicit rather than inventing 
   data.match.teams[1].participants = [];
   globalThis.fetch = async () => Response.json(data);
   render(<MatchDetailView {...props} />);
-  await heading("Equipos y participantes");
+  await heading("Equipos");
   assert.ok(screen.getAllByText(/parcial/i).length > 0);
   assert.ok(screen.getByText(/No hay participantes disponibles/i));
   assert.equal(screen.queryByText("Rojo 0"), null);
@@ -427,7 +521,7 @@ test("direct match without owner returns to search and never claims a historical
   };
   render(<MatchDetailView matchId="LA1_FIXTURE" />);
   assert.ok(await screen.findByRole("link", { name: /Volver a la búsqueda/ }));
-  await heading("Equipos y participantes");
+  await heading("Equipos");
   assert.ok(!requestMethod || requestMethod === "GET");
   assert.match(
     document.body.textContent!,

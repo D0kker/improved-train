@@ -23,7 +23,7 @@ import {
 import { formatDashboardDate } from "@/src/dashboard-presentation";
 import { formatDuration, queueLabel } from "@/src/format";
 import { ChampionIcon } from "@/src/champion-icon";
-import { MatchInventory, type ItemCatalog } from "@/src/match-inventory";
+import { MatchInventory, useItemCatalog } from "@/src/match-inventory";
 import { platformRegionName } from "@/src/platform-region";
 import {
   canContinueRecentMatches,
@@ -631,37 +631,12 @@ function MatchHistory({
   const common = useTranslations("common");
   const locale = useLocale();
   const [filter, setFilter] = useState("all");
-  const [itemCatalog, setItemCatalog] = useState<{
-    locale: string;
-    items: ItemCatalog;
-  } | null>(null);
   const hasItems = matches.items.some(
     (match) =>
       (Array.isArray(match.itemIds) && match.itemIds.length === 7) ||
       Number.isInteger(match.roleBoundItemId),
   );
-  useEffect(() => {
-    if (!hasItems) return;
-    const controller = new AbortController();
-    fetch(
-      `/api/assets/item-catalog?locale=${encodeURIComponent(locale)}&schema=2`,
-      {
-        signal: controller.signal,
-      },
-    )
-      .then((response) => {
-        if (!response.ok) throw new Error("catalog unavailable");
-        return response.json() as Promise<ItemCatalog>;
-      })
-      .then((items) => {
-        if (!controller.signal.aborted) setItemCatalog({ locale, items });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setItemCatalog({ locale, items: {} });
-      });
-    return () => controller.abort();
-  }, [hasItems, locale]);
-  const catalog = itemCatalog?.locale === locale ? itemCatalog.items : null;
+  const catalog = useItemCatalog(locale, hasItems);
   const visible = filterMatches(matches.items, filter);
   return (
     <section className="player-match-history" aria-labelledby="matches-title">
