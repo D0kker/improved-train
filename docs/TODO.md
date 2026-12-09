@@ -9,8 +9,9 @@
 - [x] F4B.4: validar DynamoDB Development con datos sintéticos.
 - [x] F4C: generar plantilla IAM v5 y diff desde baseline real entregado; preservar recursos, asignaciones y baseline Provisioner; validar CloudFormation, cfn-lint y cuotas IAM.
 - [x] F4C: implementar imagen/Compose PKI Docker y probar ciclo efímero completo de CA, CSR, emisión, revocación, CRL, respaldo y recuperación.
-- [ ] F4C: administrador despliega plantilla v5; propietario inicializa interactivamente la CA y guarda respaldo cifrado fuera de worker-1.
-- [ ] F4C: tras permisos/custodia y autorización de cada cambio, aprovisionar runtime apagado, probar STS/renovación y persistencia sintética, limpiar con DataTester, ejecutar negativas y dejar Trust Anchor/Profile apagados. #114 mantiene bloqueados los datos reales.
+- [ ] F4C — deuda técnica aplazada a #155: despliegue administrativo v5 y custodia interactiva de CA; no ejecutar por ahora.
+- [ ] F4C — deuda técnica aplazada a #155: aprovisionamiento y pruebas Roles Anywhere; mantener ingesta deshabilitada y #114 bloqueando datos reales.
+- [ ] F5A: conexión temporal del backend mediante SSO DataTester e implementación F5A.
 - [ ] Aprobar benchmark de timeline agrupado y caché sensible a expiración.
 
 La especificación original en `lol_network_analyzer_spec.md` conserva el detalle. Esta vista registra alcance y evidencia; no convierte ideas futuras en compromisos.

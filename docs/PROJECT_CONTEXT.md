@@ -4,7 +4,7 @@
 
 El PO suministró el baseline de Identity Center; se generaron la plantilla v5 completa y diff semántico, preservando los ocho statements Provisioner, DataTester, parámetros, outputs, logical IDs y asignaciones. `ValidateTemplate` y `cfn-lint` pasaron. No se desplegó el stack. IAM v5 limita PassRole, tipos de recursos y políticas; el handoff documenta los límites IAM de `CreateRole` trust e `ImportCrl`.
 
-La imagen `improved-train-pki:1.0.0` y el ciclo efímero pasaron pruebas criptográficas completas. Operación y comandos: [handoff F4C](BUILD_INTELLIGENCE_F4C2_HANDOFF.md), [Compose PKI](../docker-compose.pki.yml). El PO aprobó custodiar la CA cifrada en `/data/pki/improved-train-dev/`; no se creó la CA real. Restan el despliegue administrativo, ceremonia interactiva de CA y autorizaciones separadas para Change Set runtime y pruebas. Mantener sesiones runtime de 900 s, ingesta deshabilitada y #114 como bloqueo de datos reales.
+La imagen `improved-train-pki:1.0.0` y el ciclo efímero pasaron pruebas criptográficas completas, incluida la persistencia de revocación al restaurar. Operación y comandos: [handoff F4C](BUILD_INTELLIGENCE_F4C2_HANDOFF.md), [Compose PKI](../docker-compose.pki.yml). No se creó la CA real ni hubo cambios AWS. Por prioridad del PO, IAM Roles Anywhere y PKI quedan aparcados como deuda técnica en #155; no ejecutar las acciones de despliegue/custodia todavía. Siguiente prioridad: F5A mediante conexión temporal del backend con SSO DataTester. Mantener ingesta deshabilitada y #114 como bloqueo de datos reales.
 
 ## F4B.4C — integración sintética cerrada
 

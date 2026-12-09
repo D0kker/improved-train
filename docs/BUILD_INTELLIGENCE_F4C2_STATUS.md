@@ -1,6 +1,6 @@
 # F4C — Estado de cierre operativo
 
-Fecha: 2026-12-09. F4C está implementado localmente y listo para las acciones administrativas y de custodia pendientes. La entrega no modificó AWS ni generó CA definitiva.
+Fecha: 2026-12-09. La implementación y validación local de F4C está terminada. El PO aplazó las acciones IAM Roles Anywhere y PKI a #155 como deuda técnica. No se modificó AWS ni se generó CA definitiva. La siguiente prioridad es F5A: conexión temporal del backend mediante SSO DataTester.
 
 ## Hecho y validado
 
@@ -9,7 +9,9 @@ Fecha: 2026-12-09. F4C está implementado localmente y listo para las acciones a
 - Docker PKI construido como `improved-train-pki:1.0.0`; `docker compose config`, modo no root, red `none`, rootfs read-only y ciclo efímero completo de CA/CSR/firma/verificación/CRL/revocación/backup/restore aprobados.
 - Sin Change Sets, aprovisionamiento de Roles Anywhere, cambios DynamoDB ni material criptográfico real. Sesión de 900 segundos y feature flags apagados. #114 mantiene bloqueados los datos Riot reales.
 
-## Siguiente secuencia
+## Secuencia aplazada a #155
+
+No ejecutar ahora estas operaciones. Cuando el PO retome #155, la secuencia será:
 
 1. Administrador revisa y despliega [`improved-train-permission-sets-v5.yaml`](../improved-train-permission-sets-v5.yaml), limitando el Change Set a Modify Provisioner y Add del rol CFN dedicado.
 2. Tras la intervención administrativa, el propietario crea `/data/pki` con permisos 0700, ejecuta `scripts/pki.sh init` y `scripts/pki.sh init-ca` en TTY, completa el respaldo cifrado fuera del servidor y firma CSR con `scripts/pki.sh sign ID`.

@@ -1,7 +1,7 @@
 # F4C — entrega operativa IAM v5 y PKI Docker
 
 Fecha: 2026-12-09. Cuenta `549509005555`, región `us-east-1`, servidor `worker-1`.
-No se actualizó CloudFormation, no se aprovisionó IAM Roles Anywhere y no se creó la CA definitiva.
+El PO aplazó IAM Roles Anywhere y PKI a #155 como deuda técnica. No ejecutar este handoff hasta retomar #155. No se actualizó CloudFormation, no se aprovisionó IAM Roles Anywhere y no se creó la CA definitiva.
 
 ## Artefactos administrativos listos
 
@@ -154,7 +154,9 @@ Pruebas criptográficas efímeras ejecutadas con passphrase aleatorio de test fu
 
 Mantener API/DynamoDB de Build Intelligence deshabilitadas, #114 como bloqueo de datos Riot reales, sesiones de 900 segundos, sin ingesta/backfill/API pública y sin modificar servicios 8080–8082.
 
-## Intervenciones humanas pendientes
+## Intervenciones humanas aplazadas a #155
+
+Estas acciones no forman parte de la prioridad activa. Cuando el PO retome #155:
 
 1. Administrador IAM Identity Center: revisar y desplegar la plantilla v5 con cambios exactamente esperados; renovar SSO/confirmar permisos posteriores. Este es el único paso administrativo para el Provisioner.
 2. Custodio/PO en `worker-1`: si no está creado, inicializar el árbol vacío; ejecutar `init-ca` en TTY; conservar passphrase fuera de sistemas/logs; completar al menos un respaldo cifrado fuera del servidor.
