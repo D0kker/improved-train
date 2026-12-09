@@ -45,6 +45,12 @@ public sealed class BuildHarnessAwsTests(ITestOutputHelper output)
             await BuildAggregationHarness.RunAsync(connection.Client, table, manifestDirectory, timeout.Token, text => output.WriteLine(text));
             return;
         }
+        if (selectedCase == "f5a")
+        {
+            await BuildF5aAwsScenario.RunAsync(connection.Client, table, manifestDirectory,
+                text => output.WriteLine(text), timeout.Token);
+            return;
+        }
         if (!string.IsNullOrEmpty(selectedCase) && selectedCase != "scenario")
             throw new InvalidOperationException("Unknown synthetic scenario.");
         using var scenario = new BuildHarnessScenario(connection.Client, table, manifestDirectory) { WriteInterval = TimeSpan.FromMilliseconds(125) };

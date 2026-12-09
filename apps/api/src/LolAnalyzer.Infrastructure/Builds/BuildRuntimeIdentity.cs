@@ -8,7 +8,7 @@ using Amazon.SecurityToken.Model;
 
 namespace LolAnalyzer.Infrastructure.Builds;
 
-public enum BuildRuntimeMode { Disabled, Local, RolesAnywhere, NativeEcs, NativeLambda }
+public enum BuildRuntimeMode { Disabled, Local, RolesAnywhere, NativeEcs, NativeLambda, DataTesterTemporary }
 
 public sealed class BuildRuntimeOptions
 {
@@ -18,6 +18,7 @@ public sealed class BuildRuntimeOptions
     public const string DevelopmentTable = "improved-train-builds-dev";
     public const string RuntimeRole = "improved-train-builds-runtime-dev";
     public const string RuntimeProfile = "improved-train-runtime";
+    public const string DataTesterRolePrefix = "AWSReservedSSO_ImprovedTrain-DataTester_";
     public BuildRuntimeMode Mode { get; set; }
     public bool ProbeEnabled { get; set; }
     public string? AccountId { get; set; }
@@ -34,6 +35,13 @@ public sealed class BuildRuntimeOptions
             IPAddress.TryParse(endpoint.Host.Trim('[', ']'), out var address) && IPAddress.IsLoopback(address) &&
             endpoint is { AbsolutePath: "/", UserInfo.Length: 0, Query.Length: 0, Fragment.Length: 0 } &&
             table.StartsWith("build-intel-test-", StringComparison.Ordinal))
+            return;
+
+        if (Mode == BuildRuntimeMode.DataTesterTemporary && development &&
+            AccountId == DevelopmentAccount && Region == DevelopmentRegion && table == DevelopmentTable &&
+            RoleName is { } role && role.StartsWith(DataTesterRolePrefix, StringComparison.Ordinal) &&
+            role.Length > DataTesterRolePrefix.Length && role[DataTesterRolePrefix.Length..].All(Uri.IsHexDigit) &&
+            string.IsNullOrEmpty(LocalEndpoint) && string.IsNullOrEmpty(ProfileName) && string.IsNullOrEmpty(ProfilePath))
             return;
 
         if (Mode is not (BuildRuntimeMode.RolesAnywhere or BuildRuntimeMode.NativeEcs or BuildRuntimeMode.NativeLambda) ||
@@ -68,7 +76,8 @@ public static class BuildRuntimeClient
                 MaxErrorRetry = 0
             });
 
-        return new AmazonDynamoDBClient(new VerifiedBuildCredentials(CreateSource(options, Environment.GetEnvironmentVariable), VerifyWithStsAsync, observeSession),
+        return new AmazonDynamoDBClient(new VerifiedBuildCredentials(CreateSource(options, Environment.GetEnvironmentVariable), VerifyWithStsAsync, observeSession,
+            options.Mode == BuildRuntimeMode.DataTesterTemporary ? options.RoleName! : BuildRuntimeOptions.RuntimeRole),
             new AmazonDynamoDBConfig
             {
                 RegionEndpoint = RegionEndpoint.USEast1,
@@ -81,6 +90,12 @@ public static class BuildRuntimeClient
 
     internal static AWSCredentials CreateSource(BuildRuntimeOptions options, Func<string, string?> environment)
     {
+        if (options.Mode == BuildRuntimeMode.DataTesterTemporary &&
+            environment("AWS_ACCESS_KEY_ID") is { Length: > 0 } temporaryKey &&
+            environment("AWS_SECRET_ACCESS_KEY") is { Length: > 0 } temporarySecret &&
+            environment("AWS_SESSION_TOKEN") is { Length: > 0 } temporaryToken)
+            return new SessionAWSCredentials(temporaryKey, temporarySecret, temporaryToken);
+
         if (options.Mode == BuildRuntimeMode.RolesAnywhere)
         {
             if (!File.Exists(options.ProfilePath))
@@ -127,7 +142,7 @@ public static class BuildRuntimeClient
 // handing it to the signer, including each replacement issued after a refresh.
 internal sealed class VerifiedBuildCredentials(AWSCredentials source,
     Func<ImmutableCredentials, Task<(string? Account, string? Arn)>> verify,
-    Action<BuildRuntimeSessionObservation>? observeSession = null) : AWSCredentials
+    Action<BuildRuntimeSessionObservation>? observeSession = null, string expectedRole = BuildRuntimeOptions.RuntimeRole) : AWSCredentials
 {
     private ImmutableCredentials? verified;
     private readonly object sync = new();
@@ -165,7 +180,7 @@ internal sealed class VerifiedBuildCredentials(AWSCredentials source,
     private async Task VerifyAsync(ImmutableCredentials current)
     {
         var (account, arn) = await verify(current).ConfigureAwait(false);
-        var prefix = $"arn:aws:sts::{BuildRuntimeOptions.DevelopmentAccount}:assumed-role/{BuildRuntimeOptions.RuntimeRole}/";
+        var prefix = $"arn:aws:sts::{BuildRuntimeOptions.DevelopmentAccount}:assumed-role/{expectedRole}/";
         if (account != BuildRuntimeOptions.DevelopmentAccount || arn is null ||
             !arn.StartsWith(prefix, StringComparison.Ordinal) || arn.Length == prefix.Length || arn[prefix.Length..].Contains('/'))
             throw new InvalidOperationException("Unexpected build runtime session.");

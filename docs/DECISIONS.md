@@ -1,8 +1,9 @@
 ## D-052 — Captura integral global de Match-V5 en F5A
 
 - Fecha: 2026-12-09
-- Estado: implementada y validada localmente con fixtures; persistencia y Riot
-  reales permanecen deshabilitados por #114.
+- Estado: implementada y validada con fixtures, DynamoDB Local y captura
+  sintética en DynamoDB Development mediante DataTester temporal; Riot real,
+  backfill y API pública permanecen deshabilitados por #114.
 - Decisión: una partida finalizada con diez participantes en dos equipos de
   cinco se deduplica por Match ID global. Se conservan cola/modo/mapa. Se derivan
   compañeros y adversarios desde Team ID; el rival de línea solo se guarda ante

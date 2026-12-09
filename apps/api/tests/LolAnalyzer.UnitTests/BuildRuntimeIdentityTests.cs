@@ -58,6 +58,34 @@ public sealed class BuildRuntimeIdentityTests
     }
 
     [Fact]
+    public async Task TemporaryDataTesterAcceptsOnlyExplicitSessionAndExactIdentity()
+    {
+        const string dataTester = "AWSReservedSSO_ImprovedTrain-DataTester_ad0ac0c968aee73d";
+        var options = new BuildRuntimeOptions { Mode = BuildRuntimeMode.DataTesterTemporary,
+            AccountId = Account, Region = BuildRuntimeOptions.DevelopmentRegion, RoleName = dataTester };
+        options.Validate(Table, true);
+        Assert.Throws<InvalidOperationException>(() => options.Validate(Table, false));
+        Assert.Throws<InvalidOperationException>(() => options.Validate("other-table", true));
+        options.ProfilePath = "/home/dokker/.aws/config";
+        Assert.Throws<InvalidOperationException>(() => options.Validate(Table, true));
+        options.ProfilePath = null;
+        Assert.Throws<InvalidOperationException>(() => BuildRuntimeClient.CreateSource(options, name =>
+            name is "AWS_ACCESS_KEY_ID" or "AWS_SECRET_ACCESS_KEY" ? "synthetic" : null));
+        var session = BuildRuntimeClient.CreateSource(options, name => name switch
+        {
+            "AWS_ACCESS_KEY_ID" => "key", "AWS_SECRET_ACCESS_KEY" => "secret", "AWS_SESSION_TOKEN" => "token", _ => null
+        });
+        Assert.IsType<SessionAWSCredentials>(session);
+        var checkedSession = new VerifiedBuildCredentials(session,
+            _ => Task.FromResult<(string?, string?)>((Account, $"arn:aws:sts::{Account}:assumed-role/{dataTester}/fixture")),
+            expectedRole: dataTester);
+        Assert.Equal("token", (await checkedSession.GetCredentialsAsync()).Token);
+        var wrongRole = new VerifiedBuildCredentials(session,
+            _ => Task.FromResult<(string?, string?)>((Account, Arn)), expectedRole: dataTester);
+        await Assert.ThrowsAsync<BuildRuntimeUnavailableException>(wrongRole.GetCredentialsAsync);
+    }
+
+    [Fact]
     public void SelectedProviderNeverFallsBackToAmbientCredentials()
     {
         var options = Valid();

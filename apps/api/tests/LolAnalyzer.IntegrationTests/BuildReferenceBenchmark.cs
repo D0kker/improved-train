@@ -64,8 +64,10 @@ internal static class BuildReferenceBenchmark
             scenario.Phase = "D_update";
             var complete = snapshot with { IsTimelineComplete = true };
             var update = await repository.SaveAsync(complete, token);
-            Assert.Equal(11, update.Written);
-            Assert.Equal(100, update.AlreadyPresent);
+            // F5A upgrades the 100 timeline rows from recordComplete=false to true,
+            // as well as the ten participant rows and match metadata.
+            Assert.Equal(111, update.Written);
+            Assert.Equal(0, update.AlreadyPresent);
             Assert.Equal(0, update.Failed);
             scenario.Phase = "C_idempotent";
             var duplicate = await repository.SaveAsync(complete, token);

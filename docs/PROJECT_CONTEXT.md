@@ -1,6 +1,21 @@
 # Contexto vivo del proyecto
 
-## F5A — captura integral sintética implementada (2026-12-09)
+## F5A — captura integral sintética validada en Development (2026-12-09)
+
+SSO DataTester verificado por STS; backend temporal en Development respondió
+`/health/ready` en loopback con caché SSO oculta. El flujo productivo de captura
+con Riot simulado y DynamoDB Development real persistió una partida de diez
+participantes y 100 eventos, recuperó un timeline parcial, evitó consultas
+redundantes al mock Riot desde los diez jugadores y limpió 124 claves por
+manifiesto con lecturas consistentes y convergencia del GSI. Para la fixture
+comparable: 121 WRU de tabla, 20 WRU de GSI y 70.613 bytes estimados de
+almacenamiento; diez consultas repetidas consumieron 65,5 RRU. Release,
+DynamoDB Local y AWS sintético aprobaron. Evidencia y comandos:
+[resultados F5A](BUILD_INTELLIGENCE_F5A_RESULTS.md). GO técnico de F5A
+sintética; #114 sigue bloqueando datos Riot reales, backfill y API pública.
+IAM Roles Anywhere/PKI siguen aplazados en #155.
+
+## F5A — implementación inicial de captura integral (2026-12-09)
 
 El flujo on-demand captura partidas finalizadas con diez participantes únicos
 repartidos en dos equipos de cinco. Guarda un único `MATCH` y diez filas
@@ -24,10 +39,8 @@ adicional. La lectura eventual estima 1.5 RRU para el snapshot y 0.5 RRU para el
 estado META; timeline y valores reales pueden incrementar el coste. No es
 medición AWS.
 
-F5A sigue sin activar la persistencia ni la ingesta real. #114 continúa como
-bloqueo; conexión temporal con DataTester y cualquier ejecución AWS/Riot quedan
-pendientes de autorización y resolución del bloqueo. IAM Roles Anywhere/PKI
-permanecen aplazados en #155.
+La ingesta real permanece deshabilitada. #114 continúa como bloqueo para datos
+Riot reales. IAM Roles Anywhere/PKI permanecen aplazados en #155.
 
 ## F4C — entrega IAM v5 y PKI Docker lista (2026-12-09)
 
