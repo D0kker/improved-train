@@ -14,8 +14,12 @@ export function championIconPath(championId: number): string | null {
     : null;
 }
 
-export function championCatalogUrl(version: string): string {
-  return `https://ddragon.leagueoflegends.com/cdn/${dataDragonVersion(version)}/data/en_US/champion.json`;
+export function championCatalogUrl(
+  version: string,
+  locale: "es" | "en" | "pt-BR" = "en",
+): string {
+  const language = { es: "es_MX", en: "en_US", "pt-BR": "pt_BR" }[locale];
+  return `https://ddragon.leagueoflegends.com/cdn/${dataDragonVersion(version)}/data/${language}/champion.json`;
 }
 
 export function championImageUrl(

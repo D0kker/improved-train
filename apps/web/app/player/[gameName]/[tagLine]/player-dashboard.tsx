@@ -4,9 +4,11 @@ import Link from "next/link";
 import { PlayerRanked } from "@/src/player-ranked";
 import { ProfileIcon } from "@/src/profile-icon";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { apiErrorMessageKey, type ApiErrorMessageKey } from "@/src/i18n/errors";
 import {
-  ApiError,
   fetchJson,
+  ApiError,
   playerActiveGamePath,
   type ActiveGame,
   type AnalysisCoverage,
@@ -19,8 +21,9 @@ import {
   matchDetailPath,
 } from "@/src/api";
 import { formatDashboardDate } from "@/src/dashboard-presentation";
-import { formatDate, formatDuration, queueLabel } from "@/src/format";
+import { formatDuration, queueLabel } from "@/src/format";
 import { ChampionIcon } from "@/src/champion-icon";
+import { MatchInventory, useItemCatalog } from "@/src/match-inventory";
 import { platformRegionName } from "@/src/platform-region";
 import {
   canContinueRecentMatches,
@@ -30,6 +33,7 @@ import {
 
 import { SiteHeader } from "@/src/site-header";
 import {
+  AdSlot,
   Badge,
   Button,
   Card,
@@ -37,9 +41,9 @@ import {
 } from "@/src/design-system";
 
 import {
+  CompetitiveChampions,
   CompetitivePerformance,
   CompetitiveRelationships,
-  CompetitiveCoverage,
 } from "@/src/competitive-sections";
 import {
   loadedMatches,
@@ -65,17 +69,15 @@ interface DashboardData {
 }
 
 type LoadingStep = "lookup" | "sync" | "results";
-const loadingCopy: Record<LoadingStep, string> = {
-  lookup: "Resolviendo el Riot ID…",
-  sync: "Consultando tus últimas 5 partidas…",
-  results: "Construyendo el resumen…",
-};
-
 export function PlayerDashboard({
   gameName,
   tagLine,
   platformRegion,
 }: PlayerDashboardProps) {
+  const t = useTranslations("dashboard");
+  const common = useTranslations("common");
+  const errorT = useTranslations("errors");
+  const locale = useLocale();
   const [data, setData] = useState<DashboardData | null>(null);
   const [step, setStep] = useState<LoadingStep>("lookup");
   const [error, setError] = useState<string | null>(null);
@@ -93,6 +95,51 @@ export function PlayerDashboard({
   const requestController = useRef<AbortController | null>(null);
   const historyController = useRef<AbortController | null>(null);
   const historyRequestInFlight = useRef(false);
+  const activeRequest = useRef<AbortSignal | null>(null);
+
+  const checkActiveGame = useCallback(
+    async (player: PlayerLookup, signal: AbortSignal) => {
+      if (
+        signal.aborted ||
+        (activeRequest.current && !activeRequest.current.aborted)
+      )
+        return;
+      activeRequest.current = signal;
+      setActiveGameError(null);
+      setIsLoadingActiveGame(true);
+      try {
+        const activeGame = await fetchJson<ActiveGame | null>(
+          playerActiveGamePath(player.puuid, player.platformRegion),
+          { signal },
+        );
+        if (!signal.aborted)
+          setData((current) =>
+            current &&
+            isCurrentPlayerRequest(
+              current.player.puuid,
+              player.puuid,
+              signal.aborted,
+            )
+              ? { ...current, activeGame }
+              : current,
+          );
+      } catch (error: unknown) {
+        if (!signal.aborted)
+          setActiveGameError(
+            error instanceof ApiError &&
+              (error.status === 401 || error.status === 403)
+              ? t("activeRestricted")
+              : t("noActiveError"),
+          );
+      } finally {
+        if (activeRequest.current === signal) {
+          activeRequest.current = null;
+          if (!signal.aborted) setIsLoadingActiveGame(false);
+        }
+      }
+    },
+    [t],
+  );
 
   const load = useCallback(async () => {
     requestController.current?.abort();
@@ -141,45 +188,15 @@ export function PlayerDashboard({
           : null,
       );
 
-      setIsLoadingActiveGame(true);
-      void fetchJson<ActiveGame | null>(
-        playerActiveGamePath(result.player.puuid, result.player.platformRegion),
-        { signal },
-      )
-        .then((activeGame) => {
-          if (signal.aborted) return;
-          setData((current) =>
-            current &&
-            isCurrentPlayerRequest(
-              current.player.puuid,
-              result.player.puuid,
-              signal.aborted,
-            )
-              ? { ...current, activeGame }
-              : current,
-          );
-        })
-        .catch((activeGameRequestError: unknown) => {
-          if (!signal.aborted) {
-            setActiveGameError(
-              messageFor(
-                activeGameRequestError,
-                "No se pudo comprobar si hay una partida en curso.",
-              ),
-            );
-          }
-        })
-        .finally(() => {
-          if (!signal.aborted) setIsLoadingActiveGame(false);
-        });
+      void checkActiveGame(result.player, signal);
     } catch (requestError) {
       if (signal?.aborted) return;
       setIsStale(true);
-      setError(messageFor(requestError, "No pudimos cargar este jugador."));
+      setError(messageFor(requestError, t("noPlayer"), errorT, "player"));
     } finally {
       if (!signal?.aborted) setIsLoading(false);
     }
-  }, [gameName, platformRegion, tagLine]);
+  }, [gameName, platformRegion, tagLine, t, errorT, checkActiveGame]);
 
   useEffect(() => {
     let isCurrentEffect = true;
@@ -263,9 +280,7 @@ export function PlayerDashboard({
       });
     } catch (requestError) {
       if (!controller.signal.aborted) {
-        setAdditionalError(
-          messageFor(requestError, "No se pudieron cargar más partidas."),
-        );
+        setAdditionalError(messageFor(requestError, t("moreError"), errorT));
         setRetryingMatchWindow(true);
       }
     } finally {
@@ -274,11 +289,19 @@ export function PlayerDashboard({
         historyRequestInFlight.current = false;
       }
     }
-  }, [data, hasMoreMatches, nextMatchStart]);
+  }, [data, errorT, hasMoreMatches, nextMatchStart, t]);
 
   return (
     <>
-      <SiteHeader actionLabel="Nueva búsqueda" />
+      <SiteHeader
+        actionLabel={common("newSearch")}
+        navigationItems={[
+          { label: t("history"), href: "#matches-title" },
+          { label: t("relationships"), href: "#relationships-title" },
+          { label: t("performance"), href: "#performance-title" },
+          { label: t("activeGame"), href: "#active-game-title" },
+        ]}
+      />
       <main
         className="dashboard-shell player-dashboard-shell"
         id="main-content"
@@ -303,6 +326,7 @@ export function PlayerDashboard({
                     <Badge variant="info" className="profile-region">
                       {platformRegionName(
                         data?.player.platformRegion || platformRegion,
+                        locale,
                       )}
                     </Badge>
                   </div>
@@ -317,110 +341,82 @@ export function PlayerDashboard({
                     loading={isLoading}
                     onClick={() => void load()}
                   >
-                    {isLoading ? "Actualizando…" : "Actualizar cinco partidas"}
+                    {isLoading ? t("updating") : t("update")}
                   </Button>
                   {data ? (
                     <p className="profile-freshness">
                       {data.summary.matchesAnalyzed > 0 ? (
                         <>
-                          {isStale ? "Consulta anterior. " : ""}Última partida:{" "}
+                          {isStale ? `${t("previous")} ` : ""}
+                          {t("lastMatch")}{" "}
                           <time dateTime={data.summary.dataUpdatedAt}>
-                            {formatDashboardDate(data.summary.dataUpdatedAt)}
+                            {formatDashboardDate(
+                              data.summary.dataUpdatedAt,
+                              locale,
+                            )}
                           </time>
                         </>
                       ) : (
-                        "Sin partidas recuperadas"
+                        t("noMatches")
                       )}
                     </p>
                   ) : null}
                 </div>
+                <aside
+                  className="competitive-session profile-session-inline"
+                  aria-label={t("sessionStatus")}
+                >
+                  {data ? (
+                    <>
+                      <ActiveGameStatus
+                        game={data.activeGame}
+                        error={activeGameError}
+                        isLoading={isLoadingActiveGame}
+                        ownerPuuid={data.player.puuid}
+                        platformRegion={data.player.platformRegion}
+                        onRetry={() => {
+                          const controller = requestController.current;
+                          if (!controller || controller.signal.aborted) return;
+                          void checkActiveGame(data.player, controller.signal);
+                        }}
+                      />
+                      <div className="competitive-session-meta">
+                        <p>
+                          {isLoading
+                            ? t("loadingActive")
+                            : isStale
+                              ? t("staleKept")
+                              : t("available")}
+                        </p>
+                        <a href="#matches-title">
+                          <span>
+                            {t("loadedMatches", {
+                              count: data.matches.items.length,
+                            })}
+                          </span>
+                          <span>{t("historyLink")}</span>
+                        </a>
+                      </div>
+                    </>
+                  ) : (
+                    <p>{t("waiting")}</p>
+                  )}
+                </aside>
               </Card>
             </section>
-
-            <aside
-              className="competitive-session"
-              aria-label="Estado de partida y consulta"
-            >
-              {data ? (
-                <>
-                  <ActiveGameStatus
-                    game={data.activeGame}
-                    error={activeGameError}
-                    isLoading={isLoadingActiveGame}
-                    ownerPuuid={data.player.puuid}
-                    platformRegion={data.player.platformRegion}
-                    onRetry={() => {
-                      const controller = requestController.current;
-                      if (!controller || controller.signal.aborted) return;
-                      setActiveGameError(null);
-                      setIsLoadingActiveGame(true);
-                      void fetchJson<ActiveGame | null>(
-                        playerActiveGamePath(
-                          data.player.puuid,
-                          data.player.platformRegion,
-                        ),
-                        { signal: controller.signal },
-                      )
-                        .then((game) =>
-                          setData((current) =>
-                            !controller.signal.aborted &&
-                            current?.player.puuid === data.player.puuid
-                              ? { ...current, activeGame: game }
-                              : current,
-                          ),
-                        )
-                        .catch((activeError: unknown) => {
-                          if (!controller.signal.aborted)
-                            setActiveGameError(
-                              messageFor(
-                                activeError,
-                                "No se pudo comprobar si hay una partida en curso.",
-                              ),
-                            );
-                        })
-                        .finally(() => {
-                          if (!controller.signal.aborted)
-                            setIsLoadingActiveGame(false);
-                        });
-                    }}
-                  />
-                  <div className="competitive-session-meta">
-                    <p>
-                      {isLoading
-                        ? "Actualizando consulta…"
-                        : isStale
-                          ? "Consulta anterior conservada"
-                          : "Consulta disponible"}
-                    </p>
-                    <a href="#matches-title">
-                      <span>{data.matches.items.length} partidas cargadas</span>
-                      <span>Ver historial →</span>
-                    </a>
-                  </div>
-                </>
-              ) : (
-                <p>Esperando resultados del jugador…</p>
-              )}
-            </aside>
           </div>
           {isLoading && !data ? <LoadingPanel step={step} /> : null}
           {error ? (
             <section className="message-panel error-panel" role="alert">
               <div>
                 <p className="eyebrow">
-                  {isStale && data
-                    ? "No se pudo actualizar"
-                    : "No se pudo completar la consulta"}
+                  {isStale && data ? t("updateFailed") : t("queryFailed")}
                 </p>
                 <h2>{error}</h2>
-                <p>
-                  {isStale && data
-                    ? "Se conserva la consulta anterior. La fecha mostrada corresponde a la partida más reciente, no al momento de esta actualización."
-                    : "Revisa el Riot ID y la región seleccionada; puedes volver a intentarlo."}
-                </p>
+                <p>{isStale && data ? t("staleDetails") : t("retryAdvice")}</p>
               </div>
               <Button variant="secondary" onClick={() => void load()}>
-                Reintentar
+                {common("retry")}
               </Button>
             </section>
           ) : null}
@@ -434,34 +430,57 @@ export function PlayerDashboard({
                 </p>
               )}
               <CompetitivePerformance windows={data.windows} />
-              <CompetitiveRelationships
-                windows={data.windows}
-                owner={data.player.puuid}
-                region={data.player.platformRegion}
-              />
-
-              {additionalError ? (
-                <p className="warning-banner" role="status">
-                  {additionalError} Puedes volver a intentar este mismo bloque.
-                </p>
-              ) : null}
-
-              <MatchHistory
-                matches={data.matches}
-                coverageStatus={data.coverage.status}
-                ownerPuuid={data.player.puuid}
-                isLoadingMore={isLoadingMoreMatches}
-                hasMore={hasMoreMatches}
-                retryingWindow={retryingMatchWindow}
-                platformRegion={data.player.platformRegion}
-                returnProfile={{
-                  gameName: data.player.gameName,
-                  tagLine: data.player.tagLine,
-                }}
-                onLoadMore={loadMoreMatches}
-                disabled={isLoading}
-              />
-              <CompetitiveCoverage windows={data.windows} />
+              <div className="dashboard-promo-strip echo-ad-slot echo-ad-leaderboard">
+                <AdSlot
+                  placement="leaderboard"
+                  variant="leaderboard"
+                  reserve
+                  reservedHeight={90}
+                />
+              </div>
+              <div className="dashboard-lower-grid">
+                <section className="dashboard-history-column">
+                  {additionalError ? (
+                    <p className="warning-banner" role="status">
+                      {additionalError} Puedes volver a intentar este mismo
+                      bloque.
+                    </p>
+                  ) : null}
+                  <MatchHistory
+                    matches={data.matches}
+                    coverageStatus={data.coverage.status}
+                    ownerPuuid={data.player.puuid}
+                    isLoadingMore={isLoadingMoreMatches}
+                    hasMore={hasMoreMatches}
+                    retryingWindow={retryingMatchWindow}
+                    platformRegion={data.player.platformRegion}
+                    returnProfile={{
+                      gameName: data.player.gameName,
+                      tagLine: data.player.tagLine,
+                    }}
+                    onLoadMore={loadMoreMatches}
+                    disabled={isLoading}
+                  />
+                </section>
+                <aside className="dashboard-secondary-column">
+                  <CompetitiveChampions windows={data.windows} />
+                  <div className="echo-ad-slot echo-ad-rectangle">
+                    <AdSlot
+                      placement="rectangle"
+                      variant="rectangle"
+                      reserve
+                      reservedHeight={250}
+                    />
+                  </div>
+                </aside>
+              </div>
+              <section className="dashboard-relationships-section">
+                <CompetitiveRelationships
+                  windows={data.windows}
+                  owner={data.player.puuid}
+                  region={data.player.platformRegion}
+                />
+              </section>
             </>
           ) : null}
         </div>
@@ -485,6 +504,8 @@ function ActiveGameStatus({
   platformRegion?: string;
   onRetry: () => void;
 }) {
+  const t = useTranslations("dashboard");
+  const locale = useLocale();
   if (!game) {
     return (
       <section
@@ -494,28 +515,23 @@ function ActiveGameStatus({
       >
         <div>
           <h2 className="eyebrow" id="active-game-title">
-            Partida en curso
+            {t("activeGame")}
           </h2>
           <p className="muted-copy">
-            {isLoading
-              ? "Comprobando si hay una partida en curso…"
-              : (error ?? "No se detectó una partida en curso")}
+            {isLoading ? t("checkingActive") : (error ?? t("noActive"))}
           </p>
           {!isLoading && !error ? (
-            <span className="sr-only">
-              Este estado corresponde a la última consulta y no indica que el
-              jugador esté desconectado.
-            </span>
+            <span className="sr-only">{t("notDisconnected")}</span>
           ) : null}
         </div>
-        {error ? (
+        {!isLoading ? (
           <Button
             variant="secondary"
             disabled={isLoading}
             loading={isLoading}
             onClick={onRetry}
           >
-            Volver a comprobar
+            {t("checkAgain")}
           </Button>
         ) : null}
       </section>
@@ -531,36 +547,36 @@ function ActiveGameStatus({
       >
         <div>
           <h2 className="eyebrow" id="active-game-title">
-            Partida en curso
+            {t("activeGame")}
           </h2>
           <p className="muted-copy">
-            {queueLabel(game.queueId)} · iniciada{" "}
-            {formatDate(game.gameStartTime)}
+            {isLoading ? t("checkingActive") : queueLabel(game.queueId, locale)}
           </p>
         </div>
         <div className="active-game-actions">
           <strong>
-            {formatDuration(game.gameLengthSeconds)} transcurridos
+            {t("elapsedDuration", {
+              duration: formatDuration(game.gameLengthSeconds, locale),
+            })}
           </strong>
           <Link
             className="primary-button"
             href={`/match/live?ownerPuuid=${encodeURIComponent(ownerPuuid)}${platformRegion ? `&platformRegion=${encodeURIComponent(platformRegion)}` : ""}`}
           >
-            Ver partida en curso →
+            {t("viewActiveGame")} →
           </Link>
         </div>
       </section>
       {error ? (
         <div className="warning-banner" role="status">
-          No se pudo actualizar la comprobación. Se conserva el resultado
-          anterior.
+          {t("activeCheckStale")}
           <Button
             variant="ghost"
             disabled={isLoading}
             loading={isLoading}
             onClick={onRetry}
           >
-            Volver a comprobar
+            {t("checkAgain")}
           </Button>
         </div>
       ) : null}
@@ -569,17 +585,20 @@ function ActiveGameStatus({
 }
 
 function LoadingPanel({ step }: { step: LoadingStep }) {
+  const t = useTranslations("dashboard");
+  const loadingCopy = {
+    lookup: t("lookup"),
+    sync: t("sync"),
+    results: t("results"),
+  };
   return (
     <section className="loading-panel" role="status" aria-live="polite">
       <span className="spinner" aria-hidden="true" />
       <div>
-        <p className="eyebrow">Preparando el análisis</p>
+        <p className="eyebrow">{t("preparing")}</p>
         <h2>{loadingCopy[step]}</h2>
-        <p>Consultando las últimas 5 partidas del jugador.</p>
-        <p>
-          Al abrir una partida se analizarán 5 partidas anteriores del jugador y
-          3 de cada uno de los otros 9 participantes.
-        </p>
+        <p>{t("loadingFive")}</p>
+        <p>{t("deepAnalysisScope")}</p>
       </div>
     </section>
   );
@@ -608,117 +627,131 @@ function MatchHistory({
   onLoadMore: () => void;
   disabled: boolean;
 }) {
+  const t = useTranslations("dashboard");
+  const common = useTranslations("common");
+  const locale = useLocale();
   const [filter, setFilter] = useState("all");
+  const hasItems = matches.items.some(
+    (match) =>
+      (Array.isArray(match.itemIds) && match.itemIds.length === 7) ||
+      Number.isInteger(match.roleBoundItemId),
+  );
+  const catalog = useItemCatalog(locale, hasItems);
   const visible = filterMatches(matches.items, filter);
   return (
     <section className="player-match-history" aria-labelledby="matches-title">
-      <div className="section-title-row">
-        <div>
-          <p className="eyebrow">Historial</p>
-          <h2 id="matches-title">Partidas recientes</h2>
-        </div>
-        <p className="section-note">
-          {matches.items.length.toLocaleString("es-PA")} partidas cargadas
-        </p>
-      </div>
-
-      <div
-        className="competitive-filters"
-        role="group"
-        aria-label="Filtrar resultados"
-      >
-        {[
-          ["all", "Todas"],
-          ["wins", "Victorias"],
-          ["losses", "Derrotas"],
-        ].map(([value, label]) => (
-          <Button
-            key={value}
-            variant="ghost"
-            aria-pressed={filter === value}
-            onClick={() => setFilter(value)}
+      <header className="section-title-row player-history-header">
+        <h2 id="matches-title">{t("recentMatches")}</h2>
+        <div className="player-history-actions">
+          <div
+            className="competitive-filters player-history-filters"
+            role="group"
+            aria-label={t("filterResults")}
           >
-            {label}
-          </Button>
-        ))}
-      </div>
+            {[
+              ["all", t("all")],
+              ["wins", t("wins")],
+              ["losses", t("losses")],
+            ].map(([value, label]) => (
+              <Button
+                key={value}
+                variant="ghost"
+                aria-pressed={filter === value}
+                onClick={() => setFilter(value)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+          <p className="section-note">
+            {t("loadedMatches", {
+              count: matches.items.length.toLocaleString(locale),
+            })}
+          </p>
+        </div>
+      </header>
       {matches.items.length > 0 && !visible.length && (
-        <p role="status">
-          No hay partidas cargadas que coincidan con este filtro.
-        </p>
+        <p role="status">{t("filterEmpty")}</p>
       )}
       {matches.items.length === 0 ? (
         <UiEmptyState
           className="player-history-empty"
           title={
             coverageStatus === "error"
-              ? "No se pudieron cargar partidas"
-              : "No hay partidas disponibles en esta consulta"
+              ? t("matchesFailed")
+              : t("noMatchesQuery")
           }
           description={
             coverageStatus === "error" || coverageStatus === "partial"
-              ? "La consulta no pudo recuperar toda la información. Revisa la cobertura y vuelve a intentarlo."
-              : "No hay partidas elegibles en la ventana consultada. Esto no describe todo el historial de la cuenta."
+              ? t("partialHistory")
+              : t("noEligible")
           }
         />
       ) : (
         <div className="match-list">
           {visible.map((match) => (
             <article key={match.riotMatchId} className="competitive-match">
-              <Link
+              <div
                 className={`match-card ${match.win === true ? "win" : match.win === false ? "loss" : "unknown"}`}
-                href={matchDetailPath(
-                  match.riotMatchId,
-                  ownerPuuid,
-                  platformRegion,
-                  returnProfile,
-                )}
-                key={match.riotMatchId}
               >
-                <Badge
-                  variant={
-                    match.win === true
-                      ? "success"
+                <div className="match-result-champion">
+                  <Badge
+                    variant={
+                      match.win === true
+                        ? "success"
+                        : match.win === false
+                          ? "error"
+                          : "neutral"
+                    }
+                    className="result-badge"
+                  >
+                    {match.win === true
+                      ? common("victory")
                       : match.win === false
-                        ? "error"
-                        : "neutral"
-                  }
-                  className="result-badge"
-                >
-                  {match.win === true
-                    ? "Victoria"
-                    : match.win === false
-                      ? "Derrota"
-                      : "Resultado no disponible"}
-                </Badge>
-                <div className="match-champion">
+                        ? common("defeat")
+                        : common("resultUnavailable")}
+                  </Badge>
                   <ChampionIcon
                     championId={match.championId}
                     championName={match.championName}
                   />
-                  <span className="match-champion-copy">
-                    <strong>{match.championName}</strong>
-                    <span>{queueLabel(match.queueId)}</span>
+                </div>
+                <div className="match-history-info">
+                  <strong>{match.championName}</strong>
+                  <span>{queueLabel(match.queueId, locale)}</span>
+                  <span className="match-history-combat">
+                    <strong>
+                      {match.kills} / {match.deaths} / {match.assists}
+                    </strong>{" "}
+                    ·{" "}
+                    <span className="match-kda-ratio">
+                      KDA{" "}
+                      {Number.isFinite(kda(match))
+                        ? kda(match).toFixed(2)
+                        : "—"}
+                    </span>{" "}
+                    · {formatDuration(match.gameDurationSeconds, locale)}
                   </span>
                 </div>
-                <div className="kda">
-                  <strong>
-                    {match.kills} / {match.deaths} / {match.assists}
-                  </strong>
-                  <span>K / D / A</span>
-                  <span className="match-kda-ratio">
-                    KDA{" "}
-                    {Number.isFinite(kda(match)) ? kda(match).toFixed(2) : "—"}
-                  </span>
-                </div>
-                <div className="match-meta">
-                  <span>{formatDuration(match.gameDurationSeconds)}</span>
-                  <span>{formatDashboardDate(match.gameStartTimestamp)}</span>
-                </div>
-                <span className="card-action">
-                  Analizar encuentros <span aria-hidden="true">→</span>
-                </span>
-              </Link>
+                <MatchInventory
+                  ids={match.itemIds}
+                  roleBoundItemId={match.roleBoundItemId}
+                  teamPosition={match.teamPosition}
+                  catalog={catalog}
+                />
+                <Link
+                  className="card-action"
+                  href={matchDetailPath(
+                    match.riotMatchId,
+                    ownerPuuid,
+                    platformRegion,
+                    returnProfile,
+                  )}
+                  aria-label={`${match.win === true ? common("victory") : match.win === false ? common("defeat") : common("resultUnavailable")} · ${match.championName} · ${t("analyzeEncounters")}`}
+                >
+                  {t("analyzeEncounters")} <span aria-hidden="true">→</span>
+                </Link>
+              </div>
             </article>
           ))}
         </div>
@@ -733,18 +766,34 @@ function MatchHistory({
           >
             {isLoadingMore
               ? retryingWindow
-                ? "Reintentando este bloque…"
-                : "Cargando partidas…"
+                ? t("retrying")
+                : t("loadingMatches")
               : retryingWindow
-                ? "Reintentar este bloque de cinco"
-                : "Cargar cinco partidas más"}
+                ? t("retryWindow")
+                : t("loadMore")}
           </Button>
+        </div>
+      ) : null}
+      {matches.items.length > 0 ? (
+        <div className="echo-ad-slot echo-ad-in-feed">
+          <AdSlot
+            placement="in-feed"
+            variant="in-feed"
+            reserve
+            reservedHeight={180}
+          />
         </div>
       ) : null}
     </section>
   );
 }
 
-function messageFor(error: unknown, fallback: string): string {
-  return error instanceof ApiError ? error.message : fallback;
+function messageFor(
+  error: unknown,
+  fallback: string,
+  translate: (key: ApiErrorMessageKey) => string,
+  context: "player" | "match" | "general" = "general",
+): string {
+  const key = apiErrorMessageKey(error, context);
+  return key ? translate(key) : fallback;
 }

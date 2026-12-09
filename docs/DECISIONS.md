@@ -424,6 +424,21 @@ Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos n
 - Razón: Account-V1/Match-V5 no proporcionan rango actual. El PO lo solicita como dato secundario que no debe bloquear historial o análisis profundo. Un vacío exitoso y un fallo upstream tienen semánticas distintas.
 - Consecuencias: una llamada nominal adicional por miss, con posibles reintentos existentes dentro del presupuesto. Snapshot con fecha, degradación a «Rango no disponible» y reintento manual; ninguna persistencia funcional. API anterior mantiene dashboard nuevo sin rango. Emblemas oficiales del mismo origen, fallback neutral y atribución. No autoriza despliegue.
 - Evidencia: `docs/T04_11_DASHBOARD_UX_RANKED.md`; catálogo oficial League-V4 consultado el 2026-10-29.
+
+## D-045 — Inventario de Match-V5 mediante sprites compartidos
+
+- Fecha: 2026-11-30. Estado: implementación en revisión, sin despliegue.
+- Decisión: incorporar al historial los siete identificadores opcionales del participante consultado y representar los objetos mediante catálogo Data Dragon localizado y láminas same-origin cacheadas.
+- Razón: presentar la evidencia ya disponible sin una consulta Riot nueva ni descargar un recurso externo por cada objeto.
+- Consecuencias: campos ausentes o inválidos producen inventario desconocido; un objeto no presente en el catálogo versionado permanece desconocido. No cambia el cálculo histórico ni garantiza cobertura de objetos de versiones distintas.
+
+## ECHO-HOME-FIX — Spectator-V5 con PUUID (2026-12-09)
+
+- Estado: implementada en rama, pendiente de revisión.
+- Decisión: consultar Spectator-V5 directamente con encryptedPUUID; solo 404 del endpoint de Spectator representa ausencia. El endpoint local active-game presenta 401/403 upstream como 403 seguro; el resto conserva middleware y límites existentes.
+- Razón: el contrato oficial requiere PUUID pese al nombre histórico by-summoner. Un Summoner ID puede producir falsos negativos y el lookup previo agrega otra fuente de ausencia incorrecta.
+- Consecuencias: se elimina un lookup del owner; sin caché de estado activo, sin cambios a participantes anónimos ni a otros endpoints. 403 no distingue credencial de restricción. Validación real pendiente por 403 de Account-V1. [Evidencia](releases/ECHO_HOME_FIX.md).
+
 ## D-050 — API histórica fail-closed y contrato parametrizado
 
 - Fecha: 2026-12-08

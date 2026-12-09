@@ -65,7 +65,12 @@ public sealed class OnDemandAnalysisService(
                 var own = match.Participants.First(candidate => candidate.Puuid == puuid);
                 return new PlayerMatchListItem(match.RiotMatchId, match.QueueId, match.GameStartTimestamp, match.GameDurationSeconds,
                     own.ChampionId, own.ChampionName, own.Kills, own.Deaths, own.Assists, own.Win)
-                { Evidence = RequestAnalysisCalculator.Evidence(match, puuid, platformRegion) };
+                {
+                    Evidence = RequestAnalysisCalculator.Evidence(match, puuid, platformRegion),
+                    ItemIds = own.CompleteItemIds,
+                    RoleBoundItemId = own.RoleBoundItemId,
+                    TeamPosition = own.TeamPosition,
+                };
             }).ToArray()), RequestAnalysisCalculator.Encounters(puuid, matches), coverage);
         metrics.RecordStage("search.calculate", Stopwatch.GetElapsedTime(calculation));
         cancellationToken.ThrowIfCancellationRequested();

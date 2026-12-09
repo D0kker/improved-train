@@ -1,3 +1,49 @@
+## BUILD-INTEL — integración a main
+
+- [x] Incorporar `origin/main` sin perder Echo UI; conservar la captura integral
+  de diez participantes y las flags de ingesta real apagadas.
+- [x] Validar Release, suites backend, DynamoDB Local, frontend completo,
+  Compose y `git diff --check` en la rama integrada.
+- [ ] Confirmar PR y checks obligatorios antes de fusionar a main.
+- [ ] Registrar SHA final de main y actualizar #155; #114 y F5B siguen abiertos.
+
+## RELEASE-09 — cierre visual aprobado por el PO
+
+- [x] Aprobación visual de UX-02/03/04 y autorización de integración; frontend aprobado como base, mejoras menores pendientes.
+- [x] Integrar UX-02 mediante #154 conservando ancestry.
+- [x] Reorientar #156 a main y comprobar que solo añade UX-03/04 y documentación de cierre.
+- [ ] Verificar SUCCESS de web/.NET/containers del HEAD final y fusionar #156; su merge commit será la línea base RELEASE-09.
+- [ ] Resolver el HTTP 403 de Riot Account-V1 y validar las funcionalidades con datos reales en una historia posterior.
+- [ ] Continuar historias funcionales desde origin/main actualizado en worktrees independientes.
+
+## ECHO-MATCH-UX-04 — compactación estructural y alineación
+
+- [x] Basar la rama nueva en UX-03 `275d4b0` y verificar ancestry de UX-02/main.
+- [x] Medir Home/Match antes, identificar causas en shell/gaps y aislar los estilos de fila de los `<li>` internos de inventario.
+- [x] Integrar retorno y resumen; distribuir identidad, inventario y KDA con Grid responsive, conservando `MatchInventory`.
+- [x] Ejecutar frontend 134/134, lint, type-check, build, Prettier dirigido y diff-check.
+- [x] Validar Chromium en 1672/1440/1366/1024/768/390 px, accesibilidad por teclado/touch, tooltips, historial expandido, overflow y targets. Capturas: [ECHO-MATCH-UX-04](design/ECHO_MATCH_UX_04/README.md).
+- [x] Construir imagen `echo-match-ux-04-web:75cd505`, actualizar únicamente sandbox 8082 y verificar SHA, health 200, composición visual y rollback; conservar UX-03 detenido.
+- [ ] Revisión y aprobación visual del PO; no fusionar a main antes de la aprobación.
+
+## ECHO-MATCH-UX-02 — detalle de partida e inventarios
+
+- [x] Basar rama/worktree aislados en `origin/main` `196cd707` y conservar los demás worktrees y stashes.
+- [x] Unificar el detalle con Echo, diez inventarios Match-V5, roles históricos, relaciones accesibles e i18n.
+- [x] Validar 134 pruebas frontend, lint, type-check, build; .NET 153 unitarias (2 omitidas), 51 integración (1 omitida), build API y diff-check.
+- [x] Capturar fixtures sintéticos y comprobar 1672/1440/1366/1024/768/390 px; evidencia: [capturas](design/ECHO_MATCH_UX_02/README.md).
+- [x] Publicar la rama y abrir PR #154 Draft hacia main; checks `dotnet`, `web` y `containers` aprobados.
+- [x] Desplegar commit `612f321` al sandbox 8082 para revisión visual, conservando contenedor/imágenes anteriores y rollback.
+- [ ] Obtener revisión/aprobación del PO; no fusionar.
+
+## ECHO-MATCH-UX-03 — compactación del detalle
+
+- [x] Crear worktree `feature/echo-match-ux-03` desde el head remoto de UX-02 `612f321`, conservando worktrees y stash.
+- [x] Reducir el espacio superior y la altura/gaps de filas sin alterar inventario, tooltips, relaciones ni targets accesibles.
+- [x] Ejecutar 134 pruebas, lint, type-check, build, Prettier dirigido (CSS/README) y diff-check.
+- [x] Validar Chromium 1672/1440/1366/1024/768/390 con fixtures, sin overflow ni solapamientos; capturas: [UX-03](design/ECHO_MATCH_UX_03/README.md).
+- [ ] Revisar visualmente con el PO y decidir publicación/preview compartido. No se actualizó 8082.
+
 # Roadmap
 
 Última actualización: 2026-12-09
@@ -95,6 +141,71 @@ La especificación original en `lol_network_analyzer_spec.md` conserva el detall
 - [ ] Aprovisionar dev solo tras aprobación del PO, #114, cuenta, región,
   presupuesto y retención.
 
+## RELEASE-07 — Home final
+
+- [x] Consolidar el Home aprobado en una rama y worktree separados.
+- [x] Preservar los cambios originales y excluir infraestructura/DynamoDB.
+- [ ] Completar pruebas y checks del PR antes de fusionar a main.
+- [ ] Registrar SHA y estado final de la integración en el informe de release.
+
+Última actualización: 2026-11-04
+
+La especificación original en `lol_network_analyzer_spec.md` conserva el detalle. Esta vista registra alcance y evidencia; no convierte ideas futuras en compromisos.
+
+## UX-MATCH-HISTORY-01
+
+- [ ] Revisar visualmente inventario, tooltips y filas a tamaños móvil, tablet y escritorio; integrar y actualizar frontend y backend de preview únicamente con autorización.
+
+## Perfil — jugadores coincidentes
+
+- [ ] Revisar visualmente y con tecnología asistiva las tarjetas, contadores y tooltips en móvil, tablet y escritorio en la preview actualizada.
+
+## RELEASE-07-RC
+
+- [x] Respaldar y reconciliar cambios locales de INTEGRATION-02 y UX-LIVE-01 en worktree persistente.
+- [x] Actualizar Next a 16.4.5 y pasar audit producción, 98 pruebas frontend, lint y tipos.
+- [ ] Resolver espacio libre, completar build web, controles .NET y build de contenedores de CI.
+- [ ] Revisar visualmente 390/768/1440, preparar preview aislado con API simulada y obtener aprobación explícita antes de publicar o desplegar.
+
+## INTEGRATION-02 — reconciliación aislada
+
+- [x] Conservar trabajo local y reconciliar UX-MATCH-01 y UX-PLAYER-01 sobre #108 sin duplicar relaciones ni perder i18n.
+- [x] Ejecutar 44 pruebas focalizadas, lint de archivos afectados y type-check.
+- [ ] Verificar visualmente 390/768/1440 con nombres largos y los tres idiomas.
+- [x] Ejecutar build frontend; terminó correctamente sin desactivar controles.
+- [ ] Resolver aceptación de las insignias de UX-MATCH-01 frente a los estados inline de #108 y completar preparación para PR; no publicar ni fusionar sin instrucción.
+- [ ] Evaluar Next 16.4.5 o posterior compatible y exposición de los avisos 2026-11; no cambiar dependencias sin autorización.
+
+## T04.7.3 / RELEASE-07 — candidata integrada
+
+- [x] Integrar PR #106 (i18n) y #107 (relaciones inline) en `integration/t04-7-2-i18n-relationships`, manteniendo los commits fuente y resolviendo vistas/docs compartidas.
+- [x] Localizar grupos, historial con owner, estados de evidencia y plurales en ES/EN/PT-BR; preservar K/D/A y semántica backend.
+- [x] Repetir `npm ci --offline`, 94/94 tests, lint, TypeScript, build, audit producción cero, Compose y Prettier dirigido.
+- [x] Chromium con fixtures: Home/dashboard/análisis/partida activa en 390/768/1440 y análisis 320/1024; selector, persistencia, recarga, fallback, parcial, vacío, error/reintento, nombres largos y solapamientos sin overflow ni solicitudes externas inesperadas.
+- [x] Documentar contraste focalizado, capturas vigentes, compatibilidad web/API, plan de despliegue web-only y referencia de rollback RELEASE-06.
+- [x] Publicar rama y PR integrado [#108](https://github.com/D0kker/improved-train/pull/108) en Draft hacia main; esperar CI del HEAD final.
+- [ ] Revisar CI final y obtener aprobación del PO; no fusionar ni desplegar sin autorización.
+- Evidencia: [T04.7.2](T04_7_2_INTEGRATION_REPORT.md), [capturas](releases/t04-7-2-captures/README.md), [plan RELEASE-07](releases/ECHO_RELEASE_07_PLAN.md).
+
+## T04.7 — internacionalización
+
+- [x] Crear `feature/t04-7-i18n` desde `origin/main` sin modificar otros worktrees.
+- [x] Integrar locale ES/EN/PT-BR, selector accesible y preferencia persistente en cookie con negociación de idioma del navegador.
+- [x] Traducir las rutas activas y mensajes compartidos; conservar nombres/IDs de Riot y la semántica prudente de coincidencias.
+- [x] Añadir formatos regionales y pruebas de negociación, cookie, selector, plurales, formatos y paridad de catálogos.
+- [x] Validar instalación limpia (`npm ci --offline` por DNS), 88/88 tests, lint, TypeScript, build, audit producción cero, Compose, diff-check y formato dirigido de los archivos modificados.
+- [x] Validar visualmente los tres idiomas a 390/768/1440 px con Chromium y fixtures sintéticos en la rama integrada.
+- [x] Publicar `feature/t04-7-i18n` y abrir PR #106 en Draft a main; CI `41781834674` aprobada. PR #106 sigue Draft/original y no debe fusionarse además del PR integrado.
+- Evidencia y límites: [T04.7](T04_7_INTERNATIONALIZATION.md).
+
+## T04.6.4 — relaciones visibles en equipos
+
+- [x] Mostrar grupos del contrato y conteos de pareja relativos al owner con cobertura explícita.
+- [x] Validar 86 pruebas, lint, tipos, build, audit producción y Compose; capturas sintéticas sin overflow en cinco anchos.
+- [x] Revisión focalizada de contraste y captura en la rama integrada; axe sigue incompleto y no se declara conformidad WCAG integral.
+- [ ] Aprobación visual del PO e integración final; PR #107 continúa abierto como origen, no fusionar además del PR integrado.
+
+
 ## T04.6 — análisis de partida
 
 - [x] Implementar y fusionar diseño #102 e implementación #103 a main (commits `97b1c20`, `61bf116`).
@@ -104,8 +215,8 @@ La especificación original en `lol_network_analyzer_spec.md` conserva el detall
 - [x] Contraste focalizado mínimo texto 7.62:1, foco 3.06:1; axe dejó color-contrast incompleto, sin certificar WCAG integral.
 - [x] `npm audit --omit=dev`: 0 vulnerabilidades de producción; árbol total reportó 16 moderate y 1 high.
 - [ ] Evaluación asistiva integral y aceptación visual final de la interfaz en producción.
-- [ ] RELEASE-06: despliegue web autorizado por separado, smoke tests y comprobación de rollback; API y Redis no se modifican.
-- [ ] Comenzar T04.7 después del cierre de RELEASE-06.
+- [x] RELEASE-06 desplegada según el registro documental del PR #105; API RELEASE-05 y Redis permanecieron intactos. La integración de ese registro documental sigue pendiente.
+- [x] Iniciar T04.7 después del cierre de RELEASE-06; su ejecución está registrada en la sección T04.7 de este roadmap.
 
 ## T04.11 — UX y rango competitivo
 
@@ -362,7 +473,6 @@ Las secciones siguientes conservan hitos históricos. Sus referencias a EF, Redi
 - Contratos aditivos de icono histórico y participantes ligeros implementados en la rama hija de T04.10; validación y publicación registradas en [informe](T04_10_1_DASHBOARD_DATA_CONTRACTS.md).
 - La integración en T04.10 se realizó mediante #98; main y despliegue siguen pendientes de decisión del PO.
 
-
 ## RELEASE-04 — preparación
 
 - [x] Integrar solo #98 en T04.10, validar ambas tareas y documentar compatibilidad API/web, seguridad y rollback.
@@ -370,7 +480,6 @@ Las secciones siguientes conservan hitos históricos. Sus referencias a EF, Redi
 - [x] T04.10.2: recorrido real de navegador en 320/390/768/1024/1440 con fixtures y 16 capturas; ver [plan](releases/ECHO_RELEASE_04_PLAN.md).
 - [ ] Aprobación visual del PO; contraste inconcluso de axe/evaluación asistiva y assets reales pendientes. PR #97 permanece Draft.
 - [ ] Autorización de merge de #97 y despliegue de API/web; ninguna de estas acciones se ejecuta en esta preparación.
-
 
 ## T04.10.3 — refinamiento visual
 
@@ -384,3 +493,8 @@ Las secciones siguientes conservan hitos históricos. Sus referencias a EF, Redi
 ## Mantenimiento detectado en T04.11
 
 - [ ] **P1 — Zod transitivo de desarrollo:** revisar GHSA-mrhx-c7xc-m3w5 y actualización compatible a versión corregida (4.6.6+). Alcance: lockfile/toolchain frontend; aceptación: audit completo sin ese aviso y pruebas/lint/tipos/build aprobados. Depende de revisar el consumidor transitivo; sin cambios mayores, `audit fix --force` ni ampliación funcional. Producción actualmente conserva cero vulnerabilidades.
+
+## ECHO-HOME-FIX (2026-12-09)
+
+- [x] Encabezado con altura intrínseca y grupos responsive; Spectator con PUUID directo y pruebas simuladas.
+- [ ] Revisión del PO de capturas y Draft; confirmar partida real y plataforma cuando la credencial permita Account-V1 (403 actual).

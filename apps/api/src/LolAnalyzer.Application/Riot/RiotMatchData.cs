@@ -41,6 +41,9 @@ public sealed record RiotMatchParticipantData(
     int? RoleBoundItemId = null)
 {
     public int? ProfileIconId { get; init; }
+    public IReadOnlyList<int>? CompleteItemIds => ItemIds is { Count: 7 } items && items.All(item => item is >= 0 and <= 99999)
+        ? items.Select(item => item!.Value).ToArray()
+        : null;
 }
 
 public sealed record RiotPerksData(

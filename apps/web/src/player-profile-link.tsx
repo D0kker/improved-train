@@ -1,25 +1,34 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { playerProfilePath } from "./api";
+import { useTranslations } from "next-intl";
 
 export function PlayerProfileLink({
   compact = false,
   gameName,
   platformRegion,
   tagLine,
+  children,
+  className,
+  title,
 }: {
   compact?: boolean;
   gameName?: string;
   platformRegion?: string;
   tagLine?: string;
+  children?: ReactNode;
+  className?: string;
+  title?: string;
 }) {
+  const t = useTranslations("common");
   if (!gameName || !tagLine) {
     return compact ? (
-      <span>{gameName || "Jugador no identificado"}</span>
+      <span>{gameName || t("unidentifiedPlayer")}</span>
     ) : (
       <span className="player-identity-incomplete">
-        <strong>{gameName || "Jugador no identificado"}</strong>
-        <span>{tagLine ? `#${tagLine}` : "Riot ID no disponible"}</span>
+        <strong>{gameName || t("unidentifiedPlayer")}</strong>
+        <span>{tagLine ? `#${tagLine}` : t("riotIdUnavailable")}</span>
       </span>
     );
   }
@@ -27,18 +36,20 @@ export function PlayerProfileLink({
   const riotId = `${gameName}#${tagLine}`;
   return (
     <Link
-      className={`player-link${compact ? " compact" : ""}`}
       href={playerProfilePath(gameName, tagLine, platformRegion)}
-      aria-label={`Ver resumen de ${riotId}`}
+      aria-label={t("viewSummary", { riotId })}
+      className={`player-link${compact ? " compact" : ""}${className ? ` ${className}` : ""}`}
+      title={title}
     >
-      {compact ? (
-        `${gameName} #${tagLine}`
-      ) : (
-        <>
-          <strong>{gameName}</strong>
-          <span>#{tagLine}</span>
-        </>
-      )}
+      {children ??
+        (compact ? (
+          `${gameName} #${tagLine}`
+        ) : (
+          <>
+            <strong>{gameName}</strong>
+            <span>#{tagLine}</span>
+          </>
+        ))}
     </Link>
   );
 }

@@ -1,3 +1,59 @@
+## BUILD-INTEL — integración de código a main (2026-12-09)
+
+La rama `feature/build-intel-dynamodb` incorporó el `origin/main` que contiene
+Echo UI. La resolución conserva inventarios parciales para la captura histórica
+y entrega a Echo solo inventarios completos de siete posiciones. Build
+Intelligence permanece deshabilitada por defecto: API histórica, persistencia
+real y runtime; no se activa backfill. Las pruebas locales de Release, suites
+.NET, DynamoDB Local, web y Compose aprobaron. La integración a main depende
+del PR y de sus checks obligatorios. #114 sigue bloqueando datos Riot reales;
+F5B e IAM Roles Anywhere/PKI continúan pendientes según #155.
+
+## RELEASE-09 — consolidación de Match UX (2026-12-09)
+
+El PO aprobó UX-02, UX-03 y UX-04 como base visual del frontend Echo, con mejoras menores pendientes; las siguientes historias se enfocan en funcionalidades. UX-02 se integró mediante PR #154 en `9abcc206e1c8c61aa26a4a051a6deb96037b949b`. PR #156 continúa la integración de UX-03/04 hacia main, con CI web, .NET y containers obligatorio antes del merge. El merge commit de #156 será la nueva línea base de RELEASE-09; consultar `origin/main` actualizado para su SHA final.
+
+El árbol de aplicación de `3bf9709` coincide con la revisión desplegada `75cd505`; los cambios posteriores solo documentan evidencia. El HTTP 403 de Riot Account-V1 continúa sin resolver y la validación de datos reales sigue limitada. No se autorizó despliegue para esta release: 8080–8083, imágenes, contenedores y rollback se conservan. Las nuevas historias deben partir del último origin/main con ramas y worktrees independientes.
+
+Auditoría npm de producción: cero vulnerabilidades. Dependabot está deshabilitado en el repositorio; restore/validación .NET se comprueba en Actions. No se incorporan AWS, DynamoDB, cambios de dependencias ni funcionalidades ajenas.
+
+## ECHO-MATCH-UX-04 — compactación estructural (2026-12-09)
+
+Rama `feature/echo-match-ux-04` creada desde UX-03 `275d4b0a3d22b26ce113cda10d07b9b9929fbe47`, cuyo ancestry conserva UX-02 `612f321` y `origin/main` `196cd707`. Se midió primero el dashboard Home y Match: la fila independiente de retorno más el gap del contenedor desplazaban el resumen 33–58 px; el selector `.analysis-team li` también aplicaba grid, padding y bordes a los slots internos de `MatchInventory`. El retorno ahora comparte encabezado con título/cobertura y el layout de filas usa áreas Grid identidad/inventario/KDA con selectors limitados al roster. No cambia contrato, lógica de inventario, API ni llamadas Riot.
+
+Frontend 134/134, lint, type-check, build y Prettier dirigido pasan. Chromium con fixture validó 1672/1440/1366/1024/768/390: título a +5 px del Home desktop/tablet y −8 px móvil; filas desktop 181→137 px; grupos en línea a 8 px y objetivos 44×44; sin overflow. En tablet/móvil inventario queda en la segunda línea; la altura mantiene disclosures históricos, nombres largos y el slot envuelto si hay ocho objetos. Capturas y matriz: [ECHO-MATCH-UX-04](design/ECHO_MATCH_UX_04/README.md).
+
+El sandbox 8082 sirve UX-04 desde la imagen `echo-match-ux-04-web:75cd505`, con revisión `75cd5058b46df063d6f38d03d855935257c94958`; web y API están saludables y responden HTTP 200. Chromium confirmó la composición desplegada a las seis resoluciones, con diez inventarios, sin overflow y targets de 44×44 px. UX-03 permanece detenido y preservado con imagen de rollback; instrucciones: `/tmp/ECHO_MATCH_UX_04_8082_ROLLBACK.md`. No se modificaron 8080/8081/8083 ni main.
+
+## ECHO-MATCH-UX-03 — compactación visual (2026-12-09)
+
+Rama/worktree aislados `feature/echo-match-ux-03`, desde el head remoto de
+ECHO-MATCH-UX-02 `612f321ae37b8f16308755d9668998745953f3d4`. El resumen inicia
+36 px antes en desktop y 12 px antes en móvil. Filas estándar bajan de 204 a
+177 px en desktop y de 199 a 177 px en móvil; el inventario queda a 4 px de la
+identidad, conservando targets de 44 px, catálogo, slots y disclosures.
+Frontend 134/134, lint, type-check, build, Prettier dirigido (CSS y captura README)
+y diff-check aprobados.
+Chromium validó 1672/1440/1366/1024/768/390 sin overflow ni solapamientos.
+Capturas y matriz: [ECHO-MATCH-UX-03](design/ECHO_MATCH_UX_03/README.md).
+Revisión con preview temporal en 127.0.0.1:18085, ya detenido; el sandbox
+8082 conserva ECHO-MATCH-UX-02, sin cambios a 8080/8081/8083.
+
+## ECHO-MATCH-UX-02 — detalle de partida unificado (2026-12-09)
+
+Implementación aislada `feature/echo-match-ux-02` desde `origin/main`
+`196cd7075472d7f85ac364336144bc936cad77dd`. El detalle usa superficies y
+patrones Echo, dos paneles de equipo responsive y diez inventarios finales
+reutilizando el catálogo por locale y `MatchInventory`; relaciones históricas
+secundarias quedan en disclosures accesibles. El contrato de participante
+expone `itemIds` y `roleBoundItemId` opcionales desde Match-V5 sin nuevas
+llamadas Riot. Capturas de fixture sintético y matriz Chromium 1672/1440/1366/
+1024/768/390 en [ECHO-MATCH-UX-02](design/ECHO_MATCH_UX_02/README.md).
+Validación local: frontend 134 tests, lint, type-check, build; .NET 153
+unitarias (2 omitidas), 51 integración (1 omitida), build API y diff-check.
+PR #154 Draft abierto; commit `612f321` desplegado en el sandbox 8082 para
+revisión. El contenedor/API anterior permanece preservado para rollback.
+
 # Contexto vivo del proyecto
 
 ## F5B — activación real preparada, aún NO-GO (2026-12-09)
@@ -179,9 +235,120 @@ rollback y limpieza de `Retain` están en
 No se ejecutó STS ni ninguna llamada AWS autenticada. #114 sigue bloqueando
 datos Riot reales, ingesta, backfill y exposición pública.
 
-## T04.6 — integrada a main; RELEASE-06 pendiente de despliegue
+## ECHO-INVENTORY-FIX — botas verificadas por posición
 
-El PO autorizó integrar los PR #102, #103 y #104, pero **no autorizó el despliegue**. PR #102 (diseño) fue integrado mediante `97b1c20`; PR #103 (implementación) mediante `61bf116`. La implementación incluye resumen, equipos tintados azul/coral, owner dorado, relaciones históricas, grupos prudentes y cobertura. Compatible con API RELEASE-05; sin cambios en backend ni contratos. T04.6.2: Chromium con fixtures en 320/390/768/1024/1440, sin overflow; contraste focalizado texto mínimo 7.62:1 y foco 3.06:1, sin certificar WCAG integral. CI del HEAD de implementación aprobada, 81 pruebas frontend; auditoría de producción sin vulnerabilidades, con 16 moderadas y 1 alta en árbol completo de desarrollo. Capturas actuales: [T04.6.2](releases/t04-6-captures/t04-6.2/). El release aún requiere despliegue autorizado y smoke tests. Plan: [RELEASE-06](releases/ECHO_RELEASE_06_PLAN.md).
+
+El historial propaga `teamPosition` de Match-V5 hasta el Home. Solo se
+renderiza la posición adicional si la fila indica `BOTTOM`, el ID de misión
+es válido y el catálogo Data Dragon marca ese objeto con la etiqueta
+`Boots`. Si el catálogo está cargando o no clasifica el ID, quedan las siete
+posiciones normales. No se usa el campeón ni `individualPosition` para
+inferir el rol. Validado en 133 pruebas frontend y 203 pruebas .NET, y en
+Chromium con cinco roles simulados a 1440 y 390 px. Revisión local, todavía
+sin desplegar.
+
+## ECHO-INVENTORY-FIX — versión previa del slot extra
+
+El inventario añade una primera posición solo con un ID adicional válido de
+la API. Usa el nombre del catálogo, y conserva un marcador mientras carga o
+cuando el ID no figura en él. Los seis slots principales y el trinket
+mantienen su orden. Suite web 132/132, lint, type-check y build aprobados.
+Chromium validó cinco inventarios simulados en escritorio y móvil, incluyendo
+tooltip por foco y toque. Base integrada del sandbox: `c6e0d47`.
+
+## ECHO — encabezado compacto del historial (2026-12-09)
+
+El bloque de partidas recientes ya no muestra el eyebrow «HISTORIAL». El título
+usa los tokens tipográficos de la tarjeta de campeones; filtros Echo y contador
+se comparten en una fila compacta, con wrap en tablet y disposición vertical en
+móvil. Las reglas se limitan a la tarjeta de historial. Prueba focalizada,
+suite frontend (115/115), lint, type-check, build, Compose config y diff-check
+pasaron. Web del sandbox publicada en 8082 (HTTP 200, contenedor healthy); API
+healthy y sin recrear. 8080/8081 responden HTTP 200 y conservan sus contenedores.
+Las capturas visuales de este ajuste del Home no se generaron en la validación
+anterior; la revisión visual manual de la tarjeta de historial sigue pendiente.
+
+## ECHO-MATCH-REDESIGN-01 — Resumen de partida (2026-12-09)
+
+Trabajo aislado en `feature/echo-match-redesign-01`, basado en la revisión
+ECHO-HISTORY-FIX. Se compactó el encabezado y la tarjeta principal, se aplicaron
+badges Echo a resultados/cobertura, se organizaron los equipos en dos columnas
+desktop y filas responsive, y se consolidó el estado repetido de «sin
+coincidencias» por equipo con los nombres asociados. No se alteró el cálculo de
+relaciones ni la respuesta API. Prueba de Match Detail: 13/13; suite web:
+116/116; lint, type-check, build y diff-check aprobados. Chromium aislado
+capturó 1672/1366/1024/768/390 con fixtures sintéticos; no hubo errores JS ni
+overflow horizontal. Evidencia y medidas: [capturas ECHO-MATCH-REDESIGN-01](releases/echo-match-redesign-01-captures/README.md).
+El sandbox 8082 sirve esta rama con web/API healthy. Se reconstruyó únicamente
+la web, conservando el Home pendiente y el contenedor API; 8080/8081 no se
+tocaron. El build informa una advertencia de trazas fuera de
+`outputFileTracingRoot` al usar el enlace local de dependencias.
+
+## ECHO-HISTORY-FIX — sandbox
+
+Rama fix/echo-history-boots-tooltips: botas dedicadas primero y trinket al
+final, cierres de tooltips por salida/foco/Escape/scroll. Suite 115/115.
+El aparente bloqueo era la inspección de un nodo DOM en una aserción de cierre
+incorrecta tras Tab; el siguiente botón abría su tooltip correctamente.
+Detalle en [ECHO_HISTORY_FIX.md](design/ECHO_HISTORY_FIX.md).
+Publicación limitada a sandbox 8082 y PR Draft, pendiente de aprobación PO.
+
+## ECHO-HOME-FIX — revisión pendiente (2026-12-09)
+
+Corrección aislada del encabezado y del PUUID de Spectator-V5 desde main,
+sin incorporar PR #150/#151 ni parches locales del historial. Preview
+independiente en 8083; 8080/8081/8082 conservados. Frontend 115 pruebas y
+.NET 198 pruebas aprobadas. Consulta real bloqueada por HTTP 403 en
+Account-V1/americas: no confirma plataforma ni partida de la cuenta.
+Informe, evidencia y siguiente paso: [ECHO_HOME_FIX](releases/ECHO_HOME_FIX.md).
+
+## Consolidación Home final — RELEASE-07
+
+El PO aprobó el diseño y autorizó PR/merge a main, sin despliegue. La rama
+`release/project-echo-home-final` consolida el frontend aprobado en un
+worktree separado; excluye infraestructura, DynamoDB y persistencia ajena.
+El informe de alcance, validación y rollback está en
+[`PROJECT_ECHO_HOME_FINAL.md`](releases/PROJECT_ECHO_HOME_FINAL.md).
+PR #149: corregida la expectativa de teclado que asumía 12 Tabs pese a los
+controles nuevos del shell. La aserción conserva identidad de foco y ahora
+produce un diagnóstico conciso sin inspeccionar árboles React/DOM completos.
+Suite frontend: 109/109, lint, tipos y build aprobados. .NET de consolidación:
+132 unitarias y 35 integración. Merge sujeto a checks y revisión del PR.
+Los despliegues permanecen sin cambios.
+
+Última actualización: 2026-11-04
+
+## UX-MATCH-HISTORY-01 — inventario en revisión
+
+La candidata agrega `itemIds` opcional, con siete slots del participante consultado en Match-V5, y presenta el inventario de partidas recientes mediante catálogo localizado y sprites Data Dragon cacheados. Los datos ausentes permanecen desconocidos; no se agregan consultas Riot. La preview sigue en la versión anterior; falta validación visual y autorización antes de actualizarla.
+
+## Perfil — tarjetas de jugadores coincidentes
+
+Cambios locales sin commit en `release/release-07-rc`: tarjetas horizontales, contadores accesibles y localizados, aviso de equipo desconocido y enlaces históricos conservados. La preview real ejecuta el build `Te1ky6u2_RAwk8d7oCEGn`; validación visual responsive pendiente.
+
+## RELEASE-07-RC — candidata incompleta
+
+Worktree persistente `release/release-07-rc` en `/home/dokker/.local/state/improved-train-release-07-rc`, base #108 `8a4ff63`, integra cambios locales UX-MATCH-01, UX-PLAYER-01 y UX-LIVE-01 sin commit. Next 16.4.5; 98 pruebas frontend, lint, tipos y audit de producción aprobados. CI, imagen y revisión visual pendientes por espacio insuficiente y falta de navegador. Ver [checkpoint](SESSION_CHECKPOINT.md). Sin despliegue.
+
+## INTEGRATION-02 — reconciliación aislada en revisión
+
+Rama local `integration/integration-02-ux` en `/tmp/improved-train-integration-02`, basada en el HEAD `8a4ff63` de #108. Conserva i18n y la presentación prudente de relaciones de #108; incorpora navegación conjunta de campeón y nombre y ajustes responsive del dashboard de UX-MATCH-01 y UX-PLAYER-01. El checkout original conserva sus cambios y tiene respaldo verificado. Las pruebas focalizadas (44), lint, type-check y build frontend aprobaron. La revisión visual en 390/768/1440 está pendiente por falta de navegador; ver [checkpoint](SESSION_CHECKPOINT.md). La rama no está publicada ni desplegada.
+
+## T04.7.3 / RELEASE-07 — candidata integrada
+
+La rama aislada `integration/t04-7-2-i18n-relationships`, desde `origin/main` `6b45220`, integra PR #106 (T04.7) y #107 (T04.6.4) conservando sus historias. El código validado está en `d79f54b2c3f8d724327ee58d3278e9fa21f666d4`; el PR integrado [#108](https://github.com/D0kker/improved-train/pull/108) está abierto como Draft hacia main. Las etiquetas de grupos y el historial con owner están localizados en ES/EN/PT-BR; fixtures Chromium/Playwright recorrieron Home, dashboard, análisis y partida activa en 390/768/1440, además de análisis 320/1024. 94 pruebas frontend, lint, TypeScript, build, audit producción cero, Compose y Prettier dirigido pasaron. CI del PR #108 aprobada en [41924673235](https://github.com/D0kker/improved-train/actions/runs/41924673235) para el SHA documental `f9d267b`; la primera ejecución había registrado un test .NET de cancelación transitorio que pasó al repetir. Contraste focalizado documentado; no se declara conformidad WCAG integral. Capturas: [índice T04.7.2](releases/t04-7-2-captures/README.md). Plan: [RELEASE-07](releases/ECHO_RELEASE_07_PLAN.md), informe [T04.7.2](T04_7_2_INTEGRATION_REPORT.md). No existen cambios backend, main ni runtime; #105, #106 y #107 siguen abiertos.
+
+## T04.6.4 — relaciones visibles en equipos
+
+Trabajo aislado `feature/t04-6-4-inline-relationships` desde `origin/main` `6b452208a3aa0ed9b8ea7a94fe51b7ca32cd50bb`. Las filas presentan grupos aportados por el contrato, coincidencias relativas al owner y aliados anteriores, conservando cobertura e identidades ambiguas. No modifica backend ni consultas Riot. Validación: 86 pruebas, lint, tipos, build, audit producción cero y Compose; Chromium con fixtures en cinco anchos sin overflow. Axe dejó contraste inconcluso, pendiente de revisión adicional. Detalle: [T04.6.4](T04_6_4_INLINE_RELATIONSHIPS.md) y [capturas](releases/t04-6-4-captures/README.md).
+
+## T04.7 — internacionalización en implementación
+
+Rama aislada `feature/t04-7-i18n`, creada desde `origin/main` `6b452208a3aa0ed9b8ea7a94fe51b7ca32cd50bb`; PR #105 de documentación continúa pendiente y no se incorporó a esta base. PR T04.7 [#106](https://github.com/D0kker/improved-train/pull/106), Draft, CI run [41781834674](https://github.com/D0kker/improved-train/actions/runs/41781834674) aprobada. Se adopta `next-intl` con URLs existentes sin prefijo: cookie explícita `echo-locale`, después `Accept-Language` soportado, y `es` como fallback. Está implementada traducción tipada en ES/EN/PT-BR para Home/búsqueda, dashboard, clasificación, análisis, partida activa y componentes compartidos; formatos regionales, mensajes seguros de error y selector accesible. Validación local: 88/88 pruebas frontend, lint, TypeScript, build, Compose, diff-check, Prettier en archivos modificados y audit de producción (cero vulnerabilidades) aprobados. `npm run format:check` global detecta seis archivos previos sin cambios en esta rama. No se encontró navegador disponible, por lo que falta revisión visual real y capturas sintéticas; estado `REVIEW_REQUIRED`. Informe: [T04.7](T04_7_INTERNATIONALIZATION.md). Sin cambios de backend, API Riot, main o runtime.
+
+## T04.6 — integrada y RELEASE-06 desplegada
+
+El PO autorizó integrar los PR #102, #103 y #104, y el registro documental #105 confirma el despliegue de web RELEASE-06 sobre main `6b45220`, manteniendo API RELEASE-05. PR #102 (diseño) fue integrado mediante `97b1c20`; PR #103 (implementación) mediante `61bf116`. La implementación incluye resumen, equipos tintados azul/coral, owner dorado, relaciones históricas, grupos prudentes y cobertura. Compatible con API RELEASE-05; sin cambios en backend ni contratos. T04.6.2: Chromium con fixtures en 320/390/768/1024/1440, sin overflow; contraste focalizado texto mínimo 7.62:1 y foco 3.06:1, sin certificar WCAG integral. CI del HEAD de implementación aprobada, 81 pruebas frontend; auditoría de producción sin vulnerabilidades, con 16 moderadas y 1 alta en árbol completo de desarrollo. Capturas actuales: [T04.6.2](releases/t04-6-captures/t04-6.2/). El registro de despliegue es [PR #105](https://github.com/D0kker/improved-train/pull/105); su documentación queda pendiente de integración. Plan: [RELEASE-06](releases/ECHO_RELEASE_06_PLAN.md).
 
 ## T04.11 — refinamiento UX y clasificación (rama de revisión)
 

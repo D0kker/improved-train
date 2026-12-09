@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import {
   cleanup,
-  render,
   screen,
   fireEvent,
   waitFor,
   act,
 } from "@testing-library/react";
+import { renderWithIntl as render } from "./render-with-intl.tsx";
 import userEvent from "@testing-library/user-event";
 import {
   PlayerRanked,
@@ -173,4 +173,19 @@ test("rank timeout ends loading and cancels its own request", async (t) => {
   assert.ok(screen.getByText("Rango no disponible"));
   assert.ok(signal!.aborted);
   assert.equal(screen.queryByText("Sin clasificación"), null);
+});
+
+test("Grandmaster displays its full localized title and 1391 LP without an apex division", () => {
+  render(
+    <RankedQueues
+      result={{
+        entries: [{ ...solo, tier: "GRANDMASTER", leaguePoints: 1391 }],
+        observedAt,
+      }}
+    />,
+  );
+  assert.ok(screen.getByText("Gran Maestro"));
+  assert.ok(screen.getByText("1391 LP"));
+  assert.equal(screen.queryByText("Gran Maestro II"), null);
+  assert.ok(screen.getByRole("img", { name: "Emblema de Gran Maestro" }));
 });

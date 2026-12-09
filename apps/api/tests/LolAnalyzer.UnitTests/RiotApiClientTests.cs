@@ -11,6 +11,7 @@ namespace LolAnalyzer.UnitTests;
 
 public sealed class RiotApiClientTests
 {
+    private static readonly int[] ExpectedInventory = [1001, 0, 2003, 0, 0, 0, 3340];
     [Fact]
     public async Task HistoricalListsUseEndTimeSecondsAndRegionalCacheKeys()
     {
@@ -108,7 +109,7 @@ public sealed class RiotApiClientTests
     public async Task GetMatchAsyncPreservesRawJsonAndNormalizesACompletedMatch()
     {
         const string responseBody = """
-            {"metadata":{"matchId":"TEST_1"},"info":{"queueId":420,"gameCreation":1700000000000,"gameStartTimestamp":1700000010000,"gameEndTimestamp":1700001210000,"gameDuration":1200,"gameVersion":"test","gameMode":"CLASSIC","gameType":"MATCHED_GAME","mapId":11,"participants":[{"puuid":"test-puuid","riotIdGameName":"Test","riotIdTagline":"TAG","teamId":100,"participantId":1,"profileIcon":29,"championId":1,"championName":"Annie","teamPosition":"MIDDLE","individualPosition":"MIDDLE","kills":1,"deaths":2,"assists":3,"win":true,"goldEarned":1000,"totalDamageDealtToChampions":2000,"visionScore":10,"totalMinionsKilled":50,"neutralMinionsKilled":5}]}}
+            {"metadata":{"matchId":"TEST_1"},"info":{"queueId":420,"gameCreation":1700000000000,"gameStartTimestamp":1700000010000,"gameEndTimestamp":1700001210000,"gameDuration":1200,"gameVersion":"test","gameMode":"CLASSIC","gameType":"MATCHED_GAME","mapId":11,"participants":[{"puuid":"test-puuid","riotIdGameName":"Test","riotIdTagline":"TAG","teamId":100,"participantId":1,"profileIcon":29,"championId":1,"championName":"Annie","teamPosition":"MIDDLE","individualPosition":"MIDDLE","kills":1,"deaths":2,"assists":3,"win":true,"goldEarned":1000,"totalDamageDealtToChampions":2000,"visionScore":10,"totalMinionsKilled":50,"neutralMinionsKilled":5,"item0":1001,"item1":0,"item2":2003,"item3":0,"item4":0,"item5":0,"item6":3340,"roleBoundItem":1001}]}}
             """;
         using var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
         {
@@ -122,6 +123,9 @@ public sealed class RiotApiClientTests
 
         var match = await riotClient.GetMatchAsync("TEST_1", TestContext.Current.CancellationToken);
         Assert.Equal(29, match!.Participants[0].ProfileIconId);
+        Assert.Equal(ExpectedInventory, match.Participants[0].CompleteItemIds);
+        Assert.Equal(1001, match.Participants[0].RoleBoundItemId);
+        Assert.Equal("MIDDLE", match.Participants[0].TeamPosition);
 
         Assert.NotNull(match);
         Assert.Equal("TEST_1", match.RiotMatchId);
@@ -129,6 +133,14 @@ public sealed class RiotApiClientTests
         Assert.Equal(55, Assert.Single(match.Participants).Cs);
         Assert.Equal("CLASSIC", match.GameMode);
         Assert.Equal(11, match.MapId);
+
+        using var partialHandler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(responseBody.Replace(",\"item6\":3340", "", StringComparison.Ordinal), Encoding.UTF8, "application/json"),
+        });
+        using var partialClient = new HttpClient(partialHandler) { BaseAddress = new Uri("https://americas.api.riotgames.com/") };
+        var partial = await CreateRiotClient(partialClient, new RiotOptions { ApiKey = "unit-test-key" }).GetMatchAsync("TEST_1", TestContext.Current.CancellationToken);
+        Assert.Null(partial!.Participants[0].CompleteItemIds);
     }
 
     [Fact]

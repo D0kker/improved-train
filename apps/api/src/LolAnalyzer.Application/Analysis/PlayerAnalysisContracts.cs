@@ -113,6 +113,9 @@ public sealed record PlayerMatchListItem(
     bool Win)
 {
     public LolAnalyzer.Application.Stateless.DashboardMatchEvidence? Evidence { get; init; }
+    public IReadOnlyList<int>? ItemIds { get; init; }
+    public int? RoleBoundItemId { get; init; }
+    public string? TeamPosition { get; init; }
 }
 
 public sealed record PagedPlayerMatches(
@@ -133,7 +136,11 @@ public sealed record MatchParticipantDetail(
     int Kills,
     int Deaths,
     int Assists,
-    bool Win);
+    bool Win)
+{
+    public IReadOnlyList<int>? ItemIds { get; init; }
+    public int? RoleBoundItemId { get; init; }
+}
 
 public sealed record MatchTeamDetail(
     int TeamId,

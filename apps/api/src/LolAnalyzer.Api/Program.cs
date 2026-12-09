@@ -223,7 +223,17 @@ app.MapGet("/api/v1/matches/{matchId}", async Task<IResult> (
 });
 app.MapGet("/api/v1/players/{puuid}/active-game", async Task<IResult> (
     string puuid, string? platformRegion, IRiotApiClient riot, RiotOptions configuration, CancellationToken token) =>
-    Results.Ok(await riot.ForPlatform(platformRegion ?? configuration.PlatformRegion).GetActiveGameAsync(puuid, token).ConfigureAwait(false)));
+{
+    try
+    {
+        return Results.Ok(await riot.ForPlatform(platformRegion ?? configuration.PlatformRegion).GetActiveGameAsync(puuid, token).ConfigureAwait(false));
+    }
+    catch (RiotApiException error) when (error.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+    {
+        return Results.Problem(statusCode: StatusCodes.Status403Forbidden,
+            title: "Active-game information unavailable or restricted");
+    }
+});
 
 app.MapRankedEndpoint();
 

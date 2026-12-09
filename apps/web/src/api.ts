@@ -65,6 +65,9 @@ export interface DashboardMatchEvidence {
   }[];
 }
 export interface MatchListItem {
+  itemIds?: number[] | null;
+  roleBoundItemId?: number | null;
+  teamPosition?: string | null;
   evidence?: DashboardMatchEvidence | null;
   riotMatchId: string;
   queueId: number | null;
@@ -151,6 +154,8 @@ export interface MatchParticipant {
   championId: number;
   championName: string;
   teamPosition?: string;
+  itemIds?: number[] | null;
+  roleBoundItemId?: number | null;
   kills: number;
   deaths: number;
   assists: number;

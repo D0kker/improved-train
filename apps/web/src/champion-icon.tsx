@@ -1,9 +1,10 @@
 "use client";
 
-import Image from "next/image";
+/* eslint-disable @next/next/no-img-element -- Same-origin fixed-size image served by the cached asset proxy. */
 import { useState } from "react";
 
 import { championIconPath } from "./data-dragon";
+import { useTranslations } from "next-intl";
 
 export function ChampionIcon({
   championId,
@@ -14,10 +15,11 @@ export function ChampionIcon({
   championName: string;
   size?: 40 | 64 | 72 | 80;
 }) {
-  const [failed, setFailed] = useState(false);
+  const t = useTranslations("common");
+  const [failedSource, setFailedSource] = useState<string | null>(null);
   const source = championIconPath(championId);
 
-  if (!source || failed) {
+  if (!source || failedSource === source) {
     return (
       <span
         className="champion-icon-fallback"
@@ -30,13 +32,12 @@ export function ChampionIcon({
   }
 
   return (
-    <Image
-      alt={`Ícono de ${championName}`}
+    <img
+      alt={`${t("iconOf")} ${championName}`}
       className="champion-icon"
       height={size}
-      onError={() => setFailed(true)}
+      onError={() => setFailedSource(source)}
       src={source}
-      unoptimized
       width={size}
     />
   );
