@@ -1,5 +1,11 @@
 # Contexto vivo del proyecto
 
+## F4B.4B — ejecución AWS sintética
+
+El harness pasó con DataTester en Development y confirmó limpieza por claves;
+la telemetría agrega capacidad y omite limpieza/reintentos, por lo que F4B.4
+continúa NO-GO. Ver [resultados F4B.4B](BUILD_INTELLIGENCE_F4B4B_AWS_RESULTS.md).
+
 ## F4B.4A — harness de integración
 
 Harness de pruebas sintéticas aislado para DynamoDB Local y Development, con
