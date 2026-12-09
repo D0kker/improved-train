@@ -5,7 +5,7 @@
 - [x] Integrar retorno y resumen; distribuir identidad, inventario y KDA con Grid responsive, conservando `MatchInventory`.
 - [x] Ejecutar frontend 134/134, lint, type-check, build, Prettier dirigido y diff-check.
 - [x] Validar Chromium en 1672/1440/1366/1024/768/390 px, accesibilidad por teclado/touch, tooltips, historial expandido, overflow y targets. Capturas: [ECHO-MATCH-UX-04](design/ECHO_MATCH_UX_04/README.md).
-- [ ] Construir imagen identificada por el SHA final, actualizar únicamente sandbox 8082 y verificar health/rollback; conservar UX-03.
+- [x] Construir imagen `echo-match-ux-04-web:75cd505`, actualizar únicamente sandbox 8082 y verificar SHA, health 200, composición visual y rollback; conservar UX-03 detenido.
 - [ ] Revisión y aprobación visual del PO; no fusionar a main antes de la aprobación.
 
 ## ECHO-MATCH-UX-02 — detalle de partida e inventarios

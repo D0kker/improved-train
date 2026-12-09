@@ -1,6 +1,6 @@
 # ECHO-MATCH-UX-04 — compactación estructural y alineación
 
-Capturas de producción local de la rama `feature/echo-match-ux-04`. Match-V5 fue interceptado con una fixture de diez participantes, identidades Unicode/largas, siete y ocho slots, cobertura parcial y un disclosure expandido. El catálogo/sprites proceden de Data Dragon servido por el sandbox existente. No se consultó Riot ni se usan estas capturas como evidencia de una partida real.
+Capturas Chromium del preview sandbox 8082 con la imagen de la rama `feature/echo-match-ux-04`, revisión `75cd5058b46df063d6f38d03d855935257c94958`. Match-V5 fue interceptado con una fixture de diez participantes, identidades Unicode/largas, siete y ocho slots, cobertura parcial y un disclosure expandido. El catálogo/sprites proceden de Data Dragon servido por el sandbox existente. No se consultó Riot ni se usan estas capturas como evidencia de una partida real.
 
 ## Capturas
 

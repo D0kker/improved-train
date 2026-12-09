@@ -4,7 +4,7 @@ Rama `feature/echo-match-ux-04` creada desde UX-03 `275d4b0a3d22b26ce113cda10d07
 
 Frontend 134/134, lint, type-check, build y Prettier dirigido pasan. Chromium con fixture validó 1672/1440/1366/1024/768/390: título a +5 px del Home desktop/tablet y −8 px móvil; filas desktop 181→137 px; grupos en línea a 8 px y objetivos 44×44; sin overflow. En tablet/móvil inventario queda en la segunda línea; la altura mantiene disclosures históricos, nombres largos y el slot envuelto si hay ocho objetos. Capturas y matriz: [ECHO-MATCH-UX-04](design/ECHO_MATCH_UX_04/README.md).
 
-El sandbox aún sirve UX-03 en 8082; queda pendiente construir la imagen desde el commit final, publicar el reemplazo controlado y verificar health/rollback. No se modifican 8080/8081/8083 ni main.
+El sandbox 8082 sirve UX-04 desde la imagen `echo-match-ux-04-web:75cd505`, con revisión `75cd5058b46df063d6f38d03d855935257c94958`; web y API están saludables y responden HTTP 200. Chromium confirmó la composición desplegada a las seis resoluciones, con diez inventarios, sin overflow y targets de 44×44 px. UX-03 permanece detenido y preservado con imagen de rollback; instrucciones: `/tmp/ECHO_MATCH_UX_04_8082_ROLLBACK.md`. No se modificaron 8080/8081/8083 ni main.
 
 ## ECHO-MATCH-UX-03 — compactación visual (2026-12-09)
 
