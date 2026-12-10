@@ -2,7 +2,7 @@
 
 Rama aislada `feature/echo-champion-insights-01`, desde el HEAD verificado de
 Tier List `5fc667c9dfac0156c1e3dbb8159602bd66ac729c`. `origin/main` verificado:
-`396aa6a88b4cde3010afd7b947576cdc5e1b16fd`. PR apilado contra
+`396aa6a88b4cde3010afd7b947576cdc5e1b16fd`. [PR Draft #160](https://github.com/D0kker/improved-train/pull/160) apilado contra
 `feature/echo-tier-list-01`; no modifica el PR #159, su worktree ni los despliegues.
 
 ## Funcionalidad y arquitectura

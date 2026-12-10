@@ -12,7 +12,9 @@ Contrato, SQL, evidencia y límites: [informe](features/ECHO_CHAMPION_INSIGHTS_0
 Validación: 247 unitarias .NET, 133 integraciones, 147 frontend; SQL de lectura,
 lint, tipos, builds, formato y seis resoluciones Chromium aprobados. Coincidencia
 real con Tier List verificada; mint/dorado y retorno de filtros sin overflow.
-PR Draft apilado en preparación; no merge ni despliegue compartido.
+PR Draft apilado [#160](https://github.com/D0kker/improved-train/pull/160)
+contra feature/echo-tier-list-01; checks remotos en curso. No merge ni
+despliegue compartido.
 
 ## Tier List — etiquetas de cola y puntaje visual (2026-12-10)
 
