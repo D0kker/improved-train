@@ -4,9 +4,9 @@ namespace LolAnalyzer.Application.Builds;
 
 public sealed partial class MatchBuildNormalizer
 {
-    // Sampling is explicit: at most one observed frame per five-minute bucket
-    // for each participant. A sample keeps its real timestamp; no interpolation.
-    public const long ParticipantFrameSampleIntervalMilliseconds = 300_000;
+    // Zero means no sampling; retained for optional provider metadata compatibility.
+    public const long ParticipantFrameSampleIntervalMilliseconds = 0;
+    // Preserve all observed frames with their source timestamp, without interpolation.
 
     private static (MatchTimelineObservation[], ParticipantTimelineFrame[]) ParseSupplementalTimeline(
         string? json, HashSet<int> knownParticipants)
@@ -19,7 +19,7 @@ public sealed partial class MatchBuildNormalizer
                 || !info.TryGetProperty("frames", out var frames) || frames.ValueKind != JsonValueKind.Array) return ([], []);
             var observations = new List<MatchTimelineObservation>();
             var samples = new List<ParticipantTimelineFrame>();
-            var sampled = new HashSet<(int ParticipantId, long Bucket)>();
+            var sampled = new HashSet<(int ParticipantId, long Timestamp)>();
             long sourceOrder = 0;
             foreach (var frame in frames.EnumerateArray())
             {
@@ -31,7 +31,7 @@ public sealed partial class MatchBuildNormalizer
                     {
                         var value = entry.Value;
                         if (Int(value, "participantId") is not { } participantId || !knownParticipants.Contains(participantId)
-                            || !sampled.Add((participantId, frameTime / ParticipantFrameSampleIntervalMilliseconds))) continue;
+                            || !sampled.Add((participantId, frameTime))) continue;
                         samples.Add(new ParticipantTimelineFrame(frameTime, participantId)
                         {
                             CurrentGold = Int(value, "currentGold"),
@@ -39,7 +39,9 @@ public sealed partial class MatchBuildNormalizer
                             Xp = Int(value, "xp"),
                             Level = Int(value, "level"),
                             MinionsKilled = Int(value, "minionsKilled"),
-                            JungleMinionsKilled = Int(value, "jungleMinionsKilled")
+                            JungleMinionsKilled = Int(value, "jungleMinionsKilled"),
+                            PositionX = value.TryGetProperty("position", out var position) ? Int(position, "x") : null,
+                            PositionY = value.TryGetProperty("position", out position) ? Int(position, "y") : null
                         });
                     }
                 }
@@ -50,7 +52,7 @@ public sealed partial class MatchBuildNormalizer
                     var type = Text(item, "type");
                     if (type is not ("SKILL_LEVEL_UP" or "CHAMPION_KILL" or "ELITE_MONSTER_KILL"
                         or "BUILDING_KILL" or "WARD_PLACED" or "WARD_KILL") || Long(item, "timestamp") is not (>= 0 and var timestamp)) continue;
-                    var participant = Known(Int(item, "participantId") ?? Int(item, "creatorId"), knownParticipants);
+                    var participant = Known(Int(item, "participantId") ?? Int(item, "creatorId") ?? Int(item, "killerId"), knownParticipants);
                     observations.Add(new MatchTimelineObservation(timestamp, order, type)
                     {
                         ParticipantId = participant,
@@ -67,7 +69,9 @@ public sealed partial class MatchBuildNormalizer
                         BuildingType = Text(item, "buildingType"),
                         TowerType = Text(item, "towerType"),
                         LaneType = Text(item, "laneType"),
-                        WardType = Text(item, "wardType")
+                        WardType = Text(item, "wardType"),
+                        PositionX = item.TryGetProperty("position", out var position) ? Int(position, "x") : null,
+                        PositionY = item.TryGetProperty("position", out position) ? Int(position, "y") : null
                     });
                 }
             }

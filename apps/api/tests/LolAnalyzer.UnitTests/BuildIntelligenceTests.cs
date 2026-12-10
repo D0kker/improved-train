@@ -8,6 +8,19 @@ namespace LolAnalyzer.UnitTests;
 public sealed class BuildIntelligenceTests
 {
     [Fact]
+    public void UndoMarksOnlyTheRemovedOccurrenceOfRepeatedPurchases()
+    {
+        var events = TimelinePurchaseProcessor.AnnotateRevertedPurchases([
+            new(1000, 1, "ITEM_PURCHASED", 1001, null, false, null, 0),
+            new(1000, 1, "ITEM_PURCHASED", 1001, null, false, null, 1),
+            new(2000, 1, "ITEM_UNDO", null, 1001, false, 0, 2),
+            new(2000, 2, "ITEM_PURCHASED", 1001, null, false, null, 3)]);
+        Assert.Null(events[0].RevertedBySourceOrder);
+        Assert.Equal(2L, events[1].RevertedBySourceOrder);
+        Assert.Null(events[3].RevertedBySourceOrder);
+    }
+
+    [Fact]
     public void NormalizerPreservesExactVersionAndNormalizesPatch()
     {
         var match = CreateMatch("15.18.1", CreateParticipant(1), CreateParticipant(2));

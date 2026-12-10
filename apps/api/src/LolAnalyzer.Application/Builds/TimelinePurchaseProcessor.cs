@@ -2,6 +2,33 @@ namespace LolAnalyzer.Application.Builds;
 
 public static class TimelinePurchaseProcessor
 {
+    // Follow inventory occurrences, so an undo only invalidates the purchase it removes.
+    public static PurchaseTimelineEvent[] AnnotateRevertedPurchases(IEnumerable<PurchaseTimelineEvent> events)
+    {
+        var ordered = events.OrderBy(x => x.TimestampMilliseconds).ThenBy(x => x.SourceOrder).ToArray();
+        var inventory = new Dictionary<int, List<int>>();
+        for (var index = 0; index < ordered.Length; index++)
+        {
+            var item = ordered[index];
+            if (!inventory.TryGetValue(item.ParticipantId, out var slots))
+                inventory[item.ParticipantId] = slots = [];
+            if (item.EventType == "ITEM_PURCHASED") slots.Add(index);
+            else if (item.EventType is "ITEM_SOLD" or "ITEM_DESTROYED" or "ITEM_UNDO")
+            {
+                var removed = item.EventType == "ITEM_UNDO" ? item.BeforeItemId ?? item.ItemId : item.ItemId;
+                var slot = slots.FindLastIndex(i => ordered[i].ItemId == removed);
+                if (slot >= 0)
+                {
+                    var purchase = slots[slot];
+                    if (item.EventType == "ITEM_UNDO")
+                        ordered[purchase] = ordered[purchase] with { RevertedBySourceOrder = item.SourceOrder };
+                    slots.RemoveAt(slot);
+                }
+            }
+        }
+        return ordered;
+    }
+
     public static PurchaseSequenceResult Reconstruct(string? patch, IEnumerable<PurchaseTimelineEvent> events, bool timelineComplete)
     {
         ArgumentNullException.ThrowIfNull(events);

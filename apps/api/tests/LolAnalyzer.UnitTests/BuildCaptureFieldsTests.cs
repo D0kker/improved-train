@@ -45,7 +45,7 @@ public sealed class BuildCaptureFieldsTests
     }
 
     [Fact]
-    public void SupplementalEventsUseOriginalGlobalOrderAndSampleActualFramesEveryFiveMinutes()
+    public void SupplementalEventsUseOriginalGlobalOrderAndPreserveAllObservedFrames()
     {
         const string timeline = """
         {"info":{"frames":[
@@ -53,7 +53,7 @@ public sealed class BuildCaptureFieldsTests
             {"type":"ITEM_PURCHASED","timestamp":10,"participantId":1,"itemId":1055},
             {"type":"SKILL_LEVEL_UP","timestamp":10,"participantId":1,"skillSlot":1,"levelUpType":"NORMAL"},
             {"type":"CHAMPION_KILL","timestamp":10,"killerId":1,"victimId":2,"assistingParticipantIds":[3,99]}]},
-          {"timestamp":60000,"participantFrames":{"1":{"participantId":1,"totalGold":700}},"events":[]},
+          {"timestamp":60000,"participantFrames":{"1":{"participantId":1,"totalGold":700,"position":{"x":500,"y":600}}},"events":[]},
           {"timestamp":300001,"participantFrames":{"1":{"participantId":1,"totalGold":2000,"xp":1500,"level":5}},"events":[
             {"type":"WARD_PLACED","timestamp":300000,"creatorId":2,"wardType":"YELLOW_TRINKET"},
             {"type":"ELITE_MONSTER_KILL","timestamp":300000,"killerId":3,"monsterType":"DRAGON","monsterSubType":"FIRE_DRAGON"},
@@ -70,10 +70,12 @@ public sealed class BuildCaptureFieldsTests
         Assert.Equal(2, snapshot.SupplementalTimeline[2].ParticipantId);
         Assert.Equal("FIRE_DRAGON", snapshot.SupplementalTimeline[3].MonsterSubType);
         Assert.Equal(200, snapshot.SupplementalTimeline[4].TeamId);
-        Assert.Equal(2, snapshot.ParticipantFrames.Count);
-        Assert.Equal([0L, 300001L], snapshot.ParticipantFrames.Select(item => item.TimestampMilliseconds));
+        Assert.Equal(3, snapshot.ParticipantFrames.Count);
+        Assert.Equal([0L, 60000L, 300001L], snapshot.ParticipantFrames.Select(item => item.TimestampMilliseconds));
         Assert.Null(snapshot.ParticipantFrames[1].CurrentGold);
-        Assert.Equal(2000, snapshot.ParticipantFrames[1].TotalGold);
+        Assert.Equal(500, snapshot.ParticipantFrames[1].PositionX);
+        Assert.Equal(600, snapshot.ParticipantFrames[1].PositionY);
+        Assert.Equal(2000, snapshot.ParticipantFrames[2].TotalGold);
     }
 
     [Theory]

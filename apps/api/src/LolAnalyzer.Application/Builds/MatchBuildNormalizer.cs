@@ -200,7 +200,7 @@ public sealed partial class MatchBuildNormalizer
             complete = !partial && frames.GetArrayLength() > 0;
             metadata = new TimelineProcessingMetadata(complete ? "complete" : "partial", complete ? null : "malformed-event-or-frame",
                 frames.GetArrayLength(), events.Count);
-            return events.OrderBy(x => x.TimestampMilliseconds).ThenBy(x => x.SourceOrder).ToArray();
+            return TimelinePurchaseProcessor.AnnotateRevertedPurchases(events);
         }
         catch (JsonException)
         {

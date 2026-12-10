@@ -102,6 +102,14 @@ public sealed class PostgreSqlBuildRepository(NpgsqlDataSource dataSource, Postg
                 p.Lane, p.OriginalRole, p.Performance, p.ChampionName, p.TeamPosition, p.IndividualPosition);
             participant.Parameters.AddWithValue("perf", JsonSerializer.Serialize(details, JsonOptions)); participant.Parameters.AddWithValue("runes", JsonSerializer.Serialize(p.Runes, JsonOptions)); participant.Parameters.AddWithValue("inv", JsonSerializer.Serialize(p.ItemIds, JsonOptions)); participant.Parameters.AddWithValue("lane", (object?)relationId ?? DBNull.Value); await participant.ExecuteNonQueryAsync(cancellationToken);
         }
+        // Replace only a fully validated timeline, atomically with the completion flag.
+        // This also reconciles legacy fallback event IDs when source order zero is present.
+        if (snapshot.IsTimelineComplete)
+        {
+            await using var clear = new NpgsqlCommand("DELETE FROM build_intelligence.timeline_events WHERE match_id=@m", c, tx);
+            clear.Parameters.AddWithValue("m", snapshot.MatchId);
+            await clear.ExecuteNonQueryAsync(cancellationToken);
+        }
         var timelineRows = snapshot.Timeline.Select(e => (TimestampMilliseconds: e.TimestampMilliseconds, ParticipantId: e.ParticipantId, EventType: e.EventType, ItemId: e.ItemId, BeforeItemId: e.BeforeItemId, AfterItemId: e.AfterItemId, SourceOrder: e.SourceOrder, Details: JsonSerializer.Serialize(e, JsonOptions)))
             .Concat(snapshot.SupplementalTimeline.Select(e => (TimestampMilliseconds: e.TimestampMilliseconds, ParticipantId: e.ParticipantId ?? 0, EventType: e.EventType, ItemId: (int?)null, BeforeItemId: (int?)null, AfterItemId: (int?)null, SourceOrder: e.SourceOrder, Details: JsonSerializer.Serialize(e, JsonOptions))))
             .OrderBy(e => e.TimestampMilliseconds).ThenBy(e => e.SourceOrder).ToArray();
@@ -111,7 +119,7 @@ public sealed class PostgreSqlBuildRepository(NpgsqlDataSource dataSource, Postg
         foreach (var e in timelineRows)
         {
             var eventId = e.SourceOrder;
-            if (eventId <= 0 || !usedEventIds.Add(eventId))
+            if (eventId < 0 || !usedEventIds.Add(eventId))
             {
                 do { eventId = ++fallbackEventId; } while (!usedEventIds.Add(eventId));
             }
@@ -120,7 +128,7 @@ public sealed class PostgreSqlBuildRepository(NpgsqlDataSource dataSource, Postg
         }
         foreach (var f in snapshot.ParticipantFrames)
         {
-            await using var cmd = new NpgsqlCommand("INSERT INTO build_intelligence.participant_frames(match_id,participant_id,timestamp_ms,frame) VALUES(@m,@p,@t,@j::jsonb) ON CONFLICT DO NOTHING", c, tx);
+            await using var cmd = new NpgsqlCommand("INSERT INTO build_intelligence.participant_frames(match_id,participant_id,timestamp_ms,frame) VALUES(@m,@p,@t,@j::jsonb) ON CONFLICT(match_id,participant_id,timestamp_ms) DO UPDATE SET frame=excluded.frame", c, tx);
             cmd.Parameters.AddWithValue("m", snapshot.MatchId); cmd.Parameters.AddWithValue("p", f.ParticipantId); cmd.Parameters.AddWithValue("t", f.TimestampMilliseconds); cmd.Parameters.AddWithValue("j", JsonSerializer.Serialize(f, JsonOptions)); await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
         await using (var job = new NpgsqlCommand("INSERT INTO build_intelligence.capture_jobs(match_id,state,participant_hashes) VALUES(@m,@state,'[]'::jsonb) ON CONFLICT(match_id) DO UPDATE SET state=excluded.state,updated_at=now(),participant_hashes='[]'::jsonb", c, tx))

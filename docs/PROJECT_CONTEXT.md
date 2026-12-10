@@ -609,3 +609,25 @@ verificar cinco partidas exclusivamente QA, ninguna sesión/dependencia adiciona
 No se modificaron backups ni copia restore_test (contiene ocho partidas reales).
 Once vistas ejecutadas correctamente y ningún job sintético en spool. La captura
 real permanece activa y puede incrementar los conteos durante la verificación.
+
+## Timeline/ledger — investigación y correcciones (2026-12-10)
+
+Prueba controlada contra el Match ID de referencia del PO, AMERICAS y header
+X-Riot-Token del proceso 8082: Detail y Timeline devuelven 403; repetición
+solicitada por PO confirma ambos 403. No se puede afirmar expiración exacta ni
+renovar la clave desde el backend; se requiere clave aceptada por Riot. Archivo
+temporal anterior difiere del runtime, por lo que recreate-api.py ahora reutiliza
+exclusivamente el secreto del proceso activo en memoria, sin leer aquel archivo.
+No se reactivan trabajos con 403 hasta corregir autorización.
+
+Correcciones: todos los frames observados (sin muestreo 5 min), coordenadas en
+frames/eventos, asociación de killerId cuando sea la única identidad del evento,
+marcado de compra revertida por undo y preservación de sourceOrder cero. Un
+timeline completo reemplaza atómicamente eventos legacy, con deduplicación por
+orden estable y flag de completitud solo al commit. Frame JSONB permite estos
+campos sin nuevas columnas. Migración 005 amplía v_champion_build_order y agrega
+catálogo de recetas Data Dragon por parche; categorías explican topología de
+receta (componente/mejorable, terminal con receta, consumible, trinket o standalone),
+no adivinan objetos completos cuando el catálogo no está disponible. Queries en
+infrastructure/deploy/build-intel-8082/purchase-ledger.sql. Datos incompletos
+siguen fuera de la vista de builds. Validación real pendiente de la clave.

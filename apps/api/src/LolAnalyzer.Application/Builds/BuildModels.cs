@@ -102,7 +102,10 @@ public sealed record PurchaseTimelineEvent(
     int? BeforeItemId,
     bool IsPartial,
     int? AfterItemId = null,
-    long SourceOrder = 0);
+    long SourceOrder = 0)
+{
+    public long? RevertedBySourceOrder { get; init; }
+}
 
 public sealed record PurchaseSequenceStep(
     long TimestampMilliseconds,
@@ -137,6 +140,8 @@ public sealed record MatchTimelineObservation(long TimestampMilliseconds, long S
     public string? TowerType { get; init; }
     public string? LaneType { get; init; }
     public string? WardType { get; init; }
+    public int? PositionX { get; init; }
+    public int? PositionY { get; init; }
 }
 
 public sealed record ParticipantTimelineFrame(long TimestampMilliseconds, int ParticipantId)
@@ -147,4 +152,6 @@ public sealed record ParticipantTimelineFrame(long TimestampMilliseconds, int Pa
     public int? Level { get; init; }
     public int? MinionsKilled { get; init; }
     public int? JungleMinionsKilled { get; init; }
+    public int? PositionX { get; init; }
+    public int? PositionY { get; init; }
 }
