@@ -586,3 +586,9 @@ con compresión, SHA256, validación de catálogo, log y retención 14 días.
 parcial conservada. 401/403 estacionan trabajos sin reactivación automática.
 Informe, capacidad, EXPLAIN, recuperación y rollback:
 [informe](../infrastructure/deploy/build-intel-8082/FINALIZATION.md).
+
+Rotación Riot solicitada por PO (2026-12-10): secreto actualizado únicamente
+en entorno de la API 8082, recreada con imagen 1518290. Readiness y web
+verificados. No se consultaron endpoints Riot; trabajos estacionados por
+rechazo previo conservados. El archivo temporal de despliegue previo no fue
+actualizado; para futuras recreaciones reutilizar el secreto del runtime activo.
