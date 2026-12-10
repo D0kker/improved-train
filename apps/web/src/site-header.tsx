@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { localePreferenceCookie, locales, type Locale } from "./i18n/locales";
@@ -16,6 +17,7 @@ export function SiteHeader({
   onLocaleChange?: (locale: Locale) => void;
   navigationItems?: Array<{ label: string; href: string }>;
 }) {
+  const pathname = usePathname();
   const locale = useLocale() as Locale;
   const t = useTranslations("common");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -31,6 +33,7 @@ export function SiteHeader({
 
   const sidebarItems = [
     { label: t("home"), href: "/", icon: "⌂" },
+    { label: t("tierList"), href: "/tier-list", icon: "◈" },
     ...navigationItems.map((item, index) => ({
       ...item,
       icon: ["◷", "♧", "◈", "⚔"][index] ?? "•",
@@ -70,6 +73,13 @@ export function SiteHeader({
           <Link href="/" onClick={() => setMenuOpen(false)}>
             {t("home")}
           </Link>
+          <Link
+            href="/tier-list"
+            aria-current={pathname === "/tier-list" ? "page" : undefined}
+            onClick={() => setMenuOpen(false)}
+          >
+            {t("tierList")}
+          </Link>
           {navigationItems.map((item) => (
             <Link
               key={`${item.href}:${item.label}`}
@@ -104,18 +114,25 @@ export function SiteHeader({
               ))}
             </select>
           </label>
-          <span className="global-user-avatar" aria-label={t("profileIconUnavailable")}>
+          <span
+            className="global-user-avatar"
+            aria-label={t("profileIconUnavailable")}
+          >
             <span aria-hidden="true">◉</span>
           </span>
         </div>
       </nav>
-      <aside className="global-sidebar" aria-label={t("navigation") + " lateral"}>
+      <aside
+        className="global-sidebar"
+        aria-label={t("navigation") + " lateral"}
+      >
         <nav>
-          {sidebarItems.map((item, index) => (
+          {sidebarItems.map((item) => (
             <Link
               key={item.href + item.label}
               href={item.href}
-              className={index === 0 ? "is-active" : undefined}
+              className={pathname === item.href ? "is-active" : undefined}
+              aria-current={pathname === item.href ? "page" : undefined}
               aria-label={item.label}
               title={item.label}
             >

@@ -498,3 +498,24 @@ Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos n
 - Decisión: en el único ambiente privado 8082 se permite la captura automática de partidas finalizadas consultadas usando el alcance que el PO confirma para la clave existente. PostgreSQL local y el spool durable son los únicos destinos activos; se fijan 30 días de retención y 100 Match ID nuevos por día. Backfill, API histórica pública y monetización permanecen apagados.
 - Razón: validar persistencia y análisis local de partidas consultadas sin habilitar publicación ni infraestructura AWS.
 - Consecuencias: #114 permanece abierta para comprobar el registro/auditoría y requisitos Riot antes de cualquier publicación; el uso real se mantiene restringido al sandbox privado y requiere conservar el secreto en runtime. Esta autorización interna no representa conformidad, licencia ni auditoría Riot.
+
+
+## D-055 — Tier List observada en PostgreSQL y contexto explícito
+
+- Fecha: 2026-12-10.
+- Estado: implementada para revisión del PO en ECHO-TIER-LIST-01.
+- Decisión: mantener un módulo de lectura independiente con Npgsql y estadísticas
+  en Application; reutilizar Wilson 95 %, asignar seis tiers por Win Rate sin
+  redondear, y aplicar visibilidad de cero victorias después de los resúmenes.
+  Todos suma observaciones entre roles. El umbral mínimo indica elegibilidad,
+  no un filtro ni certeza estadística. Sin parche solicitado se usa el mayor
+  parche numérico disponible y una sola cola explícita, la menor disponible;
+  los parámetros permiten elegir otro contexto y aislar parche desconocido.
+- Razón: entregar estadísticas auditables del corpus existente sin tráfico Riot,
+  sin mezclar parches/colas, sin persistencia adicional y sin alterar los datos.
+- Consecuencias: ranking potencialmente provisional y sesgado por la muestra;
+  caché local acotada 60–300 segundos, sin invalidación por ingesta. No se crean
+  migraciones/índices. Conexión exclusiva TierList permite un preview sin arrancar
+  captura, migraciones o retención. El 403 de Riot y los límites de publicación
+  continúan vigentes. Rendimiento futuro requiere medición antes de introducir DDL.
+- Evidencia: [contrato, SQL y validación](features/ECHO_TIER_LIST_01/README.md).

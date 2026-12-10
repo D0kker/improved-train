@@ -1,3 +1,13 @@
+## ECHO-TIER-LIST-01 — Champion Intelligence
+
+- [x] API PostgreSQL de lectura, contexto por parche/cola/región, rol y agregado Todos.
+- [x] Wilson compartido con muestra grande, tiers por tasa sin redondear, ceros y resumen íntegro.
+- [x] Ruta /tier-list, navegación Echo, filtros URL, búsqueda, ES/EN/PT-BR y estados accesibles.
+- [x] Pruebas frontend/.NET/SQL, builds, lint, tipos, formato y seis resoluciones Chromium.
+- [x] Preview aislado loopback 18095/18096, sin tocar despliegues ni DDL.
+- [ ] Revisión del PO; Draft PR no equivale a aprobación ni merge.
+- Evidencia y posibles mejoras futuras: [ECHO-TIER-LIST-01](features/ECHO_TIER_LIST_01/README.md).
+
 ## Build Intelligence — captura automática (2026-12-09)
 
 - [x] Conectar GET detalle y POST análisis exclusivamente al objetivo, sin captura de listas.

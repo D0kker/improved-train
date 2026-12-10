@@ -78,7 +78,10 @@ builder.Services.AddHttpClient<IRiotApiClient, RiotApiClient>(client =>
 builder.Services.AddHealthChecks().AddCheck("stateless-runtime", () =>
     Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy(), tags: ["ready"]);
 
+builder.Services.AddTierList(builder.Configuration);
+
 var app = builder.Build();
+app.MapTierList();
 app.UseMiddleware<SafeRequestLoggingMiddleware>();
 app.Use(async (context, next) =>
 {
