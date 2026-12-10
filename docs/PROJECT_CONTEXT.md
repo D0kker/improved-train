@@ -1,3 +1,47 @@
+## Build Intelligence — captura automática del detalle (2026-12-09)
+
+Rama local `feature/build-intel-auto-capture`, desde `origin/main` actualizado
+`83a3e0f`, en `/data/projects/improved-train-auto-capture`. Detalle GET/POST
+encola solo la partida seleccionada; búsqueda/recientes no capturan. Spool
+normalizado durable privado y BackgroundService reutilizan F5A, con recuperación,
+cola acotada, cupo UTC100, supresión y borrado por PUUID. Campos extendidos y
+controles: [informe](BUILD_INTELLIGENCE_AUTO_CAPTURE.md), decisión D-052.
+Release y pruebas focalizadas aprobadas: 65 unitarias, 46 integraciones,
+controles Local y end-to-end Development. Respuesta sintética 582,7 ms frente
+al baseline síncrono de 14,36 s; persistencia de 44,47 s fuera de la respuesta. Diez
+participantes y 122 filas verificadas; limpieza de 136 claves propias confirmada.
+Coste orientativo piloto de 100/día: USD 1,38–1,43/mes, con límites en el informe. Sin cambios frontend,
+8080–8083, despliegue, IAM o infraestructura AWS. Defaults reales apagados;
+#114 y autorización PO siguen pendientes. Commit exclusivamente local; no push.
+
+Validación PO en 8082 (2026-12-09): desplegados localmente API y web de
+`7ce86bee939ca7196564bb536daee753c817af3a` en los contenedores
+`echo-task113-sandbox-api-1` y `echo-match-ux-04-sandbox-web-1`. La API está
+conectada al web mediante el alias `build-intel-api`; su readiness confirma STS
+DataTester y `DescribeTable` en Development. Cola en el volumen exclusivo
+`echo-task113-build-intel-queue`; credenciales en tmpfs, montadas solo lectura.
+Prueba sintética del endpoint: 10 participantes, 100 eventos, 122 filas de
+partida y deduplicación desde diez identidades; limpieza verificada por lectura
+consistente. Reinicio controlado conservó el volumen. Ingesta real desactivada
+(`SyntheticDataOnly=true`, `RealDataAuthorized=false`); #114 continúa pendiente.
+URL manual: `http://192.168.100.50:8082`. Manifiestos y rollback sin secretos en
+`/home/dokker/.local/state/project-echo-main-refresh/8082-build-intel-*.json`;
+renovación temporal con `renew-8082-datatester.sh` en el mismo directorio.
+
+Revisión de activación privada (2026-12-10): el puerto publicado de web está
+limitado a `127.0.0.1:8082` y `192.168.100.50:8082` (sin bind comodín); la
+primera dirección sirve Tailscale Serve en `:8443`, solamente en el tailnet, y
+Funnel también informa `tailnet only`. La URL directa del servidor en la LAN es
+`http://192.168.100.50:8082`. El Developer API Policy enumera
+como casos de clave personal mostrar estadísticas propias y herramientas de
+entrenamiento con historial propio; la política general exige que todos los
+productos se registren/auditen y que los cambios de funcionalidad también se
+auditen. #114 sigue abierto, sin comentarios ni evidencia del estado de registro
+o auditoría de Build Intelligence. No se consultó Riot ni se activó ingesta real;
+flags conservan `SyntheticDataOnly=true` y `RealDataAuthorized=false` hasta
+confirmar en Developer Portal la aplicación auditada, el cambio de captura y la
+asociación/vigencia de la clave actual.
+
 ## BUILD-INTEL — integración de código a main (2026-12-09)
 
 La rama `feature/build-intel-dynamodb` incorporó el `origin/main` que contiene
@@ -482,3 +526,155 @@ Revisar el PR T03.5 y validar los flujos reales de jugador/partida mediante uso 
 ## Historia y decisiones
 
 El contexto anterior se conserva íntegro en [archivo hasta T03](archive/PROJECT_CONTEXT_THROUGH_T03.md). Especificación y sprints anteriores describen decisiones históricas, no requisitos de persistencia actuales. D-042 reemplaza para el runtime las decisiones previas de almacenamiento/jobs; se mantienen los algoritmos, seguridad y cumplimiento. Publicación abierta y monetización continúan pendientes del go/no-go correspondiente.
+
+## BUILD INTEL — PostgreSQL local 8082 (2026-12-10)
+
+- Trabajo preservado en worktree independiente `/data/projects/improved-train-build-intel-postgresql-local`, rama `feature/build-intel-postgresql-local`, partiendo de `origin/main` `83a3e0f`; hereda commits locales de `feature/build-intel-auto-capture` sin modificar aquel worktree.
+- Build Intelligence selecciona `BuildIntelligence:Persistence:Provider=PostgreSql`. Ese camino registra Npgsql, migraciones SQL versionadas, readiness PostgreSQL y repositorio relacional/JSONB; no construye cliente AWS ni ejecuta STS. DynamoDB continúa opcional.
+- Instancia dedicada PostgreSQL 18.7 con volumen `build-intel-postgres-8082`, red Docker interna `build-intel-postgres-private`, sin puerto host. Cola de ficheros existente permanece en `echo-task113-build-intel-queue`.
+- Configuración del despliegue inicial `f45bfaa`: captura real apagada (`SyntheticDataOnly=true`, `RealDataAuthorized=false`); la activación posterior está registrada en “Activación privada de captura real”. PostgreSQL no constituye autorización Riot.
+- Archivos Compose y consultas/backup: `infrastructure/deploy/build-intel-8082/`. Secretos locales solo bajo `/run/user/1000/build-intel-postgres` (tmpfs, permisos restrictivos); secretos Riot existentes permanecen en su runtime path sin copiarse.
+- La implementación registra partidas, equipos, participantes, timeline, frames, admisiones y ledger de trabajos; PK global Match ID, PK de participante por match/participant y eventos por source order estable. Relaciones se derivan por equipo; PUUID permanece en tabla de jugadores para borrado verificable.
+- Desplegado exclusivamente en 8082 desde commit `f45bfaa`; API `build-intel-api:f45bfaa` está healthy y frontend existente `build-intel-web:7ce86be` permanece sin recrear. La URL LAN `http://192.168.100.50:8082/` devuelve HTTP 200 y readiness API es saludable.
+- PostgreSQL 18.7 `build-intel-postgres-8082-postgres-1`, volumen `build-intel-postgres-8082`, red privada interna `build-intel-postgres-private`; sin puertos host. Usuario API `build_intel_app` no es superuser. Se conservan volumen de cola `echo-task113-build-intel-queue` y las redes actuales de API/web.
+- Configuración inicial: provider PostgreSQL, DynamoDB disabled, Runtime Mode Disabled, ProbeEnabled false, API histórica y backfill apagados. La configuración posterior de captura real se detalla en el registro de activación. El contenedor no lleva credenciales AWS ni montaje `/run/aws`.
+- Pruebas sintéticas sin Riot ni AWS: IDs `QA-POSTGRES-20261210` y `QA-POSTGRES-QUEUE-20261210` (diez participantes y un evento cada uno), más `QA-4793d09d5d0c42a8b4ef0f135de91d1f-auto` creado desde el endpoint GET de detalle (diez participantes, 100 compras y un evento de habilidad). Todos están completos y el último tiene ledger `complete`. Se comprobaron consultas repetidas, reanudación de spool y persistencia tras reinicio controlado de API.
+- Validación final: 206 unitarias aprobadas; suite de integración con PostgreSQL habilitado: 91 aprobadas y 7 opt-ins ajenos omitidos; Release build sin warnings. Tres pruebas de integración PostgreSQL pasaron contra la DB del volumen; backup `pg_dump` se validó con `pg_restore --list`. Los ocho contenedores fuera de la API objetivo, incluida web 8082, conservaron IDs/imágenes/puertos/montajes/redes.
+- Rollback registrado en `/home/dokker/.local/state/project-echo-main-refresh/8082-postgresql-local-api-rollback.compose.json`; instrucciones/consultas en `infrastructure/deploy/build-intel-8082/README.md`. No se hicieron cambios a otros ambientes, AWS, IAM, push ni merge.
+
+## Activación privada de captura real (2026-12-10)
+
+El PO autorizó la captura de partidas finalizadas consultadas en el sandbox
+privado 8082 para pruebas privadas de desarrollo, dentro del alcance que el PO
+confirma para la clave Riot runtime existente. Esto no es una aprobación de
+Riot. #114 sigue abierta para registro/auditoría y publicación comercial. Se
+configuran `SyntheticDataOnly=false`, `RealDataAuthorized=true`, retención de
+30 días en la cola y PostgreSQL, y cupo de 100 Match ID nuevos al día. Se
+conservan deduplicación global, persistencia en segundo plano y spool durable;
+backfill, API histórica y monetización siguen apagados. Se verificó binding de
+web solo a loopback y `192.168.100.50:8082`; API sin puertos host. El 2026-12-10
+una consulta de detalle privada real guardó una partida lógica y diez
+participantes en PostgreSQL; runas, inventario final y estadísticas existen
+para los diez, en dos equipos. Dos GET directos adicionales produjeron una sola
+partida y diez participantes. El detalle está completo, pero Match-V5 Timeline
+respondió HTTP 403; la partida conserva `timeline_complete=false` y cero eventos,
+y el job durable quedó estacionado tras cuatro intentos. No se siguió
+consultando ese endpoint. El motivo exacto del 403 no está confirmado; seguir
+la referencia oficial de Riot antes de reintentar. No registrar Match IDs ni
+identificadores personales en documentación. Code image sigue `f45bfaa`; el
+commit local `f36b80a` aporta flags/manifiesto. Los otros ambientes no se
+recrearon; no se usó AWS/DynamoDB.
+
+## Identidad Riot en PostgreSQL (2026-12-10)
+
+Migración 003 añade nombre, tagline y timestamps nullable a players. El UPSERT
+usa exclusivamente los campos ya recibidos en Match-V5, conserva valores
+conocidos ante nulos/blancos y actualiza updated_at solo al cambiar identidad;
+last_seen_at registra la persistencia observada. PUUID sigue siendo PK. Lecturas
+reutilizan la identidad almacenada; borrado por PUUID y limpieza de jugadores
+huérfanos por retención eliminan también estos campos. No se realizan llamadas
+adicionales a Riot. Datos legacy permanecen desconocidos hasta otra observación.
+
+## Cierre PostgreSQL histórico (2026-12-10)
+
+Migración 004: clasificación sintética, índice parcial de expiración y once
+vistas estadísticas internas excluyendo sintéticos. Cinco fixtures archivados
+en improved_train_fixtures; ocho partidas reales preservadas. Tests exigen DB
+_test. Backup previo y restore independiente verificados. Backup diario local
+con compresión, SHA256, validación de catálogo, log y retención 14 días.
+403 se reproduce hoy en Detail y Timeline con la misma clave/routing; captura
+parcial conservada. 401/403 estacionan trabajos sin reactivación automática.
+Informe, capacidad, EXPLAIN, recuperación y rollback:
+[informe](../infrastructure/deploy/build-intel-8082/FINALIZATION.md).
+
+Rotación Riot solicitada por PO (2026-12-10): secreto actualizado únicamente
+en entorno de la API 8082, recreada con imagen 1518290. Readiness y web
+verificados. No se consultaron endpoints Riot; trabajos estacionados por
+rechazo previo conservados. El archivo temporal de despliegue previo no fue
+actualizado; para futuras recreaciones reutilizar el secreto del runtime activo.
+
+Corrección proxy 8082 tras rotación: routes-manifest de Next contenía destino
+api:8080 compilado, ignorando API_BASE_URL runtime y resolviendo alias ambiguo.
+Se corrigió a build-intel-api:8080 y reinició solo web. Lookup vuelve a 200.
+Imagen local preservada build-intel-web:7ce86be-proxyfix, manifiesto operativo
+8082-build-intel-web.json actualizado, copia previa 8082-web-before-proxyfix.json.
+En próxima compilación web fijar API_BASE_URL durante build, no solo runtime.
+
+Limpieza sintética autorizada (2026-12-10): revisadas nueve tablas en las cuatro
+bases locales. Base activa sin fixtures; fingerprints completos de sus nueve
+tablas y de la copia restore_test iguales antes/después del borrado. Se borraron
+cuatro fixtures de improved_train_test con cascadas y jugadores exclusivos;
+quedó vacía salvo cuatro migraciones. Se eliminó improved_train_fixtures tras
+verificar cinco partidas exclusivamente QA, ninguna sesión/dependencia adicional.
+No se modificaron backups ni copia restore_test (contiene ocho partidas reales).
+Once vistas ejecutadas correctamente y ningún job sintético en spool. La captura
+real permanece activa y puede incrementar los conteos durante la verificación.
+
+## Timeline/ledger — investigación y correcciones (2026-12-10)
+
+Prueba controlada contra el Match ID de referencia del PO, AMERICAS y header
+X-Riot-Token del proceso 8082: Detail y Timeline devuelven 403; repetición
+solicitada por PO confirma ambos 403. No se puede afirmar expiración exacta ni
+renovar la clave desde el backend; se requiere clave aceptada por Riot. Archivo
+temporal anterior difiere del runtime, por lo que recreate-api.py ahora reutiliza
+exclusivamente el secreto del proceso activo en memoria, sin leer aquel archivo.
+No se reactivan trabajos con 403 hasta corregir autorización.
+
+Correcciones: todos los frames observados (sin muestreo 5 min), coordenadas en
+frames/eventos, asociación de killerId cuando sea la única identidad del evento,
+marcado de compra revertida por undo y preservación de sourceOrder cero. Un
+timeline completo reemplaza atómicamente eventos legacy, con deduplicación por
+orden estable y flag de completitud solo al commit. Frame JSONB permite estos
+campos sin nuevas columnas. Migración 005 amplía v_champion_build_order y agrega
+catálogo de recetas Data Dragon por parche; categorías explican topología de
+receta (componente/mejorable, terminal con receta, consumible, trinket o standalone),
+no adivinan objetos completos cuando el catálogo no está disponible. Queries en
+infrastructure/deploy/build-intel-8082/purchase-ledger.sql. Datos incompletos
+siguen fuera de la vista de builds. Validación real pendiente de la clave.
+
+Diagnóstico corregido con prueba nativa .NET dentro de API 8082: misma clave
+runtime devuelve 200 para Detail y Timeline del objetivo; 38 frames. Los 403 de
+Python en host no prueban que la clave expire. Causa local de parcialidad:
+eventos ITEM_PURCHASED con participantId=0. Ahora se preservan como eventos sin
+jugador (SQL NULL), sin invalidar el timeline ni atribuirlos a uno de los diez.
+No se requiere renovar la clave para esta recuperación. Reactivación dirigida
+mediante recover-pending-timelines.py, tras validar acceso dentro del contenedor;
+solo partidas incompletas ya almacenadas, sin barrer historiales Riot.
+
+Recuperación real: corrección de participantId=0 completa diez timelines de
+13. Tres descargas fallaban por presupuesto global de cuerpo de 1 MiB. Se
+implementa streaming acotado a 8 MiB solo para Timeline, timeout de cuerpo y
+pruebas de aceptación/rechazo del tamaño; Detail conserva 1 MiB. Se reactivan
+únicamente los tres objetivos incompletos tras desplegar esta corrección.
+
+### Evidencia final Timeline (2026-12-10)
+
+API 8082 desplegada en de6a2be, saludable. Trece partidas reales, 130 participantes,
+13 timelines completos, 12304 eventos con identidad única y 3860 frames. La
+referencia del PO contiene diez participantes, 1039 eventos y 380 frames.
+Cola sin pendientes; ledger 13 complete. Repetir detalle conservó 12304 eventos
+y produjo duplicate_complete sin volver a descargar timeline. Vista build_order:
+5572 filas, 84 compras con undo observado y 5481 eventos vinculados al catálogo.
+Consultas purchase-ledger.sql ejecutadas correctamente sin volcar datos personales.
+Catálogo 1726 definiciones de dos parches; datos legacy sin anotación de undo
+permanecen desconocidos. 211 unitarias pasan (2 omitidas), 91 integraciones pasan
+(7 omitidas), Release build aprobado. Fixtures de integración retirados después
+de probar; ninguna fixture en DB activa. Se eliminó únicamente la clave vieja
+del archivo tmpfs de despliegue, evitando fallback accidental; recrear API con
+recreate-api.py que conserva el secreto y la imagen activos en memoria. No hay
+renovación necesaria ni bloqueo de Riot observado desde el contenedor.
+
+## Integración autorizada a main — 2026-12-10
+
+PO autoriza push/PR/merge, sujeto a checks. Revisión desde origin/main 83a3e0f
+sin conflictos; commits de captura anteriores están preservados por equivalencia.
+Se incorporan migraciones 001/002 y consultas inspect.sql antes ignoradas por
+la regla global *.sql; whitelist limitada evita repetir esa omisión. Migrador
+serializa arranques concurrentes con advisory lock. CI utiliza PostgreSQL nuevo
+exclusivo _test, prueba migraciones 001–005 y construye API/web ARM64. Captura
+real sigue apagada en appsettings por defecto; flags de 8082 son opt-in del
+sandbox privado. No se recrean sus contenedores ni se tocan volúmenes/datos reales.
+Auditoría npm detectó vulnerabilidades transitivas: lockfile actualizado dentro
+de rangos existentes, sin cambios de UI ni dependencias directas. Auditoría .NET
+sin vulnerabilidades. Pruebas frontend 134, backend 211 unitarias/91 integración,
+Release y formato pasan; auditoría/CI final se enlazará en PR e historia #155.

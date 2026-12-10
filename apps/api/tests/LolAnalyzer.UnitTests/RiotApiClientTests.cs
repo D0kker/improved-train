@@ -1,3 +1,6 @@
+using Amazon.DynamoDBv2.Model;
+using LolAnalyzer.Application.Builds;
+using LolAnalyzer.Infrastructure.Builds;
 using System.Net;
 using System.Text;
 using LolAnalyzer.Application.Caching;
@@ -12,6 +15,21 @@ namespace LolAnalyzer.UnitTests;
 public sealed class RiotApiClientTests
 {
     private static readonly int[] ExpectedInventory = [1001, 0, 2003, 0, 0, 0, 3340];
+    [Theory]
+    [InlineData(1100000, true)]
+    [InlineData(8388609, false)]
+    public async Task TimelineUsesSeparateBoundedBodyBudget(int bytes, bool accepted)
+    {
+        using var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        { Content = new StringContent(new string(' ', bytes)) });
+        using var http = new HttpClient(handler) { MaxResponseContentBufferSize = 1024 * 1024 };
+        var client = CreateRiotClient(http, new RiotOptions { ApiKey = "unit-test-key" });
+        if (accepted)
+            Assert.Equal(bytes, (await client.GetMatchTimelineAsync("LA1_TEST", TestContext.Current.CancellationToken))!.Length);
+        else
+            await Assert.ThrowsAsync<HttpRequestException>(() => client.GetMatchTimelineAsync("LA1_TEST", TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public async Task HistoricalListsUseEndTimeSecondsAndRegionalCacheKeys()
     {
@@ -141,6 +159,119 @@ public sealed class RiotApiClientTests
         using var partialClient = new HttpClient(partialHandler) { BaseAddress = new Uri("https://americas.api.riotgames.com/") };
         var partial = await CreateRiotClient(partialClient, new RiotOptions { ApiKey = "unit-test-key" }).GetMatchAsync("TEST_1", TestContext.Current.CancellationToken);
         Assert.Null(partial!.Participants[0].CompleteItemIds);
+    }
+
+    [Fact]
+    public async Task MatchParserCapturesReviewedGameplayOnlyAndKeepsAbsentFieldsUnknown()
+    {
+        const string json = """
+        {"metadata":{"matchId":"LA1_SYNTHETIC"},"info":{"gameId":9876543210,"gameEndTimestamp":1700001210000,
+        "teams":[{"teamId":100,"win":true,"objectives":{"tower":{"kills":8,"first":true},"dragon":{"kills":3},"unknown":{"secret":"ignored"}}}],
+        "participants":[{"puuid":"synthetic-1","teamId":100,"participantId":1,"championId":1,"championName":"Annie",
+        "teamPosition":"MIDDLE","lane":"MIDDLE","role":"SOLO","kills":1,"deaths":2,"assists":3,"win":true,
+        "goldEarned":10000,"goldSpent":9000,"champLevel":18,"totalDamageDealtToChampions":2000,"visionScore":10,
+        "totalMinionsKilled":50,"neutralMinionsKilled":5,"totalDamageTaken":18000,"totalHeal":0,
+        "challenges":{"killParticipation":0.5,"damagePerMinute":123.4,"unknownField":777,"playerName":"not-persisted"},
+        "perks":{"styles":[{"description":"primaryStyle","style":8000,"selections":[{"perk":8005,"var1":12,"var2":4,"var3":5}]}]}}]}}
+        """;
+        using var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        { Content = new StringContent(json, Encoding.UTF8, "application/json") });
+        using var client = new HttpClient(handler) { BaseAddress = new Uri("https://americas.api.riotgames.com/") };
+        var match = await CreateRiotClient(client, new RiotOptions { ApiKey = "unit-test-key" })
+            .GetMatchAsync("LA1_SYNTHETIC", TestContext.Current.CancellationToken);
+        Assert.Equal(9876543210, match!.GameId);
+        var team = Assert.Single(match.Teams);
+        Assert.True(team.Win);
+        Assert.Equal(2, team.Objectives.Count);
+        Assert.Equal(8, team.Objectives["tower"].Kills);
+        Assert.Null(team.Objectives["dragon"].First);
+        var player = Assert.Single(match.Participants);
+        Assert.Equal("SOLO", player.OriginalRole);
+        Assert.Equal("MIDDLE", player.Lane);
+        Assert.Equal(18, player.Performance!.ChampionLevel);
+        Assert.Equal(9000, player.Performance.GoldSpent);
+        Assert.Equal(0, player.Performance.TotalHeal);
+        Assert.Null(player.Performance.DragonKills);
+        Assert.Equal(2, player.Performance.Challenges.Count);
+        Assert.Equal(0.5, player.Performance.Challenges["killParticipation"]);
+        Assert.Equal(12, Assert.Single(player.Perks!.Selections).Var1);
+    }
+
+    [Fact]
+    public async Task MissingGameplayValuesStayUnknownThroughDynamoStorageAndNeverBecomeDefeats()
+    {
+        const string json = """
+        {"metadata":{"matchId":"LA1_SYNTHETIC_UNKNOWN"},"info":{"queueId":420,"gameVersion":"26.1.1","gameEndTimestamp":1700001210000,
+        "participants":[{"puuid":"synthetic-1","teamId":100,"participantId":1,"championId":1,"championName":"Annie","teamPosition":"MIDDLE"}]}}
+        """;
+        using var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        { Content = new StringContent(json, Encoding.UTF8, "application/json") });
+        using var client = new HttpClient(handler) { BaseAddress = new Uri("https://americas.api.riotgames.com/") };
+        var match = await CreateRiotClient(client, new RiotOptions { ApiKey = "unit-test-key" })
+            .GetMatchAsync("LA1_SYNTHETIC_UNKNOWN", TestContext.Current.CancellationToken);
+        var participant = Assert.Single(match!.Participants);
+        Assert.NotNull(participant.Performance);
+        Assert.Null(participant.Performance.Kills);
+        Assert.Null(participant.Performance.Deaths);
+        Assert.Null(participant.Performance.Assists);
+        Assert.Null(participant.Performance.Win);
+        Assert.Null(participant.Performance.GoldEarned);
+        Assert.Null(participant.Performance.TotalDamageDealtToChampions);
+        Assert.Null(participant.Performance.VisionScore);
+        Assert.Null(participant.Performance.Cs);
+        var source = match with
+        {
+            Participants = Enumerable.Range(1, 10).Select(id => participant with
+            { ParticipantId = id, Puuid = $"synthetic-{id}", TeamId = id <= 5 ? 100 : 200 }).ToArray()
+        };
+        var snapshot = MatchBuildNormalizer.Normalize(source, "la1");
+        Assert.All(snapshot.Participants, item => Assert.Null(item.Kda));
+        var store = new NullableProjectionStore();
+        var repository = new DynamoDbBuildRepository(store, new DynamoDbBuildRepositoryOptions { Enabled = true });
+        await repository.SaveAsync(snapshot, TestContext.Current.CancellationToken);
+        foreach (var item in store.Items.Where(item => item["entity"].S == "participant"))
+            foreach (var key in new[] { "kills", "deaths", "assists", "win", "goldEarned", "totalDamageDealtToChampions", "visionScore", "cs" })
+                Assert.True(item[key].NULL);
+        var restored = await repository.GetSnapshotAsync("la1", match.RiotMatchId, TestContext.Current.CancellationToken);
+        Assert.NotNull(restored);
+        Assert.All(restored.Participants, item =>
+        {
+            Assert.NotNull(item.Performance);
+            Assert.Null(item.Performance.Win);
+            Assert.Null(item.Performance.Kills);
+            Assert.Null(item.Kda);
+        });
+        var historical = await repository.QueryByDimensionAsync("26.1", 1, "MIDDLE", 420, 100, null, TestContext.Current.CancellationToken);
+        Assert.Empty(historical.Items);
+
+        // An explicit false remains a known defeat, while missing wins stay excluded.
+        var explicitDefeat = source with
+        {
+            RiotMatchId = "LA1_SYNTHETIC_DEFEAT",
+            Participants =
+            [participant with { Performance = participant.Performance with { Win = false, Kills = 0, Deaths = 1, Assists = 0 } }]
+        };
+        await repository.SaveAsync(MatchBuildNormalizer.Normalize(explicitDefeat, "la1"), TestContext.Current.CancellationToken);
+        historical = await repository.QueryByDimensionAsync("26.1", 1, "MIDDLE", 420, 100, null, TestContext.Current.CancellationToken);
+        Assert.False(Assert.Single(historical.Items).Win);
+    }
+
+    private sealed class NullableProjectionStore : IDynamoDbStore
+    {
+        public List<Dictionary<string, AttributeValue>> Items { get; } = [];
+        public Task<PutItemResponse> PutItemAsync(PutItemRequest request, CancellationToken cancellationToken)
+        {
+            Items.Add(request.Item);
+            return Task.FromResult(new PutItemResponse());
+        }
+        public Task<QueryResponse> QueryAsync(QueryRequest request, CancellationToken cancellationToken)
+        {
+            var rows = request.ExpressionAttributeValues.TryGetValue(":pk", out var partition)
+                ? Items.Where(item => item["pk"].S == partition.S)
+                : Items.Where(item => item.TryGetValue("gsi1pk", out var dimension)
+                    && dimension.S == request.ExpressionAttributeValues[":dimension"].S);
+            return Task.FromResult(new QueryResponse { Items = rows.ToList() });
+        }
     }
 
     [Fact]

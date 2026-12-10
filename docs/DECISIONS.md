@@ -472,3 +472,29 @@ Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos n
   pero exige limpieza manual para evitar recursos facturables. Las estimaciones
   de WRU/RRU son de planificación local y deberán validarse con CloudWatch tras
   una aprobación independiente.
+
+
+## D-052 — Captura de detalle desacoplada con spool local durable
+
+- Fecha: 2026-12-09.
+- Estado: aceptada para implementación y pruebas sintéticas; activación real pendiente #114/PO.
+- Razón: la persistencia F5A añadía ~14,36 s y se disparaba también en recientes. Se necesita confirmar trabajo antes de responder sin introducir infraestructura AWS.
+- Decisión: únicamente el objetivo de detalle/análisis encola una proyección normalizada en volumen privado persistente; un BackgroundService con concurrencia uno, cola acotada, backoff, TTL y recuperación reutiliza normalizador/repositorio F5A. Cuota UTC y supresión se coordinan mediante transacciones en la misma tabla; índice inverso se materializa en particiones de esa tabla, sin GSI nuevo.
+- Consecuencias: requiere conservar el volumen y una sola instancia privada. Saturación se observa y una consulta posterior puede reintentar admisión; trabajos confirmados sobreviven al reinicio. Coste por partida aumenta por transacciones e índice de privacidad. Borrado completo de partidas evita referencias cruzadas, pero datos legacy sin índice requieren inventario independiente. No habilita ingesta real, backfill, API histórica ni despliegue.
+- Evidencia: [captura automática](BUILD_INTELLIGENCE_AUTO_CAPTURE.md).
+
+## D-053 — PostgreSQL local como proveedor activo de Build Intelligence
+
+- Fecha: 2026-12-10.
+- Estado: aprobada por PO para trabajo local y validación exclusiva en 8082; no implica permiso Riot para datos reales.
+- Decisión: aplazar DynamoDB activo; usar PostgreSQL 18.7 local con Npgsql, migraciones SQL versionadas, relaciones normalizadas más JSONB evaluado y proveedor seleccionado por configuración. La captura conserva el spool durable ya desplegado y añade un ledger relacional de estado de trabajos. DynamoDB queda como proveedor opcional sin inicializar AWS/STS al elegir PostgreSQL.
+- Razón: desarrollar e inspeccionar el producto sin dependencia de autenticación ni conectividad AWS, minimizando infraestructura y preservando opción futura de DynamoDB.
+- Consecuencias: volumen de DB y volumen de cola necesitan respaldo coordinado; PG está en red Docker interna sin puerto host. La ingestión real sigue cerrada hasta verificar los requisitos de cumplimiento y autorización Riot. TTL se aplica con expiración por partida y worker local.
+
+## D-054 — Autorización del PO para captura privada en PostgreSQL 8082
+
+- Fecha: 2026-12-10.
+- Estado: aceptada por el PO para pruebas privadas de desarrollo; no es una aprobación de Riot.
+- Decisión: en el único ambiente privado 8082 se permite la captura automática de partidas finalizadas consultadas usando el alcance que el PO confirma para la clave existente. PostgreSQL local y el spool durable son los únicos destinos activos; se fijan 30 días de retención y 100 Match ID nuevos por día. Backfill, API histórica pública y monetización permanecen apagados.
+- Razón: validar persistencia y análisis local de partidas consultadas sin habilitar publicación ni infraestructura AWS.
+- Consecuencias: #114 permanece abierta para comprobar el registro/auditoría y requisitos Riot antes de cualquier publicación; el uso real se mantiene restringido al sandbox privado y requiere conservar el secreto en runtime. Esta autorización interna no representa conformidad, licencia ni auditoría Riot.

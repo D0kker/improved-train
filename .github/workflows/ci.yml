@@ -27,15 +27,31 @@ jobs:
       - run: npm test
       - run: npm run type-check
       - run: npm run build
+      - run: npm audit --audit-level=high
 
   dotnet:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18.7-bookworm
+        env:
+          POSTGRES_DB: improved_train_ci_test
+          POSTGRES_USER: build_intel_ci
+          # Disposable CI credentials: never used outside this isolated job.
+          POSTGRES_PASSWORD: synthetic-ci-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U build_intel_ci -d improved_train_ci_test"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      BUILD_INTEL_POSTGRES_TEST_CONNECTION: Host=localhost;Database=improved_train_ci_test;Username=build_intel_ci;Password=synthetic-ci-only
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore LolAnalyzer.slnx
+      - run: dotnet list LolAnalyzer.slnx package --vulnerable --include-transitive
       - run: dotnet build LolAnalyzer.slnx --configuration Release --no-restore
       - run: dotnet test LolAnalyzer.slnx --configuration Release --no-build
       - run: dotnet format LolAnalyzer.slnx --verify-no-changes --no-restore
@@ -47,3 +63,29 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker compose config --quiet
       - run: docker compose build
+
+  containers-arm64:
+    runs-on: ubuntu-24.04-arm
+    needs: [web, dotnet]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: API ARM64 image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infrastructure/docker/api.Dockerfile
+          target: runtime
+          platforms: linux/arm64
+          push: false
+          cache-from: type=gha,scope=api-arm64
+          cache-to: type=gha,mode=max,scope=api-arm64
+      - name: Web ARM64 image
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/web
+          file: apps/web/Dockerfile
+          platforms: linux/arm64
+          push: false
+          cache-from: type=gha,scope=web-arm64
+          cache-to: type=gha,mode=max,scope=web-arm64

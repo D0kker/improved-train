@@ -12,12 +12,18 @@ public interface IDynamoDbStore
 {
     Task<PutItemResponse> PutItemAsync(PutItemRequest request, CancellationToken cancellationToken);
     Task<QueryResponse> QueryAsync(QueryRequest request, CancellationToken cancellationToken);
+    Task<TransactWriteItemsResponse> TransactWriteItemsAsync(TransactWriteItemsRequest request, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("This store does not implement transactions.");
+    Task<DeleteItemResponse> DeleteItemAsync(DeleteItemRequest request, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("This store does not implement deletion.");
 }
 
 public sealed class AmazonDynamoDbStore(IAmazonDynamoDB client) : IDynamoDbStore
 {
     public Task<PutItemResponse> PutItemAsync(PutItemRequest request, CancellationToken cancellationToken) => client.PutItemAsync(request, cancellationToken);
     public Task<QueryResponse> QueryAsync(QueryRequest request, CancellationToken cancellationToken) => client.QueryAsync(request, cancellationToken);
+    public Task<TransactWriteItemsResponse> TransactWriteItemsAsync(TransactWriteItemsRequest request, CancellationToken cancellationToken) => client.TransactWriteItemsAsync(request, cancellationToken);
+    public Task<DeleteItemResponse> DeleteItemAsync(DeleteItemRequest request, CancellationToken cancellationToken) => client.DeleteItemAsync(request, cancellationToken);
 }
 
 public sealed class DynamoDbBuildRepositoryOptions
@@ -26,8 +32,13 @@ public sealed class DynamoDbBuildRepositoryOptions
     public string TableName { get; set; } = "improved-train-builds-dev";
     public bool Enabled { get; set; }
     public int? RetentionDays { get; set; }
+    public bool DailyQuotaEnabled { get; set; }
+    public int DailyNewMatchLimit { get; set; } = 100;
+    public string DailyQuotaNamespace { get; set; } = "capture";
+    public bool EnablePuuidIndex { get; set; }
     public TimeProvider Clock { get; set; } = TimeProvider.System;
     public int MaxAttempts { get; set; } = 4;
+    public int MinimumWriteIntervalMilliseconds { get; set; }
     public int BaseDelayMilliseconds { get; set; } = 50;
     public int MaxDelayMilliseconds { get; set; } = 2000;
     public int MaxItemBytes { get; set; } = 350 * 1024;
@@ -36,7 +47,7 @@ public sealed class DynamoDbBuildRepositoryOptions
     public Action<DynamoDbTelemetry>? Observer { get; set; }
 }
 
-public sealed record DynamoDbTelemetry(string Operation, string Outcome, int Attempts, int ItemCount);
+public sealed record DynamoDbTelemetry(string Operation, string Outcome, int Attempts, int ItemCount, double? ReadUnits = null, double? WriteUnits = null);
 
 public sealed record DynamoDbBuildQueryPage(IReadOnlyList<DynamoDbBuildQueryItem> Items, string? NextCursor);
 
@@ -59,7 +70,7 @@ public sealed record DynamoDbBuildQueryItem(
 
 public sealed class DynamoDbItemTooLargeException(string message) : InvalidOperationException(message);
 
-public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildRepositoryOptions options) : IBuildSnapshotRepository
+public sealed partial class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildRepositoryOptions options) : IBuildSnapshotRepository
 {
     private const int DynamoDbHardItemLimitBytes = 400 * 1024;
 
@@ -70,6 +81,7 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
         ValidateOptions();
         if (snapshot.Participants.Count > 10) throw new ArgumentException("A Match-V5 snapshot cannot contain more than ten participants.", nameof(snapshot));
 
+        if (options.EnablePuuidIndex) await RegisterParticipantsAsync(snapshot, cancellationToken).ConfigureAwait(false);
         var written = 0;
         var alreadyPresent = 0;
         var failed = 0;
@@ -78,7 +90,7 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
         var failedRecords = new List<string>();
         var requests = BuildRequests(snapshot).OrderBy(request => request.Item["entity"].S switch
         {
-            "timeline" => 0,
+            "timeline" or "supplemental" or "frame" => 0,
             "participant" => 1,
             _ => 2
         }).ToArray();
@@ -98,20 +110,34 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
                     requests[index].Item["recordComplete"] = B(snapshot.IsDetailComplete && !detailWriteFailed);
                     requests[index].Item["timelineComplete"] = B(snapshot.IsTimelineComplete && !timelineWriteFailed);
                 }
-                await ExecuteWithRetryAsync(() => store.PutItemAsync(requests[index], cancellationToken), "PutItem", cancellationToken).ConfigureAwait(false);
+                if (options.MinimumWriteIntervalMilliseconds > 0)
+                    await options.DelayAsync(TimeSpan.FromMilliseconds(options.MinimumWriteIntervalMilliseconds), cancellationToken).ConfigureAwait(false);
+                if (options.EnablePuuidIndex)
+                    await WriteProtectedAsync(snapshot.MatchId, requests[index], cancellationToken).ConfigureAwait(false);
+                else
+                    await ExecuteWithRetryAsync(() => store.PutItemAsync(requests[index], cancellationToken), "PutItem", cancellationToken).ConfigureAwait(false);
                 written++;
             }
             catch (ConditionalCheckFailedException)
             {
                 alreadyPresent++;
             }
-            catch (Exception error) when (!cancellationToken.IsCancellationRequested)
+            catch (TransactionCanceledException error) when (error.CancellationReasons?.LastOrDefault()?.Code == "ConditionalCheckFailed"
+                && error.CancellationReasons.FirstOrDefault()?.Code != "ConditionalCheckFailed")
+            {
+                alreadyPresent++;
+            }
+            catch (TransactionCanceledException error) when (error.CancellationReasons?.FirstOrDefault()?.Code == "ConditionalCheckFailed")
+            {
+                throw new BuildParticipantSuppressedException();
+            }
+            catch (Exception) when (!cancellationToken.IsCancellationRequested)
             {
                 failed++;
                 if (requests[index].Item["entity"].S == "participant") detailWriteFailed = true;
-                if (requests[index].Item["entity"].S == "timeline") timelineWriteFailed = true;
+                if (requests[index].Item["entity"].S is "timeline" or "supplemental" or "frame") timelineWriteFailed = true;
                 failedRecords.Add($"record-{index}");
-                options.Observer?.Invoke(new DynamoDbTelemetry("PutItem", error.GetType().Name, options.MaxAttempts, 1));
+
             }
         }
 
@@ -133,7 +159,9 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
                 [":pk"] = S($"MATCH#{matchId}"),
                 [":sk"] = S("META#" + MatchBuildNormalizer.SchemaVersion)
             },
-            Limit = 1
+            Limit = 1,
+            ConsistentRead = true,
+            ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES
         }, cancellationToken), "GetCompletionStatus", cancellationToken).ConfigureAwait(false);
         if (response.Items.Count == 0) return null;
         var item = response.Items[0];
@@ -156,7 +184,9 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
                 TableName = options.TableName,
                 KeyConditionExpression = "pk = :pk",
                 ExpressionAttributeValues = new Dictionary<string, AttributeValue> { [":pk"] = S(key) },
-                ExclusiveStartKey = cursor
+                ExclusiveStartKey = cursor,
+                ConsistentRead = true,
+                ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES
             }, cancellationToken), "GetSnapshot", cancellationToken).ConfigureAwait(false);
             rows.AddRange(response.Items);
             cursor = response.LastEvaluatedKey;
@@ -173,7 +203,7 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
             GetLong(row, "timestamp"), GetInt(row, "participantId"), GetString(row, "eventType") ?? "UNKNOWN",
             GetNullableInt(row, "itemId"), GetNullableInt(row, "beforeItemId"), !GetBool(row, "recordComplete"),
             GetNullableInt(row, "afterItemId"), GetLongOrDefault(row, "sourceOrder"))).OrderBy(item => item.TimestampMilliseconds).ThenBy(item => item.SourceOrder).ToArray();
-        return new MatchBuildSnapshot(GetString(meta, "schemaVersion") ?? MatchBuildNormalizer.SchemaVersion,
+        return ReadAdditionalRows(ReadMetaExtras(new MatchBuildSnapshot(GetString(meta, "schemaVersion") ?? MatchBuildNormalizer.SchemaVersion,
             GetString(meta, "matchId") ?? matchId, GetString(meta, "region") ?? platformRegion,
             GetString(meta, "gameVersion"), GetString(meta, "patch"), GetString(meta, "dataVersion"),
             GetNullableInt(meta, "queueId"), DateTimeOffset.FromUnixTimeMilliseconds(GetLong(meta, "gameEndTimestamp")),
@@ -185,7 +215,7 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
             GameMode = GetString(meta, "gameMode"),
             GameType = GetString(meta, "gameType"),
             MapId = GetNullableInt(meta, "mapId")
-        };
+        }, meta), rows);
     }
 
     public async Task<DynamoDbBuildQueryPage> QueryByDimensionAsync(string patch, int championId, string role, int queueId, int pageSize, string? cursor, CancellationToken cancellationToken)
@@ -208,11 +238,13 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
             },
             FilterExpression = "attribute_not_exists(expiresAt) OR expiresAt > :now",
             Limit = pageSize,
-            ExclusiveStartKey = DecodeCursor(cursor)
+            ExclusiveStartKey = DecodeCursor(cursor),
+            ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES
         };
         var response = await ExecuteWithRetryAsync(() => store.QueryAsync(request, cancellationToken), "Query", cancellationToken).ConfigureAwait(false);
         var items = response.Items.Where(item => !item.TryGetValue("expiresAt", out var expiry)
-            || long.Parse(expiry.N, CultureInfo.InvariantCulture) > options.Clock.GetUtcNow().ToUnixTimeSeconds()).Select(MapQueryItem).ToArray();
+            || long.Parse(expiry.N, CultureInfo.InvariantCulture) > options.Clock.GetUtcNow().ToUnixTimeSeconds()).Where(item => item.TryGetValue("win", out var outcome)
+                && outcome.NULL != true && outcome.BOOL.HasValue).Select(MapQueryItem).ToArray();
         var nextCursor = EncodeCursor(response.LastEvaluatedKey);
         options.Observer?.Invoke(new DynamoDbTelemetry("Query", "ok", 1, items.Length));
         return new DynamoDbBuildQueryPage(items, nextCursor);
@@ -279,6 +311,7 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
             var purchaseSequence = TimelinePurchaseProcessor.Reconstruct(snapshot.Patch, participantEvents, snapshot.IsTimelineComplete);
             if (purchaseSequence.Steps.Count > 0)
                 item["purchaseSequence"] = L(purchaseSequence.Steps.Select(step => S($"{step.EffectiveOrder}:{step.TimestampMilliseconds}:{step.Action}:{step.ItemId?.ToString(CultureInfo.InvariantCulture) ?? "?"}")).ToArray());
+            EnrichParticipant(item, participant);
             yield return PutWithExpiry(item, expiresAt);
         }
 
@@ -301,7 +334,9 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
             }, expiresAt);
         }
 
-        yield return PutWithExpiry(new Dictionary<string, AttributeValue>
+        foreach (var additional in BuildAdditionalRequests(snapshot)) yield return additional;
+
+        var meta = new Dictionary<string, AttributeValue>
         {
             ["pk"] = S(matchKey),
             ["sk"] = S("META#" + snapshot.SchemaVersion),
@@ -323,7 +358,9 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
             ["detailComplete"] = B(snapshot.IsDetailComplete),
             ["timelineComplete"] = B(snapshot.IsTimelineComplete),
             ["recordComplete"] = B(snapshot.IsDetailComplete)
-        }, expiresAt);
+        };
+        EnrichMeta(meta, snapshot);
+        yield return PutWithExpiry(meta, expiresAt);
     }
 
     private PutItemRequest PutWithExpiry(Dictionary<string, AttributeValue> item, long? expiresAt)
@@ -337,15 +374,16 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
         var size = JsonSerializer.SerializeToUtf8Bytes(item).Length;
         if (size > Math.Min(options.MaxItemBytes, DynamoDbHardItemLimitBytes)) throw new DynamoDbItemTooLargeException($"DynamoDB item exceeds the configured {options.MaxItemBytes} byte safety limit.");
         var entity = item["entity"].S;
-        var condition = entity == "timeline"
+        var condition = entity is "timeline" or "supplemental" or "frame"
             ? "attribute_not_exists(pk) OR recordComplete = :incomplete"
             : "attribute_not_exists(pk) OR attribute_not_exists(detailComplete) OR attribute_not_exists(timelineComplete) OR detailComplete = :incomplete OR timelineComplete = :timelineIncomplete";
         return new PutItemRequest
         {
             TableName = options.TableName,
             Item = item,
+            ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES,
             ConditionExpression = condition,
-            ExpressionAttributeValues = entity == "timeline"
+            ExpressionAttributeValues = entity is "timeline" or "supplemental" or "frame"
                 ? new Dictionary<string, AttributeValue> { [":incomplete"] = B(false) }
                 : new Dictionary<string, AttributeValue> { [":incomplete"] = B(false), [":timelineIncomplete"] = B(false) }
         };
@@ -355,24 +393,58 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
     {
         for (var attempt = 1; ; attempt++)
         {
-            try { return await operation().ConfigureAwait(false); }
+            try
+            {
+                var response = await operation().ConfigureAwait(false);
+                List<ConsumedCapacity> capacities = response switch
+                {
+                    PutItemResponse put when put.ConsumedCapacity is not null => [put.ConsumedCapacity],
+                    QueryResponse query when query.ConsumedCapacity is not null => [query.ConsumedCapacity],
+                    DeleteItemResponse delete when delete.ConsumedCapacity is not null => [delete.ConsumedCapacity],
+                    TransactWriteItemsResponse transaction when transaction.ConsumedCapacity is not null => transaction.ConsumedCapacity,
+                    _ => []
+                };
+                var readUnits = SumKnownCapacity(capacities.Select(capacity => capacity.ReadCapacityUnits
+                    ?? (response is QueryResponse ? capacity.CapacityUnits : null)));
+                var writeUnits = SumKnownCapacity(capacities.Select(capacity => capacity.WriteCapacityUnits
+                    ?? (response is PutItemResponse or DeleteItemResponse ? capacity.CapacityUnits : null)));
+                options.Observer?.Invoke(new DynamoDbTelemetry(name, "ok", attempt, 1, readUnits, writeUnits));
+                return response;
+            }
             catch (AmazonDynamoDBException error) when (IsRetryable(error) && attempt < options.MaxAttempts)
             {
+                options.Observer?.Invoke(new DynamoDbTelemetry(name, "retry", attempt, 0));
                 var exponential = Math.Min(options.MaxDelayMilliseconds, options.BaseDelayMilliseconds * Math.Pow(2, attempt - 1));
                 var jitter = 1 + ((options.RandomSample() * 2 - 1) * 0.25);
                 await options.DelayAsync(TimeSpan.FromMilliseconds(Math.Max(1, exponential * jitter)), cancellationToken).ConfigureAwait(false);
             }
+            catch (AmazonDynamoDBException error)
+            {
+                var conditional = error is ConditionalCheckFailedException || error is TransactionCanceledException transaction
+                    && transaction.CancellationReasons?.Any(reason => reason.Code == "ConditionalCheckFailed") == true;
+                options.Observer?.Invoke(new DynamoDbTelemetry(name, conditional ? "conditional" : "failure", attempt, 0));
+                throw;
+            }
         }
+    }
+
+    private static double? SumKnownCapacity(IEnumerable<double?> values)
+    {
+        var known = values.Where(value => value.HasValue).ToArray();
+        return known.Length == 0 ? null : known.Sum(value => value!.Value);
     }
 
     private void ValidateOptions()
     {
-        if (options.RetentionDays is < 1 or > 3650 || string.IsNullOrWhiteSpace(options.TableName) || options.MaxAttempts is < 1 or > 10 || options.BaseDelayMilliseconds < 1
+        if (options.DailyNewMatchLimit is < 1 or > 10000 || string.IsNullOrWhiteSpace(options.DailyQuotaNamespace)
+            || options.DailyQuotaNamespace.Length > 80 || options.RetentionDays is < 1 or > 3650 || string.IsNullOrWhiteSpace(options.TableName) || options.MaxAttempts is < 1 or > 10 || options.BaseDelayMilliseconds < 1
             || options.MaxDelayMilliseconds < options.BaseDelayMilliseconds || options.MaxItemBytes is < 1 or > DynamoDbHardItemLimitBytes)
             throw new InvalidOperationException("DynamoDB build persistence options are invalid.");
     }
 
-    private static bool IsRetryable(AmazonDynamoDBException error) => error is ProvisionedThroughputExceededException or RequestLimitExceededException or ThrottlingException
+    private static bool IsRetryable(AmazonDynamoDBException error) =>
+        error is TransactionCanceledException transaction && transaction.CancellationReasons?.Any(reason => reason.Code is "TransactionConflict" or "ThrottlingError" or "ProvisionedThroughputExceeded") == true
+        || error is ProvisionedThroughputExceededException or RequestLimitExceededException or ThrottlingException
         || error.StatusCode is System.Net.HttpStatusCode.InternalServerError or System.Net.HttpStatusCode.BadGateway or System.Net.HttpStatusCode.ServiceUnavailable or System.Net.HttpStatusCode.GatewayTimeout;
 
     private static DynamoDbBuildQueryItem MapQueryItem(Dictionary<string, AttributeValue> item)
@@ -410,7 +482,7 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
             : null;
         var teammates = ReadStringList(item, "teammates");
         var opponents = ReadStringList(item, "opponents");
-        return new ParticipantBuildSnapshot(GetString(item, "puuid") ?? "", GetInt(item, "participantId"), GetInt(item, "teamId"),
+        return ReadParticipantExtras(new ParticipantBuildSnapshot(GetString(item, "puuid") ?? "", GetInt(item, "participantId"), GetInt(item, "teamId"),
             GetInt(item, "championId"), GetString(item, "role"), GetString(item, "roleSource") ?? "unknown", GetBool(item, "win"),
             GetInt(item, "kills"), GetInt(item, "deaths"), GetInt(item, "assists"), GetInt(item, "cs"), GetInt(item, "goldEarned"),
             GetInt(item, "totalDamageDealtToChampions"), GetInt(item, "visionScore"), GetNullableInt(item, "summonerSpell1Id"),
@@ -426,7 +498,7 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
             TeammatePuuids = teammates,
             OpponentPuuids = opponents,
             LaneOpponentPuuid = GetString(item, "laneOpponent")
-        };
+        }, item);
     }
 
     private static string[] ReadStringList(Dictionary<string, AttributeValue> item, string key) =>
@@ -441,7 +513,7 @@ public sealed class DynamoDbBuildRepository(IDynamoDbStore store, DynamoDbBuildR
 
     private static string HashPuuid(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
     private static string? GetString(Dictionary<string, AttributeValue> item, string key) => item.TryGetValue(key, out var value) && value.S is not null ? value.S : null;
-    private static int GetInt(Dictionary<string, AttributeValue> item, string key) => int.Parse(item[key].N, CultureInfo.InvariantCulture);
+    private static int GetInt(Dictionary<string, AttributeValue> item, string key) => GetNullableInt(item, key) ?? 0;
     private static int? GetNullableInt(Dictionary<string, AttributeValue> item, string key) => item.TryGetValue(key, out var value) && value.N is not null ? int.Parse(value.N, CultureInfo.InvariantCulture) : null;
     private static long GetLong(Dictionary<string, AttributeValue> item, string key) => long.Parse(item[key].N, CultureInfo.InvariantCulture);
     private static bool GetBool(Dictionary<string, AttributeValue> item, string key) => item.TryGetValue(key, out var value) && value.BOOL == true;

@@ -1,3 +1,5 @@
+using LolAnalyzer.Application.Riot;
+
 namespace LolAnalyzer.Application.Builds;
 
 public sealed record MatchBuildSnapshot(
@@ -16,6 +18,12 @@ public sealed record MatchBuildSnapshot(
 {
     public TimelineProcessingMetadata TimelineMetadata { get; init; } = new("missing", "timeline-not-provided", 0, 0);
     public bool IsDetailComplete { get; init; } = true;
+    public DateTimeOffset? CapturedAt { get; init; }
+    public long? GameId { get; init; }
+    public string? RegionalRouting { get; init; }
+    public IReadOnlyList<RiotMatchTeamData> Teams { get; init; } = [];
+    public IReadOnlyList<MatchTimelineObservation> SupplementalTimeline { get; init; } = [];
+    public IReadOnlyList<ParticipantTimelineFrame> ParticipantFrames { get; init; } = [];
     public DateTimeOffset? GameCreation { get; init; }
     public DateTimeOffset? GameStartTimestamp { get; init; }
     public string? GameMode { get; init; }
@@ -55,6 +63,16 @@ public sealed record ParticipantBuildSnapshot(
     IReadOnlyList<int?>? ItemIds,
     int? RoleBoundItemId)
 {
+    public string? Lane { get; init; }
+    public string? OriginalRole { get; init; }
+    public RiotParticipantPerformance? Performance { get; init; }
+    // Nullable source projection prevents legacy UI defaults from becoming
+    // historical facts. Deathless KDA is mathematically undefined, not fabricated.
+    public double? Kda => Performance is { } performance
+        ? performance.Deaths is > 0 && performance.Kills.HasValue && performance.Assists.HasValue
+            ? (performance.Kills.Value + performance.Assists.Value) / (double)performance.Deaths.Value : null
+        : Deaths > 0 ? (Kills + Assists) / (double)Deaths : null;
+    public int? TrinketId => ItemIds?.ElementAtOrDefault(6);
     public string? ChampionName { get; init; }
     public string? GameName { get; init; }
     public string? TagLine { get; init; }
@@ -70,7 +88,11 @@ public sealed record RuneSnapshot(
     string? PrimaryStyle,
     string? SecondaryStyle,
     IReadOnlyList<int> Selections,
-    IReadOnlyList<int?> StatShards);
+    IReadOnlyList<int?> StatShards)
+{
+    public int? Keystone { get; init; }
+    public IReadOnlyList<RiotPerkSelection> DetailedSelections { get; init; } = [];
+}
 
 public sealed record PurchaseTimelineEvent(
     long TimestampMilliseconds,
@@ -80,7 +102,10 @@ public sealed record PurchaseTimelineEvent(
     int? BeforeItemId,
     bool IsPartial,
     int? AfterItemId = null,
-    long SourceOrder = 0);
+    long SourceOrder = 0)
+{
+    public long? RevertedBySourceOrder { get; init; }
+}
 
 public sealed record PurchaseSequenceStep(
     long TimestampMilliseconds,
@@ -97,3 +122,36 @@ public sealed record PurchaseSequenceResult(
     IReadOnlyList<PurchaseSequenceStep> Steps,
     IReadOnlyList<int> NetItems,
     bool IsComplete);
+
+// SourceOrder is the original global event position, shared with purchase events.
+// It stays unique when timestamps coincide and survives chronological sorting.
+public sealed record MatchTimelineObservation(long TimestampMilliseconds, long SourceOrder, string EventType)
+{
+    public int? ParticipantId { get; init; }
+    public int? TeamId { get; init; }
+    public int? KillerId { get; init; }
+    public int? VictimId { get; init; }
+    public IReadOnlyList<int>? AssistingParticipantIds { get; init; }
+    public int? SkillSlot { get; init; }
+    public string? LevelUpType { get; init; }
+    public string? MonsterType { get; init; }
+    public string? MonsterSubType { get; init; }
+    public string? BuildingType { get; init; }
+    public string? TowerType { get; init; }
+    public string? LaneType { get; init; }
+    public string? WardType { get; init; }
+    public int? PositionX { get; init; }
+    public int? PositionY { get; init; }
+}
+
+public sealed record ParticipantTimelineFrame(long TimestampMilliseconds, int ParticipantId)
+{
+    public int? CurrentGold { get; init; }
+    public int? TotalGold { get; init; }
+    public int? Xp { get; init; }
+    public int? Level { get; init; }
+    public int? MinionsKilled { get; init; }
+    public int? JungleMinionsKilled { get; init; }
+    public int? PositionX { get; init; }
+    public int? PositionY { get; init; }
+}

@@ -8,6 +8,35 @@ namespace LolAnalyzer.UnitTests;
 public sealed class BuildIntelligenceTests
 {
     [Fact]
+    public void SystemPurchaseDoesNotInvalidateTimelineOrBecomeAPlayerObservation()
+    {
+        const string json = """
+        {"info":{"frames":[{"events":[
+          {"type":"ITEM_PURCHASED","timestamp":0,"participantId":0,"itemId":1001},
+          {"type":"ITEM_PURCHASED","timestamp":1,"participantId":1,"itemId":1055}
+        ]}]}}
+        """;
+        var snapshot = MatchBuildNormalizer.Normalize(CreateMatch("16.24.1", CreateParticipant(1)), "la1", json);
+        Assert.True(snapshot.IsTimelineComplete);
+        Assert.Equal(2, snapshot.Timeline.Count);
+        Assert.Equal(0, snapshot.Timeline[0].ParticipantId);
+        Assert.Single(snapshot.Timeline, e => e.ParticipantId == 1);
+    }
+
+    [Fact]
+    public void UndoMarksOnlyTheRemovedOccurrenceOfRepeatedPurchases()
+    {
+        var events = TimelinePurchaseProcessor.AnnotateRevertedPurchases([
+            new(1000, 1, "ITEM_PURCHASED", 1001, null, false, null, 0),
+            new(1000, 1, "ITEM_PURCHASED", 1001, null, false, null, 1),
+            new(2000, 1, "ITEM_UNDO", null, 1001, false, 0, 2),
+            new(2000, 2, "ITEM_PURCHASED", 1001, null, false, null, 3)]);
+        Assert.Null(events[0].RevertedBySourceOrder);
+        Assert.Equal(2L, events[1].RevertedBySourceOrder);
+        Assert.Null(events[3].RevertedBySourceOrder);
+    }
+
+    [Fact]
     public void NormalizerPreservesExactVersionAndNormalizesPatch()
     {
         var match = CreateMatch("15.18.1", CreateParticipant(1), CreateParticipant(2));

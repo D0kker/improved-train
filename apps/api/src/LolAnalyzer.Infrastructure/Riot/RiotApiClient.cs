@@ -355,7 +355,7 @@ public sealed class RiotApiClient(
                     var started = Stopwatch.GetTimestamp();
                     try
                     {
-                        response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);
+                        response = await httpClient.SendAsync(request, endpoint == "match_timeline" ? HttpCompletionOption.ResponseHeadersRead : HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);
                     }
                     catch (Exception error) when (error is HttpRequestException or OperationCanceledException)
                     {
@@ -449,6 +449,8 @@ public sealed class RiotApiClient(
             rawJson,
             participants)
         {
+            GameId = GetNullableLong(info, "gameId"),
+            Teams = ParseTeams(info),
             GameMode = GetNullableString(info, "gameMode"),
             GameType = GetNullableString(info, "gameType"),
             MapId = GetNullableInt(info, "mapId")
@@ -470,7 +472,24 @@ public sealed class RiotApiClient(
         using var response = await SendGetAsync(path, "match_timeline", cancellationToken).ConfigureAwait(false);
         if (response.StatusCode == HttpStatusCode.NotFound) return null;
         if (!response.IsSuccessStatusCode) throw new RiotApiException(response.StatusCode);
-        return await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        // Timelines legitimately exceed the 1 MiB detail-response budget.
+        // Bound the streamed body separately, including a body-read timeout.
+        const int maxTimelineBytes = 8 * 1024 * 1024;
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        budget.CancelAfter(TimeSpan.FromSeconds(options.RequestTimeoutSeconds));
+        if (response.Content.Headers.ContentLength > maxTimelineBytes)
+            throw new HttpRequestException("Riot timeline exceeds the configured size budget.");
+        await using var stream = await response.Content.ReadAsStreamAsync(budget.Token).ConfigureAwait(false);
+        using var body = new MemoryStream();
+        var chunk = new byte[16384];
+        int read;
+        while ((read = await stream.ReadAsync(chunk, budget.Token).ConfigureAwait(false)) != 0)
+        {
+            if (body.Length + read > maxTimelineBytes)
+                throw new HttpRequestException("Riot timeline exceeds the configured size budget.");
+            body.Write(chunk, 0, read);
+        }
+        return System.Text.Encoding.UTF8.GetString(body.GetBuffer().AsSpan(0, (int)body.Length));
     }
 
     private static RiotMatchParticipantData ParseParticipant(JsonElement participant) => new(
@@ -483,21 +502,115 @@ public sealed class RiotApiClient(
         GetRequiredString(participant, "championName"),
         GetNullableString(participant, "teamPosition"),
         GetNullableString(participant, "individualPosition"),
-        GetRequiredInt(participant, "kills"),
-        GetRequiredInt(participant, "deaths"),
-        GetRequiredInt(participant, "assists"),
-        GetRequiredBoolean(participant, "win"),
-        GetRequiredInt(participant, "goldEarned"),
-        GetRequiredInt(participant, "totalDamageDealtToChampions"),
-        GetRequiredInt(participant, "visionScore"),
-        GetRequiredInt(participant, "totalMinionsKilled") + GetRequiredInt(participant, "neutralMinionsKilled"),
+        GetNullableInt(participant, "kills") ?? 0,
+        GetNullableInt(participant, "deaths") ?? 0,
+        GetNullableInt(participant, "assists") ?? 0,
+        GetNullableBoolean(participant, "win") ?? false,
+        GetNullableInt(participant, "goldEarned") ?? 0,
+        GetNullableInt(participant, "totalDamageDealtToChampions") ?? 0,
+        GetNullableInt(participant, "visionScore") ?? 0,
+        (GetNullableInt(participant, "totalMinionsKilled") + GetNullableInt(participant, "neutralMinionsKilled")) ?? 0,
         GetNullableInt(participant, "summoner1Id"),
         GetNullableInt(participant, "summoner2Id"),
         ParsePerks(participant),
         ParseItems(participant),
         GetNullableInt(participant, "roleBoundItem") is { } roleBoundItem and >= 0 and <= 99999 ? roleBoundItem : null)
-    { ProfileIconId = GetNullableInt(participant, "profileIcon") };
+    {
+        ProfileIconId = GetNullableInt(participant, "profileIcon"),
+        Lane = GetNullableString(participant, "lane"),
+        OriginalRole = GetNullableString(participant, "role"),
+        Performance = ParsePerformance(participant)
+    };
 
+
+    private static RiotParticipantPerformance ParsePerformance(JsonElement participant) => new()
+    {
+        Kills = GetNullableInt(participant, "kills"),
+        Deaths = GetNullableInt(participant, "deaths"),
+        Assists = GetNullableInt(participant, "assists"),
+        Win = GetNullableBoolean(participant, "win"),
+        GoldEarned = GetNullableInt(participant, "goldEarned"),
+        TotalDamageDealtToChampions = GetNullableInt(participant, "totalDamageDealtToChampions"),
+        VisionScore = GetNullableInt(participant, "visionScore"),
+        Cs = GetNullableInt(participant, "totalMinionsKilled") + GetNullableInt(participant, "neutralMinionsKilled"),
+        ChampionLevel = GetNullableInt(participant, "champLevel"),
+        GoldSpent = GetNullableInt(participant, "goldSpent"),
+        TotalMinionsKilled = GetNullableInt(participant, "totalMinionsKilled"),
+        NeutralMinionsKilled = GetNullableInt(participant, "neutralMinionsKilled"),
+        TotalDamageDealt = GetNullableInt(participant, "totalDamageDealt"),
+        PhysicalDamageDealt = GetNullableInt(participant, "physicalDamageDealt"),
+        MagicDamageDealt = GetNullableInt(participant, "magicDamageDealt"),
+        TrueDamageDealt = GetNullableInt(participant, "trueDamageDealt"),
+        PhysicalDamageDealtToChampions = GetNullableInt(participant, "physicalDamageDealtToChampions"),
+        MagicDamageDealtToChampions = GetNullableInt(participant, "magicDamageDealtToChampions"),
+        TrueDamageDealtToChampions = GetNullableInt(participant, "trueDamageDealtToChampions"),
+        TotalDamageTaken = GetNullableInt(participant, "totalDamageTaken"),
+        PhysicalDamageTaken = GetNullableInt(participant, "physicalDamageTaken"),
+        MagicDamageTaken = GetNullableInt(participant, "magicDamageTaken"),
+        TrueDamageTaken = GetNullableInt(participant, "trueDamageTaken"),
+        TotalHeal = GetNullableInt(participant, "totalHeal"),
+        TotalHealsOnTeammates = GetNullableInt(participant, "totalHealsOnTeammates"),
+        TotalDamageShieldedOnTeammates = GetNullableInt(participant, "totalDamageShieldedOnTeammates"),
+        DamageSelfMitigated = GetNullableInt(participant, "damageSelfMitigated"),
+        WardsPlaced = GetNullableInt(participant, "wardsPlaced"),
+        WardsKilled = GetNullableInt(participant, "wardsKilled"),
+        VisionWardsBoughtInGame = GetNullableInt(participant, "visionWardsBoughtInGame"),
+        TotalTimeCrowdControlDealt = GetNullableInt(participant, "totalTimeCrowdControlDealt"),
+        TimeCcIngOthers = GetNullableInt(participant, "timeCCingOthers"),
+        DamageDealtToObjectives = GetNullableInt(participant, "damageDealtToObjectives"),
+        DamageDealtToBuildings = GetNullableInt(participant, "damageDealtToBuildings"),
+        DamageDealtToTurrets = GetNullableInt(participant, "damageDealtToTurrets"),
+        TurretKills = GetNullableInt(participant, "turretKills"),
+        InhibitorKills = GetNullableInt(participant, "inhibitorKills"),
+        DragonKills = GetNullableInt(participant, "dragonKills"),
+        BaronKills = GetNullableInt(participant, "baronKills"),
+        FirstBloodKill = GetNullableBoolean(participant, "firstBloodKill"),
+        FirstBloodAssist = GetNullableBoolean(participant, "firstBloodAssist"),
+        Challenges = ParseChallenges(participant)
+    };
+
+    private static Dictionary<string, double> ParseChallenges(JsonElement participant)
+    {
+        // This explicit gameplay allowlist deliberately excludes unknown fields,
+        // player identifiers and arbitrary objects from Riot's evolving payload.
+        string[] reviewed = ["killParticipation", "damagePerMinute", "goldPerMinute", "visionScorePerMinute",
+            "teamDamagePercentage", "damageTakenOnTeamPercentage", "enemyJungleMonsterKills",
+            "jungleCsBefore10Minutes", "laneMinionsFirst10Minutes", "maxCsAdvantageOnLaneOpponent",
+            "maxLevelLeadLaneOpponent", "soloKills", "turretTakedowns", "inhibitorTakedowns",
+            "dragonTakedowns", "baronTakedowns", "riftHeraldTakedowns", "controlWardsPlaced"];
+        var result = new Dictionary<string, double>(StringComparer.Ordinal);
+        if (!participant.TryGetProperty("challenges", out var challenges) || challenges.ValueKind != JsonValueKind.Object) return result;
+        foreach (var field in reviewed)
+            if (challenges.TryGetProperty(field, out var value) && value.ValueKind == JsonValueKind.Number
+                && value.TryGetDouble(out var number) && double.IsFinite(number)) result[field] = number;
+        return result;
+    }
+
+    private static List<RiotMatchTeamData> ParseTeams(JsonElement info)
+    {
+        if (!info.TryGetProperty("teams", out var teams) || teams.ValueKind != JsonValueKind.Array) return [];
+        var result = new List<RiotMatchTeamData>();
+        foreach (var team in teams.EnumerateArray())
+        {
+            if (team.ValueKind != JsonValueKind.Object) continue;
+            if (GetNullableInt(team, "teamId") is not { } teamId) continue;
+            var objectives = new Dictionary<string, RiotObjectiveData>(StringComparer.Ordinal);
+            if (team.TryGetProperty("objectives", out var source) && source.ValueKind == JsonValueKind.Object)
+                foreach (var name in new[] { "baron", "champion", "dragon", "horde", "inhibitor", "riftHerald", "tower" })
+                    if (source.TryGetProperty(name, out var objective) && objective.ValueKind == JsonValueKind.Object)
+                        objectives[name] = new RiotObjectiveData(GetNullableInt(objective, "kills"), GetNullableBoolean(objective, "first"));
+            result.Add(new RiotMatchTeamData(teamId, GetNullableBoolean(team, "win"), objectives));
+        }
+        return result;
+    }
+
+    private static long? GetNullableLong(JsonElement source, string name) =>
+        source.ValueKind == JsonValueKind.Object && source.TryGetProperty(name, out var value)
+        && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number) ? number : null;
+
+    private static bool? GetNullableBoolean(JsonElement source, string name) =>
+        source.ValueKind == JsonValueKind.Object && source.TryGetProperty(name, out var value)
+        && value.ValueKind is JsonValueKind.True or JsonValueKind.False ? value.GetBoolean() : null;
 
     private static RiotPerksData? ParsePerks(JsonElement participant)
     {
@@ -518,8 +631,8 @@ public sealed class RiotApiClient(
                 var perk = GetNullableInt(selection, "perk");
                 if (perk.HasValue)
                     selections.Add(new RiotPerkSelection(description ?? "unknown", perk.Value,
-                        GetNullableInt(selection, "var1") ?? 0, GetNullableInt(selection, "var2") ?? 0,
-                        GetNullableInt(selection, "var3") ?? 0));
+                        GetNullableInt(selection, "var1"), GetNullableInt(selection, "var2"),
+                        GetNullableInt(selection, "var3")));
             }
         }
 
@@ -588,11 +701,6 @@ public sealed class RiotApiClient(
                 ? (int)Math.Round(fractionalDuration, MidpointRounding.AwayFromZero)
                 : null;
     }
-
-    private static bool GetRequiredBoolean(JsonElement source, string propertyName) =>
-        source.TryGetProperty(propertyName, out var property) && property.ValueKind is JsonValueKind.True or JsonValueKind.False
-            ? property.GetBoolean()
-            : throw new JsonException($"Missing boolean property: {propertyName}.");
 
     private static DateTimeOffset? GetTimestamp(JsonElement source, string propertyName) =>
         source.TryGetProperty(propertyName, out var property)

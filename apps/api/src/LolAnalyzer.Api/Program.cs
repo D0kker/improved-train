@@ -150,6 +150,7 @@ app.Use(async (context, next) =>
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = registration => registration.Tags.Contains("ready") });
+app.MapGet("/metrics/build-capture", (BuildCaptureMetrics captureMetrics) => Results.Ok(captureMetrics.Snapshot()));
 app.MapGet("/metrics", (OperationalMetrics metrics, ICacheService cache) =>
 {
     if (cache is MemoryCacheService memory) metrics.RecordCacheSize(memory.Count, memory.EstimatedBytes);
@@ -218,7 +219,7 @@ app.MapGet("/api/v1/matches/{matchId}", async Task<IResult> (
         var analysis = await service.AnalyzeAsync(matchId, ownerPuuid, platform, token).ConfigureAwait(false);
         return analysis is null ? Results.NotFound() : Results.Ok(analysis.Match);
     }
-    var match = await riot.ForPlatform(platform).GetMatchAsync(matchId, token).ConfigureAwait(false);
+    var match = await service.GetDetailAsync(matchId, platform, token).ConfigureAwait(false);
     return match is null ? Results.NotFound() : Results.Ok(RequestAnalysisCalculator.Detail(match));
 });
 app.MapGet("/api/v1/players/{puuid}/active-game", async Task<IResult> (

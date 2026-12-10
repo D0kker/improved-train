@@ -1,0 +1,6 @@
+[Unit]
+Description=Local Build Intelligence PostgreSQL backup
+[Service]
+Type=oneshot
+ExecStart=/data/projects/improved-train-build-intel-postgresql-local/infrastructure/deploy/build-intel-8082/backup.sh
+UMask=0077

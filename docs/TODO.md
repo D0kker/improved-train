@@ -1,3 +1,12 @@
+## Build Intelligence — captura automática (2026-12-09)
+
+- [x] Conectar GET detalle y POST análisis exclusivamente al objetivo, sin captura de listas.
+- [x] Cola durable acotada, worker, recuperación, reintentos y aislamiento de fallos históricos.
+- [x] Extender campos evaluados, cupo atómico100/día e índice/borrado por PUUID sin Scan.
+- [x] Validar Release, pruebas focalizadas, DynamoDB Local y Development sintético con limpieza; costos/evidencia en [informe](BUILD_INTELLIGENCE_AUTO_CAPTURE.md).
+- [ ] Resolver #114, retención/atribución/registro, autorización PO y operación del volumen privado antes de activar datos reales.
+- [ ] Inventariar registros legacy sin índice PUUID para cobertura de borrado completa; no se realiza un Scan ni migración implícita.
+
 ## BUILD-INTEL — integración a main
 
 - [x] Incorporar `origin/main` sin perder Echo UI; conservar la captura integral
@@ -498,3 +507,23 @@ Las secciones siguientes conservan hitos históricos. Sus referencias a EF, Redi
 
 - [x] Encabezado con altura intrínseca y grupos responsive; Spectator con PUUID directo y pruebas simuladas.
 - [ ] Revisión del PO de capturas y Draft; confirmar partida real y plataforma cuando la credencial permita Account-V1 (403 actual).
+
+## BUILD-INTEL — PostgreSQL local 8082 (2026-12-10)
+
+- [x] Crear rama nueva sobre `origin/main` y conservar los commits locales de captura automática.
+- [x] Añadir proveedor Npgsql, migraciones versionadas, esquema relacional/JSONB, cuota serializada, idempotencia, recuperación de cola y retención local.
+- [x] Configurar PostgreSQL 18.7 en red interna con volumen persistente, credenciales temporales fuera de Git y scripts de backup/restore.
+- [x] Añadir y ejecutar pruebas PostgreSQL sintéticas: diez participantes, runas, inventario, timeline, deduplicación, relaciones y reanudación de cola.
+- [x] Mantener DynamoDB, AWS/STS, ingesta Riot real, backfill y API histórica pública fuera del runtime activo.
+- [x] Desplegar API únicamente en 8082 como `build-intel-api:f45bfaa`; verificar health/readiness, frontend LAN, PostgreSQL, volumen de cola, flags y ambientes restantes.
+- [x] Dejar fixture sintética PostgreSQL para inspección; verificar escritura, deduplicación, recuperación y backup.
+- [x] Actualizar #155 con evidencia final y registrar el commit local; sin push ni merge.
+- [ ] Mantener captura real apagada hasta revisar requisitos de uso Riot y contar con autorización expresa.
+
+## Build Intelligence PostgreSQL — Timeline 8082 (2026-12-10)
+
+- [x] Verificar Detail/Timeline desde .NET en contenedor con secreto activo.
+- [x] Corregir eventos de sistema participantId=0 y límite de cuerpo Timeline.
+- [x] Recuperar 13 timelines reales, sin duplicados; cola pendiente cero.
+- [x] Preservar frames/posición y consultar ledger con undo, recetas e inventario.
+- [x] Validar migración 005, pruebas aisladas y despliegue exclusivo 8082.
