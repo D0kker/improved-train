@@ -14,6 +14,20 @@ Coste orientativo piloto de 100/día: USD 1,38–1,43/mes, con límites en el in
 8080–8083, despliegue, IAM o infraestructura AWS. Defaults reales apagados;
 #114 y autorización PO siguen pendientes. Commit exclusivamente local; no push.
 
+Validación PO en 8082 (2026-12-09): desplegados localmente API y web de
+`7ce86bee939ca7196564bb536daee753c817af3a` en los contenedores
+`echo-task113-sandbox-api-1` y `echo-match-ux-04-sandbox-web-1`. La API está
+conectada al web mediante el alias `build-intel-api`; su readiness confirma STS
+DataTester y `DescribeTable` en Development. Cola en el volumen exclusivo
+`echo-task113-build-intel-queue`; credenciales en tmpfs, montadas solo lectura.
+Prueba sintética del endpoint: 10 participantes, 100 eventos, 122 filas de
+partida y deduplicación desde diez identidades; limpieza verificada por lectura
+consistente. Reinicio controlado conservó el volumen. Ingesta real desactivada
+(`SyntheticDataOnly=true`, `RealDataAuthorized=false`); #114 continúa pendiente.
+URL manual: `http://192.168.100.50:8082`. Manifiestos y rollback sin secretos en
+`/home/dokker/.local/state/project-echo-main-refresh/8082-build-intel-*.json`;
+renovación temporal con `renew-8082-datatester.sh` en el mismo directorio.
+
 ## BUILD-INTEL — integración de código a main (2026-12-09)
 
 La rama `feature/build-intel-dynamodb` incorporó el `origin/main` que contiene
