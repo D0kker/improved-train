@@ -28,12 +28,14 @@ services:
       BuildIntelligence__Runtime__ProbeEnabled: "false"
       BuildIntelligence__Api__Enabled: "false"
       BuildIntelligence__AutoCapture__Enabled: "true"
-      BuildIntelligence__AutoCapture__RealDataAuthorized: "false"
-      BuildIntelligence__AutoCapture__SyntheticDataOnly: "true"
+      # PO internal authorization for private development tests. This does not
+      # represent Riot approval; issue #114 remains open.
+      BuildIntelligence__AutoCapture__RealDataAuthorized: "true"
+      BuildIntelligence__AutoCapture__SyntheticDataOnly: "false"
       BuildIntelligence__AutoCapture__Directory: /var/lib/build-intel/queue
       BuildIntelligence__AutoCapture__Capacity: "100"
       BuildIntelligence__AutoCapture__MaxAttempts: "4"
-      BuildIntelligence__AutoCapture__RetentionDays: "1"
+      BuildIntelligence__AutoCapture__RetentionDays: "30"
       BuildIntelligence__AutoCapture__RetrySeconds: "30"
     volumes:
       - queue:/var/lib/build-intel

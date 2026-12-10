@@ -490,3 +490,11 @@ Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos n
 - Decisión: aplazar DynamoDB activo; usar PostgreSQL 18.7 local con Npgsql, migraciones SQL versionadas, relaciones normalizadas más JSONB evaluado y proveedor seleccionado por configuración. La captura conserva el spool durable ya desplegado y añade un ledger relacional de estado de trabajos. DynamoDB queda como proveedor opcional sin inicializar AWS/STS al elegir PostgreSQL.
 - Razón: desarrollar e inspeccionar el producto sin dependencia de autenticación ni conectividad AWS, minimizando infraestructura y preservando opción futura de DynamoDB.
 - Consecuencias: volumen de DB y volumen de cola necesitan respaldo coordinado; PG está en red Docker interna sin puerto host. La ingestión real sigue cerrada hasta verificar los requisitos de cumplimiento y autorización Riot. TTL se aplica con expiración por partida y worker local.
+
+## D-054 — Autorización del PO para captura privada en PostgreSQL 8082
+
+- Fecha: 2026-12-10.
+- Estado: aceptada por el PO para pruebas privadas de desarrollo; no es una aprobación de Riot.
+- Decisión: en el único ambiente privado 8082 se permite la captura automática de partidas finalizadas consultadas usando el alcance que el PO confirma para la clave existente. PostgreSQL local y el spool durable son los únicos destinos activos; se fijan 30 días de retención y 100 Match ID nuevos por día. Backfill, API histórica pública y monetización permanecen apagados.
+- Razón: validar persistencia y análisis local de partidas consultadas sin habilitar publicación ni infraestructura AWS.
+- Consecuencias: #114 permanece abierta para comprobar el registro/auditoría y requisitos Riot antes de cualquier publicación; el uso real se mantiene restringido al sandbox privado y requiere conservar el secreto en runtime. Esta autorización interna no representa conformidad, licencia ni auditoría Riot.

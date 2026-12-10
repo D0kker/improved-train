@@ -541,3 +541,17 @@ El contexto anterior se conserva íntegro en [archivo hasta T03](archive/PROJECT
 - Pruebas sintéticas sin Riot ni AWS: IDs `QA-POSTGRES-20261210` y `QA-POSTGRES-QUEUE-20261210` (diez participantes y un evento cada uno), más `QA-4793d09d5d0c42a8b4ef0f135de91d1f-auto` creado desde el endpoint GET de detalle (diez participantes, 100 compras y un evento de habilidad). Todos están completos y el último tiene ledger `complete`. Se comprobaron consultas repetidas, reanudación de spool y persistencia tras reinicio controlado de API.
 - Validación final: 206 unitarias aprobadas; suite de integración con PostgreSQL habilitado: 91 aprobadas y 7 opt-ins ajenos omitidos; Release build sin warnings. Tres pruebas de integración PostgreSQL pasaron contra la DB del volumen; backup `pg_dump` se validó con `pg_restore --list`. Los ocho contenedores fuera de la API objetivo, incluida web 8082, conservaron IDs/imágenes/puertos/montajes/redes.
 - Rollback registrado en `/home/dokker/.local/state/project-echo-main-refresh/8082-postgresql-local-api-rollback.compose.json`; instrucciones/consultas en `infrastructure/deploy/build-intel-8082/README.md`. No se hicieron cambios a otros ambientes, AWS, IAM, push ni merge.
+
+## Activación privada de captura real (2026-12-10)
+
+El PO autorizó la captura de partidas finalizadas consultadas en el sandbox
+privado 8082 para pruebas privadas de desarrollo, dentro del alcance que el PO
+confirma para la clave Riot runtime existente. Esto no es una aprobación de
+Riot. #114 sigue abierta para registro/auditoría y publicación comercial. Se
+configuran `SyntheticDataOnly=false`, `RealDataAuthorized=true`, retención de
+30 días en la cola y PostgreSQL, y cupo de 100 Match ID nuevos al día. Se
+conservan deduplicación global, persistencia en segundo plano y spool durable;
+backfill, API histórica y monetización siguen apagados. Revisar binding privado
+del puerto 8082 antes de recrear solo la API. La primera verificación con una
+partida real queda pendiente de una consulta autorizada realizada en 8082; no
+registrar Match IDs ni identificadores personales en documentación.
