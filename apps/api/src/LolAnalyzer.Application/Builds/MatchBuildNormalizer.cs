@@ -187,13 +187,14 @@ public sealed partial class MatchBuildNormalizer
                     var itemId = item.TryGetProperty("itemId", out var itemValue) && itemValue.ValueKind == JsonValueKind.Number && itemValue.TryGetInt32(out var id) ? id : (int?)null;
                     var before = GetNullableInt(item, "beforeItem", "beforeId");
                     var after = GetNullableInt(item, "afterItem", "afterId");
-                    var eventPartial = !hasTimestamp || !hasParticipant || !knownParticipantIds.Contains(participantId)
+                    var eventPartial = !hasTimestamp || !hasParticipant || (participantId != 0 && !knownParticipantIds.Contains(participantId))
                         || (type is not "ITEM_UNDO" && !itemId.HasValue)
                         || (type == "ITEM_UNDO" && before is not > 0 && after is not > 0 && itemId is not > 0)
                         || (type is "ITEM_TRANSFORM" or "ITEM_UPGRADE" && !before.HasValue && !after.HasValue);
                     partial |= eventPartial;
+                    // Source participant zero is an unassigned/system event, persisted with SQL NULL.
                     // Missing timestamps are represented by incompleteness only; never fabricate t=0.
-                    if (hasTimestamp && hasParticipant && knownParticipantIds.Contains(participantId))
+                    if (hasTimestamp && hasParticipant && (participantId == 0 || knownParticipantIds.Contains(participantId)))
                         events.Add(new PurchaseTimelineEvent(timestamp, participantId, type!, itemId, before, eventPartial, after, currentOrder));
                 }
             }

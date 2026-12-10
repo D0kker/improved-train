@@ -8,6 +8,22 @@ namespace LolAnalyzer.UnitTests;
 public sealed class BuildIntelligenceTests
 {
     [Fact]
+    public void SystemPurchaseDoesNotInvalidateTimelineOrBecomeAPlayerObservation()
+    {
+        const string json = """
+        {"info":{"frames":[{"events":[
+          {"type":"ITEM_PURCHASED","timestamp":0,"participantId":0,"itemId":1001},
+          {"type":"ITEM_PURCHASED","timestamp":1,"participantId":1,"itemId":1055}
+        ]}]}}
+        """;
+        var snapshot = MatchBuildNormalizer.Normalize(CreateMatch("16.24.1", CreateParticipant(1)), "la1", json);
+        Assert.True(snapshot.IsTimelineComplete);
+        Assert.Equal(2, snapshot.Timeline.Count);
+        Assert.Equal(0, snapshot.Timeline[0].ParticipantId);
+        Assert.Single(snapshot.Timeline, e => e.ParticipantId == 1);
+    }
+
+    [Fact]
     public void UndoMarksOnlyTheRemovedOccurrenceOfRepeatedPurchases()
     {
         var events = TimelinePurchaseProcessor.AnnotateRevertedPurchases([

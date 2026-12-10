@@ -631,3 +631,12 @@ receta (componente/mejorable, terminal con receta, consumible, trinket o standal
 no adivinan objetos completos cuando el catálogo no está disponible. Queries en
 infrastructure/deploy/build-intel-8082/purchase-ledger.sql. Datos incompletos
 siguen fuera de la vista de builds. Validación real pendiente de la clave.
+
+Diagnóstico corregido con prueba nativa .NET dentro de API 8082: misma clave
+runtime devuelve 200 para Detail y Timeline del objetivo; 38 frames. Los 403 de
+Python en host no prueban que la clave expire. Causa local de parcialidad:
+eventos ITEM_PURCHASED con participantId=0. Ahora se preservan como eventos sin
+jugador (SQL NULL), sin invalidar el timeline ni atribuirlos a uno de los diez.
+No se requiere renovar la clave para esta recuperación. Reactivación dirigida
+mediante recover-pending-timelines.py, tras validar acceso dentro del contenedor;
+solo partidas incompletas ya almacenadas, sin barrer historiales Riot.
