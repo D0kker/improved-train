@@ -1,8 +1,63 @@
 import type { Locale } from "./locales";
 
 const es = {
+  tierList: {
+    tierScore: "Puntaje de tier",
+    tierScoreHelp:
+      "Límite inferior de Wilson al 95 % usado para asignar el tier; no predice resultados futuros.",
+    unfiltered: "Incluye campeones sin victorias.",
+    badFilters: "Filtros inválidos; revisa los parámetros de la URL.",
+    title: "Champion Tier List",
+    subtitle:
+      "Descubre el rendimiento histórico de los campeones con estadísticas y confianza calculadas por Echo Intelligence.",
+    position: "Posición",
+    search: "Buscar campeón",
+    winRate: "Win Rate",
+    patch: "Parche",
+    queue: "Cola",
+    zeroWins: "Mostrar campeones sin victorias",
+    analyzed: "Combinaciones campeón–posición",
+    matches: "Partidas registradas",
+    unknownPatch: "Parche desconocido",
+    context: "Datos históricos · Parche {patch} · {queue}",
+    asOf: "Actualizado: {date}",
+    hidden: "{count} entradas ocultas sin victorias; ranking visible filtrado.",
+    noData: "Sin observaciones",
+    noDataDescription: "No hay resultados históricos para este contexto.",
+    noResults: "Sin resultados",
+    noResultsDescription:
+      "Prueba otro campeón o muestra las entradas sin victorias.",
+    games: "{count} partidas",
+    results: "{wins} victorias · {losses} derrotas",
+    emptyTier: "Sin campeones en esta categoría.",
+    whatWilson: "¿Qué es Wilson?",
+    wilsonHelp:
+      "Wilson utiliza victorias y partidas para calcular un límite inferior al 95 % que contempla la incertidumbre de la muestra. Determina el tier y el orden; no predice resultados futuros.",
+    tierHelp:
+      "Los tiers se asignan con el límite inferior de Wilson sin redondear. El Win Rate observado es informativo. Todos muestra cada combinación campeón–posición por separado, sin mínimo de partidas.",
+    error: "Base de datos temporalmente inaccesible",
+    timeout: "La consulta agotó el tiempo disponible",
+    roles: {
+      ALL: "Todos",
+      TOP: "Top",
+      JUNGLE: "Jungla",
+      MIDDLE: "Mid",
+      BOTTOM: "ADC",
+      UTILITY: "Support",
+      UNKNOWN: "Desconocido",
+    },
+    tiers: {
+      t0: "Dominantes",
+      t1: "Muy fuertes",
+      t2: "Fuertes",
+      t3: "Equilibrados",
+      t4: "Por debajo de la media",
+      t5: "Bajo rendimiento",
+    },
+  },
   common: {
     home: "Inicio",
+    tierList: "Tier List",
     navigation: "Navegación principal",
     search: "Buscar jugador",
     newSearch: "Nueva búsqueda",
@@ -411,8 +466,62 @@ const es = {
 };
 
 const en = {
+  tierList: {
+    tierScore: "Tier score",
+    tierScoreHelp:
+      "Wilson 95% lower bound used to assign the tier; it does not predict future results.",
+    unfiltered: "Includes champions without wins.",
+    badFilters: "Invalid filters; check the URL parameters.",
+    title: "Champion Tier List",
+    subtitle:
+      "Explore historical champion performance with statistics and confidence calculated by Echo Intelligence.",
+    position: "Position",
+    search: "Search champion",
+    winRate: "Win Rate",
+    patch: "Patch",
+    queue: "Queue",
+    zeroWins: "Show champions without wins",
+    analyzed: "Champion–role entries",
+    matches: "Recorded matches",
+    unknownPatch: "Unknown patch",
+    context: "Historical data · Patch {patch} · {queue}",
+    asOf: "Updated: {date}",
+    hidden: "{count} zero-win entries hidden; visible ranking is filtered.",
+    noData: "No observations",
+    noDataDescription: "No historical results for this context.",
+    noResults: "No results",
+    noResultsDescription: "Try another champion or show zero-win entries.",
+    games: "{count} games",
+    results: "{wins} wins · {losses} losses",
+    emptyTier: "No champions in this category.",
+    whatWilson: "What is Wilson?",
+    wilsonHelp:
+      "Wilson uses wins and games to calculate a 95% lower bound that accounts for sample uncertainty. It determines tiers and ordering; it does not predict future results.",
+    tierHelp:
+      "Tiers use the unrounded Wilson lower bound. Observed win rate is informational. All shows each champion–role combination separately, with no minimum number of games.",
+    error: "Database temporarily unavailable",
+    timeout: "The query timed out",
+    roles: {
+      ALL: "All",
+      TOP: "Top",
+      JUNGLE: "Jungle",
+      MIDDLE: "Mid",
+      BOTTOM: "ADC",
+      UTILITY: "Support",
+      UNKNOWN: "Unknown",
+    },
+    tiers: {
+      t0: "Dominant",
+      t1: "Very strong",
+      t2: "Strong",
+      t3: "Balanced",
+      t4: "Below average",
+      t5: "Low performance",
+    },
+  },
   common: {
     home: "Home",
+    tierList: "Tier List",
     navigation: "Main navigation",
     search: "Search player",
     newSearch: "New search",
@@ -809,8 +918,63 @@ const en = {
 };
 
 const ptBR = {
+  tierList: {
+    tierScore: "Pontuação de tier",
+    tierScoreHelp:
+      "Limite inferior de Wilson de 95% usado para atribuir o tier; não prevê resultados futuros.",
+    unfiltered: "Inclui campeões sem vitórias.",
+    badFilters: "Filtros inválidos; confira os parâmetros da URL.",
+    title: "Champion Tier List",
+    subtitle:
+      "Descubra o desempenho histórico dos campeões com estatísticas e confiança calculadas pelo Echo Intelligence.",
+    position: "Posição",
+    search: "Buscar campeão",
+    winRate: "Win Rate",
+    patch: "Patch",
+    queue: "Fila",
+    zeroWins: "Mostrar campeões sem vitórias",
+    analyzed: "Combinações campeão–posição",
+    matches: "Partidas registradas",
+    unknownPatch: "Patch desconhecido",
+    context: "Dados históricos · Patch {patch} · {queue}",
+    asOf: "Atualizado: {date}",
+    hidden: "{count} entradas sem vitórias ocultas; ranking visível filtrado.",
+    noData: "Sem observações",
+    noDataDescription: "Sem resultados históricos neste contexto.",
+    noResults: "Sem resultados",
+    noResultsDescription:
+      "Tente outro campeão ou mostre entradas sem vitórias.",
+    games: "{count} partidas",
+    results: "{wins} vitórias · {losses} derrotas",
+    emptyTier: "Sem campeões nesta categoria.",
+    whatWilson: "O que é Wilson?",
+    wilsonHelp:
+      "Wilson usa vitórias e partidas para calcular um limite inferior de 95% que considera a incerteza da amostra. Determina o tier e a ordem; não prevê resultados futuros.",
+    tierHelp:
+      "Os tiers usam o limite inferior de Wilson sem arredondamento. A taxa de vitórias observada é informativa. Todos mostra cada combinação campeão–posição separadamente, sem mínimo de partidas.",
+    error: "Banco de dados temporariamente indisponível",
+    timeout: "A consulta excedeu o tempo disponível",
+    roles: {
+      ALL: "Todos",
+      TOP: "Top",
+      JUNGLE: "Selva",
+      MIDDLE: "Mid",
+      BOTTOM: "ADC",
+      UTILITY: "Suporte",
+      UNKNOWN: "Desconhecido",
+    },
+    tiers: {
+      t0: "Dominantes",
+      t1: "Muito fortes",
+      t2: "Fortes",
+      t3: "Equilibrados",
+      t4: "Abaixo da média",
+      t5: "Baixo desempenho",
+    },
+  },
   common: {
     home: "Início",
+    tierList: "Tier List",
     navigation: "Navegação principal",
     search: "Buscar jogador",
     newSearch: "Nova busca",

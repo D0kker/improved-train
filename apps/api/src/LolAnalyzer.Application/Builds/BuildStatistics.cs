@@ -83,11 +83,13 @@ public sealed class BuildStatisticsEngine
 
     public static (double Lower, double Upper) Wilson(int successes, int trials)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(trials);
+        if (successes < 0 || successes > trials) throw new ArgumentOutOfRangeException(nameof(successes));
         if (trials == 0) return (0, 0);
         var proportion = (double)successes / trials;
         var denominator = 1 + (Z95 * Z95 / trials);
-        var center = (proportion + (Z95 * Z95 / (2 * trials))) / denominator;
-        var margin = Z95 * Math.Sqrt((proportion * (1 - proportion) / trials) + (Z95 * Z95 / (4 * trials * trials))) / denominator;
+        var center = (proportion + (Z95 * Z95 / (2d * trials))) / denominator;
+        var margin = Z95 * Math.Sqrt((proportion * (1 - proportion) / trials) + (Z95 * Z95 / (4d * trials * trials))) / denominator;
         return (Math.Max(0, center - margin), Math.Min(1, center + margin));
     }
 }

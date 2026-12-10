@@ -498,3 +498,28 @@ Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos n
 - Decisión: en el único ambiente privado 8082 se permite la captura automática de partidas finalizadas consultadas usando el alcance que el PO confirma para la clave existente. PostgreSQL local y el spool durable son los únicos destinos activos; se fijan 30 días de retención y 100 Match ID nuevos por día. Backfill, API histórica pública y monetización permanecen apagados.
 - Razón: validar persistencia y análisis local de partidas consultadas sin habilitar publicación ni infraestructura AWS.
 - Consecuencias: #114 permanece abierta para comprobar el registro/auditoría y requisitos Riot antes de cualquier publicación; el uso real se mantiene restringido al sandbox privado y requiere conservar el secreto en runtime. Esta autorización interna no representa conformidad, licencia ni auditoría Riot.
+
+
+## D-055 — Tier List observada en PostgreSQL y contexto explícito
+
+- Fecha: 2026-12-10.
+- Estado: sustituida por D-056 en sus reglas estadísticas y de agrupación.
+- Se conserva PostgreSQL/Npgsql, el contexto explícito por parche/cola/región,
+  la visibilidad posterior al cálculo y la caché local de 60–300 segundos.
+- Evidencia actual: [contrato y SQL](features/ECHO_TIER_LIST_01/README.md).
+
+## D-056 — Clasificación exclusiva por Wilson y unidad campeón–rol
+
+- Fecha: 2026-12-10.
+- Estado: aceptada por instrucción explícita del PO ECHO-TIER-LIST-02.
+- Decisión: Wilson inferior 95 % determina seis tiers con umbrales 54/52/50/48/46,
+  sin redondear y sin mínimo de partidas. El Win Rate observado solo informa y
+  desempata. ALL omite el filtro de rol; agrupa siempre por campeón y posición
+  normalizada. Se retiran campos, controles y estados de elegibilidad y el
+  orden alternativo. El orden oficial incluye desempates por ID y rol.
+- Razón: experimentar con el modelo conservador solicitado por el PO, manteniendo
+  muestras de cada posición separadas y sin introducir otros algoritmos.
+- Consecuencias: 1/1 recibe D y 5/5 recibe S+. El corpus no representa a toda la
+  población; Wilson no corrige sesgo o dependencia entre observaciones. Cambia el
+  contrato HTTP del módulo en Draft. No requiere DDL ni cambios de ingesta.
+- Evidencia: [contrato, SQL y pruebas](features/ECHO_TIER_LIST_01/README.md).

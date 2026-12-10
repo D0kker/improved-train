@@ -1,3 +1,61 @@
+## Tier List — etiquetas de cola y puntaje visual (2026-12-10)
+
+Mejora UX sobre PR #159: se reutiliza queueLabel para selector y contexto,
+con IDs numéricos conservados. Nombres ES/EN/PT-BR y fallback Cola/Queue/Fila ID.
+El valor Wilson se presenta como Puntaje de tier / Tier score / Pontuação de tier,
+con descripción accesible y la misma tipografía del Win Rate; solo cambia su
+color a --echo-gold. Sin cambios en API, SQL, estadísticas ni dependencias.
+Validación frontend, lint, tipos y build; Chromium en seis resoluciones confirma
+20 px y peso equivalente para ambas métricas, dorado rgb(232,197,106), sin
+overflow/solapamientos y controles de 44 px. Evidencia en el informe de la función.
+Preview aislado LAN en 18095; 8080–8083 no se modifican. Esta mejora visual aún
+no se ha desplegado en 8082: allí sigue la revisión 5db681f registrada debajo.
+
+## ECHO-TIER-LIST-02 — publicado en 8082 (2026-12-10)
+
+Por autorización explícita posterior del PO se publicaron API y web de
+`5db681fa495f59ef531f36609441cd3165ce6632`, imágenes
+`echo-tier-list-api:5db681f` y `echo-tier-list-web:5db681f` (linux/amd64).
+URL: `http://192.168.100.50:8082/tier-list`.
+Contenedores `echo-task113-sandbox-api-1` y
+`echo-match-ux-04-sandbox-web-1` saludables. Se conservaron los proyectos,
+secretos runtime, flags de ingesta, volúmenes y redes existentes.
+ApplyMigrationsOnStartup=false: no se ejecutan migraciones al arrancar;
+versiones de esquema 1–5 verificadas sin cambios. La web se compiló con
+API_BASE_URL=http://build-intel-api:8080 para los rewrites correctos.
+
+Chromium en 8082: seis resoluciones, sin overflow/solapamientos y controles de 44 px.
+Página y API Tier List HTTP 200; contrato real verifica Wilson, posiciones
+separadas y ausencia de campos retirados. El despliegue comparó IDs, imágenes y
+StartedAt de todos los otros contenedores: idénticos antes/después. 8080, 8081
+y 8083 siguen HTTP 200. No hubo merge a main. Configuraciones Compose y
+rollback sin secretos: `/home/dokker/.local/state/echo-tier-list-8082/`.
+Las imágenes anteriores permanecen disponibles. El despliegue no amplía
+la autorización de ingesta ni ejecuta búsquedas de jugadores de prueba.
+
+
+## ECHO-TIER-LIST-01 — acceso privado LAN corregido (2026-12-10)
+
+El preview también escucha explícitamente en `192.168.100.50:18095` para
+revisión desde el equipo del PO: `http://192.168.100.50:18095/tier-list`.
+La instancia loopback 18095 sigue disponible; ambas usan API exclusivamente
+en `127.0.0.1:18096`. Página y proxy API verificados con HTTP 200 por LAN.
+No hay bind comodín, exposición pública ni cambios en 8080–8083.
+
+## ECHO-TIER-LIST-02 — clasificación Wilson (2026-12-10)
+
+Actualización sobre el mismo PR Draft #159 y rama feature/echo-tier-list-01,
+partiendo de HEAD verificado 43d738b; origin/main verificado en 396aa6a.
+Wilson inferior 95 % sin redondear determina tiers y orden. ALL conserva cada
+combinación campeón–rol; el Win Rate informa. No hay mínimo de partidas ni
+estados de elegibilidad. API, tipos, SQL, frontend, traducciones y pruebas
+actualizados; contexto por parche/cola/región, ceros y caché se preservan.
+Validación local: 242 unitarias .NET, 111 integraciones y 138 frontend;
+SQL READ ONLY, lint, tipos, builds y formato pasan. Chromium verifica seis
+resoluciones sin overflow/solapamientos y controles de 44 px.
+Sin escrituras o DDL en PostgreSQL ni cambios en 8080–8083.
+[Contrato, SQL, límites y capturas](features/ECHO_TIER_LIST_01/README.md).
+
 ## Build Intelligence — captura automática del detalle (2026-12-09)
 
 Rama local `feature/build-intel-auto-capture`, desde `origin/main` actualizado

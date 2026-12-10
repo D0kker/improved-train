@@ -1,0 +1,237 @@
+/* Layout selectors are scoped to the Tier List route. */
+.tier-page {
+  padding: 24px 0 48px;
+  margin-left: 5.375rem;
+}
+.tier-page .ui-container {
+  display: grid;
+  gap: 20px;
+}
+.tier-intro h1 {
+  margin: 4px 0 8px;
+  font-family: var(--echo-font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.tier-intro p {
+  max-width: 850px;
+}
+.tier-filters {
+  padding: 16px;
+  display: grid;
+  gap: 16px;
+}
+.tier-role-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tier-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+.tier-controls label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.8rem;
+  flex: 1 1 130px;
+  min-width: 0;
+}
+.tier-controls input,
+.tier-controls select {
+  min-height: 44px;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+  padding: 8px;
+}
+.tier-controls .tier-checkbox {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  flex: 1 1 220px;
+}
+.tier-checkbox input {
+  width: 24px;
+  height: 24px;
+  margin: 10px;
+}
+.tier-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.tier-sections {
+  display: grid;
+  gap: 16px;
+}
+.tier-section {
+  padding: 16px;
+}
+.tier-section .ui-section-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.1rem;
+}
+.tier-rows {
+  padding: 0;
+  margin: 12px 0 0;
+  list-style: none;
+}
+.tier-row {
+  display: grid;
+  grid-template-columns:
+    36px 40px minmax(100px, 1fr) minmax(100px, 0.7fr)
+    minmax(100px, 0.7fr) minmax(100px, 0.7fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.tier-row small {
+  display: block;
+  font-weight: 400;
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.tier-name {
+  overflow-wrap: anywhere;
+}
+.tier-winrate,
+.tier-wilson {
+  font-size: 1.25rem;
+}
+.tier-winrate {
+  color: var(--accent);
+}
+.tier-wilson {
+  color: var(--echo-gold);
+}
+.tier-emblem {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 7px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-weight: 800;
+}
+.tier-0 {
+  color: var(--echo-gold);
+}
+.tier-1 {
+  color: var(--echo-violet);
+}
+.tier-2 {
+  color: var(--echo-mint);
+}
+.tier-empty,
+.tier-context,
+.tier-education p {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.tier-education summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 12px 0;
+}
+.tier-row .champion-icon,
+.tier-row .champion-icon-fallback {
+  width: 40px;
+  height: 40px;
+}
+.tier-page > .ui-container {
+  width: min(calc(100% - 48px), var(--echo-container-wide));
+}
+
+@media (max-width: 1199px) {
+  .tier-page {
+    margin-left: 4rem;
+  }
+}
+@media (max-width: 1000px) {
+  .tier-row {
+    grid-template-columns: 32px 40px minmax(90px, 1fr) 95px 95px;
+  }
+  .tier-games {
+    grid-column: 3;
+  }
+  .tier-winrate {
+    grid-column: 4;
+    grid-row: auto;
+  }
+  .tier-wilson {
+    grid-column: 5;
+  }
+  .tier-name {
+    grid-column: 3;
+  }
+  .tier-row > .tier-emblem,
+  .tier-row > .champion-icon,
+  .tier-row > .champion-icon-fallback,
+  .tier-row > .tier-name,
+  .tier-row > .tier-winrate,
+  .tier-row > .tier-wilson {
+    grid-row: 1;
+  }
+  .tier-row > .tier-games {
+    grid-row: 2;
+  }
+}
+@media (max-width: 767px) {
+  .tier-page {
+    margin-left: 0;
+  }
+  .tier-role-selector {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .tier-role-selector .ui-button {
+    width: 100%;
+  }
+  .tier-page > .ui-container {
+    width: calc(100% - 32px);
+  }
+}
+@media (max-width: 600px) {
+  .tier-page {
+    padding-top: 16px;
+  }
+  .tier-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tier-row {
+    grid-template-columns: 28px 40px minmax(0, 1fr) 90px;
+    gap: 8px;
+    position: relative;
+    padding-block: 12px;
+  }
+  .tier-winrate {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .tier-games {
+    grid-column: 1 / 4;
+    grid-row: 2;
+  }
+  .tier-wilson {
+    grid-column: 4;
+    grid-row: 2;
+  }
+  .tier-section {
+    padding: 12px;
+  }
+  .tier-row > .tier-wilson {
+    grid-row: 2;
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "url": "http://192.168.100.50:8082/tier-list",
+  "revision": "5db681fa495f59ef531f36609441cd3165ce6632",
+  "apiHealthy": true,
+  "webHealthy": true,
+  "httpStatus": 200,
+  "viewports": [
+    {
+      "width": 1672,
+      "height": 941,
+      "overflow": false,
+      "overlaps": [],
+      "small": [],
+      "sections": 6,
+      "portraits": 23,
+      "titleY": 114.625
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "overflow": false,
+      "overlaps": [],
+      "small": [],
+      "sections": 6,
+      "portraits": 23,
+      "titleY": 114.625
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "overflow": false,
+      "overlaps": [],
+      "small": [],
+      "sections": 6,
+      "portraits": 23,
+      "titleY": 114.625
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "overflow": false,
+      "overlaps": [],
+      "small": [],
+      "sections": 6,
+      "portraits": 23,
+      "titleY": 114.625
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "overflow": false,
+      "overlaps": [],
+      "small": [],
+      "sections": 6,
+      "portraits": 23,
+      "titleY": 114.625
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "overflow": false,
+      "overlaps": [],
+      "small": [],
+      "sections": 6,
+      "portraits": 23,
+      "titleY": 96.625
+    }
+  ]
+}

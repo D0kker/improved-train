@@ -6,8 +6,8 @@ appsettings.*.local.json
 secrets.json
 
 # JavaScript / Next.js
-node_modules/
-.next/
+node_modules
+.next
 out/
 coverage/
 *.tsbuildinfo
@@ -19,8 +19,8 @@ pnpm-debug.log*
 # .NET
 .artifacts/
 .tmp/
-bin/
-obj/
+bin
+obj
 TestResults/
 *.user
 *.suo
