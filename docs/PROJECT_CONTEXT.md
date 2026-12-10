@@ -532,12 +532,12 @@ El contexto anterior se conserva íntegro en [archivo hasta T03](archive/PROJECT
 - Trabajo preservado en worktree independiente `/data/projects/improved-train-build-intel-postgresql-local`, rama `feature/build-intel-postgresql-local`, partiendo de `origin/main` `83a3e0f`; hereda commits locales de `feature/build-intel-auto-capture` sin modificar aquel worktree.
 - Build Intelligence selecciona `BuildIntelligence:Persistence:Provider=PostgreSql`. Ese camino registra Npgsql, migraciones SQL versionadas, readiness PostgreSQL y repositorio relacional/JSONB; no construye cliente AWS ni ejecuta STS. DynamoDB continúa opcional.
 - Instancia dedicada PostgreSQL 18.7 con volumen `build-intel-postgres-8082`, red Docker interna `build-intel-postgres-private`, sin puerto host. Cola de ficheros existente permanece en `echo-task113-build-intel-queue`.
-- Captura real queda explícitamente apagada (`SyntheticDataOnly=true`, `RealDataAuthorized=false`); backfill y API histórica siguen apagados. PostgreSQL no constituye autorización Riot.
+- Configuración del despliegue inicial `f45bfaa`: captura real apagada (`SyntheticDataOnly=true`, `RealDataAuthorized=false`); la activación posterior está registrada en “Activación privada de captura real”. PostgreSQL no constituye autorización Riot.
 - Archivos Compose y consultas/backup: `infrastructure/deploy/build-intel-8082/`. Secretos locales solo bajo `/run/user/1000/build-intel-postgres` (tmpfs, permisos restrictivos); secretos Riot existentes permanecen en su runtime path sin copiarse.
 - La implementación registra partidas, equipos, participantes, timeline, frames, admisiones y ledger de trabajos; PK global Match ID, PK de participante por match/participant y eventos por source order estable. Relaciones se derivan por equipo; PUUID permanece en tabla de jugadores para borrado verificable.
 - Desplegado exclusivamente en 8082 desde commit `f45bfaa`; API `build-intel-api:f45bfaa` está healthy y frontend existente `build-intel-web:7ce86be` permanece sin recrear. La URL LAN `http://192.168.100.50:8082/` devuelve HTTP 200 y readiness API es saludable.
 - PostgreSQL 18.7 `build-intel-postgres-8082-postgres-1`, volumen `build-intel-postgres-8082`, red privada interna `build-intel-postgres-private`; sin puertos host. Usuario API `build_intel_app` no es superuser. Se conservan volumen de cola `echo-task113-build-intel-queue` y las redes actuales de API/web.
-- Configuración efectiva: provider PostgreSQL, DynamoDB disabled, Runtime Mode Disabled, ProbeEnabled false, captura auto habilitada solo con `SyntheticDataOnly=true`, `RealDataAuthorized=false`; API histórica y backfill apagados. El contenedor no lleva credenciales AWS ni montaje `/run/aws`.
+- Configuración inicial: provider PostgreSQL, DynamoDB disabled, Runtime Mode Disabled, ProbeEnabled false, API histórica y backfill apagados. La configuración posterior de captura real se detalla en el registro de activación. El contenedor no lleva credenciales AWS ni montaje `/run/aws`.
 - Pruebas sintéticas sin Riot ni AWS: IDs `QA-POSTGRES-20261210` y `QA-POSTGRES-QUEUE-20261210` (diez participantes y un evento cada uno), más `QA-4793d09d5d0c42a8b4ef0f135de91d1f-auto` creado desde el endpoint GET de detalle (diez participantes, 100 compras y un evento de habilidad). Todos están completos y el último tiene ledger `complete`. Se comprobaron consultas repetidas, reanudación de spool y persistencia tras reinicio controlado de API.
 - Validación final: 206 unitarias aprobadas; suite de integración con PostgreSQL habilitado: 91 aprobadas y 7 opt-ins ajenos omitidos; Release build sin warnings. Tres pruebas de integración PostgreSQL pasaron contra la DB del volumen; backup `pg_dump` se validó con `pg_restore --list`. Los ocho contenedores fuera de la API objetivo, incluida web 8082, conservaron IDs/imágenes/puertos/montajes/redes.
 - Rollback registrado en `/home/dokker/.local/state/project-echo-main-refresh/8082-postgresql-local-api-rollback.compose.json`; instrucciones/consultas en `infrastructure/deploy/build-intel-8082/README.md`. No se hicieron cambios a otros ambientes, AWS, IAM, push ni merge.
@@ -551,7 +551,16 @@ Riot. #114 sigue abierta para registro/auditoría y publicación comercial. Se
 configuran `SyntheticDataOnly=false`, `RealDataAuthorized=true`, retención de
 30 días en la cola y PostgreSQL, y cupo de 100 Match ID nuevos al día. Se
 conservan deduplicación global, persistencia en segundo plano y spool durable;
-backfill, API histórica y monetización siguen apagados. Revisar binding privado
-del puerto 8082 antes de recrear solo la API. La primera verificación con una
-partida real queda pendiente de una consulta autorizada realizada en 8082; no
-registrar Match IDs ni identificadores personales en documentación.
+backfill, API histórica y monetización siguen apagados. Se verificó binding de
+web solo a loopback y `192.168.100.50:8082`; API sin puertos host. El 2026-12-10
+una consulta de detalle privada real guardó una partida lógica y diez
+participantes en PostgreSQL; runas, inventario final y estadísticas existen
+para los diez, en dos equipos. Dos GET directos adicionales produjeron una sola
+partida y diez participantes. El detalle está completo, pero Match-V5 Timeline
+respondió HTTP 403; la partida conserva `timeline_complete=false` y cero eventos,
+y el job durable quedó estacionado tras cuatro intentos. No se siguió
+consultando ese endpoint. El motivo exacto del 403 no está confirmado; seguir
+la referencia oficial de Riot antes de reintentar. No registrar Match IDs ni
+identificadores personales en documentación. Code image sigue `f45bfaa`; el
+commit local `f36b80a` aporta flags/manifiesto. Los otros ambientes no se
+recrearon; no se usó AWS/DynamoDB.
