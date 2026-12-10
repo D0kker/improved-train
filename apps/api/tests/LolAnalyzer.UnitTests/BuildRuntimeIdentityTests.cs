@@ -1,4 +1,5 @@
 using Amazon.Runtime;
+using System.Text.Json;
 using LolAnalyzer.Infrastructure.Builds;
 using Xunit;
 
@@ -94,6 +95,43 @@ public sealed class BuildRuntimeIdentityTests
         var wrongRole = new VerifiedBuildCredentials(session,
             _ => Task.FromResult<(string?, string?)>((Account, Arn)), expectedRole: dataTester);
         await Assert.ThrowsAsync<BuildRuntimeUnavailableException>(wrongRole.GetCredentialsAsync);
+    }
+
+    [Fact]
+    public async Task MountedTemporaryCredentialsAreValidatedAndReloadedAtomically()
+    {
+        const string role = "AWSReservedSSO_ImprovedTrain-DataTester_ad0ac0c968aee73d";
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var options = new BuildRuntimeOptions
+        {
+            Mode = BuildRuntimeMode.DataTesterTemporary, AccountId = Account,
+            Region = BuildRuntimeOptions.DevelopmentRegion, RoleName = role, CredentialsFilePath = path
+        };
+        try
+        {
+            Write("first");
+            options.Validate(Table, true);
+            var source = BuildRuntimeClient.CreateSource(options, _ => throw new InvalidOperationException());
+            var verified = new VerifiedBuildCredentials(source,
+                _ => Task.FromResult<(string?, string?)>((Account, $"arn:aws:sts::{Account}:assumed-role/{role}/fixture")), expectedRole: role);
+            Assert.Equal("first", (await verified.GetCredentialsAsync()).Token);
+            Write("second");
+            Assert.Equal("second", (await verified.GetCredentialsAsync()).Token);
+            File.WriteAllText(path, "{}");
+            await Assert.ThrowsAsync<BuildRuntimeUnavailableException>(verified.GetCredentialsAsync);
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+
+        void Write(string token)
+        {
+            var temp = path + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(new
+            {
+                AccessKeyId = "synthetic-access", SecretAccessKey = "synthetic-secret",
+                SessionToken = token, Expiration = DateTimeOffset.UtcNow.AddHours(1)
+            }));
+            File.Move(temp, path, true);
+        }
     }
 
     [Fact]

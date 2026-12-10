@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Amazon;
 using Amazon.DynamoDBv2;
 using Amazon.Runtime;
@@ -26,6 +27,7 @@ public sealed class BuildRuntimeOptions
     public string? RoleName { get; set; }
     public string? ProfileName { get; set; }
     public string? ProfilePath { get; set; }
+    public string? CredentialsFilePath { get; set; }
     public string? LocalEndpoint { get; set; }
 
     public void Validate(string table, bool development)
@@ -41,7 +43,8 @@ public sealed class BuildRuntimeOptions
             AccountId == DevelopmentAccount && Region == DevelopmentRegion && table == DevelopmentTable &&
             RoleName is { } role && role.StartsWith(DataTesterRolePrefix, StringComparison.Ordinal) &&
             role.Length > DataTesterRolePrefix.Length && role[DataTesterRolePrefix.Length..].All(Uri.IsHexDigit) &&
-            string.IsNullOrEmpty(LocalEndpoint) && string.IsNullOrEmpty(ProfileName) && string.IsNullOrEmpty(ProfilePath))
+            string.IsNullOrEmpty(LocalEndpoint) && string.IsNullOrEmpty(ProfileName) && string.IsNullOrEmpty(ProfilePath) &&
+            (string.IsNullOrEmpty(CredentialsFilePath) || Path.IsPathFullyQualified(CredentialsFilePath)))
             return;
 
         if (Mode is not (BuildRuntimeMode.RolesAnywhere or BuildRuntimeMode.NativeEcs or BuildRuntimeMode.NativeLambda) ||
@@ -52,7 +55,8 @@ public sealed class BuildRuntimeOptions
         if (Mode == BuildRuntimeMode.RolesAnywhere &&
             (ProfileName != RuntimeProfile || string.IsNullOrEmpty(ProfilePath) || !Path.IsPathFullyQualified(ProfilePath)))
             throw new InvalidOperationException("A dedicated Roles Anywhere credential process profile is required.");
-        if (Mode != BuildRuntimeMode.RolesAnywhere && (!string.IsNullOrEmpty(ProfileName) || !string.IsNullOrEmpty(ProfilePath)))
+        if (Mode != BuildRuntimeMode.RolesAnywhere && (!string.IsNullOrEmpty(ProfileName) || !string.IsNullOrEmpty(ProfilePath)) ||
+            Mode != BuildRuntimeMode.DataTesterTemporary && !string.IsNullOrEmpty(CredentialsFilePath))
             throw new InvalidOperationException("Native runtime identity does not accept shared profiles.");
     }
 }
@@ -90,11 +94,14 @@ public static class BuildRuntimeClient
 
     internal static AWSCredentials CreateSource(BuildRuntimeOptions options, Func<string, string?> environment)
     {
-        if (options.Mode == BuildRuntimeMode.DataTesterTemporary &&
-            environment("AWS_ACCESS_KEY_ID") is { Length: > 0 } temporaryKey &&
-            environment("AWS_SECRET_ACCESS_KEY") is { Length: > 0 } temporarySecret &&
-            environment("AWS_SESSION_TOKEN") is { Length: > 0 } temporaryToken)
-            return new SessionAWSCredentials(temporaryKey, temporarySecret, temporaryToken);
+        if (options.Mode == BuildRuntimeMode.DataTesterTemporary)
+        {
+            if (options.CredentialsFilePath is { } path) return new MountedSessionCredentials(path);
+            if (environment("AWS_ACCESS_KEY_ID") is { Length: > 0 } temporaryKey &&
+                environment("AWS_SECRET_ACCESS_KEY") is { Length: > 0 } temporarySecret &&
+                environment("AWS_SESSION_TOKEN") is { Length: > 0 } temporaryToken)
+                return new SessionAWSCredentials(temporaryKey, temporarySecret, temporaryToken);
+        }
 
         if (options.Mode == BuildRuntimeMode.RolesAnywhere)
         {
@@ -194,3 +201,33 @@ internal sealed class VerifiedBuildCredentials(AWSCredentials source,
 }
 
 public sealed class BuildRuntimeUnavailableException() : Exception("Build runtime credentials are unavailable or were rejected.");
+
+
+internal sealed class MountedSessionCredentials(string path) : AWSCredentials
+{
+    public override ImmutableCredentials GetCredentials() => GetCredentialsAsync().GetAwaiter().GetResult();
+
+    public override async Task<ImmutableCredentials> GetCredentialsAsync()
+    {
+        try
+        {
+            await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096, FileOptions.Asynchronous | FileOptions.SequentialScan);
+            using var document = await JsonDocument.ParseAsync(stream).ConfigureAwait(false);
+            var root = document.RootElement;
+            var key = Required(root, "AccessKeyId");
+            var secret = Required(root, "SecretAccessKey");
+            var token = Required(root, "SessionToken");
+            var expiry = root.GetProperty("Expiration").GetDateTimeOffset();
+            if (expiry <= DateTimeOffset.UtcNow.AddMinutes(1)) throw new InvalidOperationException();
+            return new ImmutableCredentials(key, secret, token);
+        }
+        catch (Exception) { throw new BuildRuntimeUnavailableException(); }
+    }
+
+    private static string Required(JsonElement root, string property)
+    {
+        var value = root.GetProperty(property).GetString();
+        if (string.IsNullOrWhiteSpace(value) || value.Length > 8192) throw new InvalidOperationException();
+        return value;
+    }
+}
