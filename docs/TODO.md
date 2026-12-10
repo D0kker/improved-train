@@ -515,5 +515,7 @@ Las secciones siguientes conservan hitos históricos. Sus referencias a EF, Redi
 - [x] Configurar PostgreSQL 18.7 en red interna con volumen persistente, credenciales temporales fuera de Git y scripts de backup/restore.
 - [x] Añadir y ejecutar pruebas PostgreSQL sintéticas: diez participantes, runas, inventario, timeline, deduplicación, relaciones y reanudación de cola.
 - [x] Mantener DynamoDB, AWS/STS, ingesta Riot real, backfill y API histórica pública fuera del runtime activo.
-- [ ] Desplegar API únicamente en 8082 con imagen etiquetada por commit; verificar API/web, DB, montaje de cola y ambientes restantes.
-- [ ] Actualizar #155 con evidencia final y registrar el commit local.
+- [x] Desplegar API únicamente en 8082 como `build-intel-api:f45bfaa`; verificar health/readiness, frontend LAN, PostgreSQL, volumen de cola, flags y ambientes restantes.
+- [x] Dejar fixture sintética PostgreSQL para inspección; verificar escritura, deduplicación, recuperación y backup.
+- [x] Actualizar #155 con evidencia final y registrar el commit local; sin push ni merge.
+- [ ] Mantener captura real apagada hasta revisar requisitos de uso Riot y contar con autorización expresa.

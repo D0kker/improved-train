@@ -31,4 +31,13 @@ docker compose -f infrastructure/deploy/build-intel-8082/postgres.compose.yml ps
 docker compose -f infrastructure/deploy/build-intel-8082/api.compose.yml ps
 ```
 
+El rollback de API registrado restaura el manifiesto e imagen exactos que estaban activos antes de PostgreSQL (`build-intel-api:7ce86be`); web y DB no se recrean:
+
+```sh
+docker compose --env-file /run/user/1000/build-intel-8082/runtime.env \
+  -p echo-task113-sandbox \
+  -f /home/dokker/.local/state/project-echo-main-refresh/8082-postgresql-local-api-rollback.compose.json \
+  up -d --no-deps --force-recreate api
+```
+
 Para las migraciones, la API ejecuta SQL versionado al arrancar. La retención borra partidas vencidas cada seis horas; configuración de piloto máxima: 30 días. Captura se mantiene `SyntheticDataOnly=true` y `RealDataAuthorized=false` hasta resolver requisitos y autorización Riot.
