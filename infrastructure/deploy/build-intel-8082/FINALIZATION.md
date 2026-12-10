@@ -88,3 +88,15 @@ SELECT relname,pg_total_relation_size(relid) FROM pg_statio_user_tables WHERE sc
 SELECT indexname,indexdef FROM pg_indexes WHERE schemaname='build_intelligence';
 EXPLAIN (ANALYZE,BUFFERS) SELECT * FROM build_intelligence.v_player_stats;
 ```
+
+## Evidencia final
+
+207 unitarias aprobadas, 2 omitidas; 91 integraciones aprobadas, 7 opt-ins
+ajenos omitidos, todas sin Riot real ni AWS. Integración PostgreSQL incluye diez
+SaveAsync concurrentes del mismo snapshot con resultado 10 participantes/1 evento.
+Build Release cero warnings/errores. Migraciones 1–4 verificadas en test y 8082.
+Once vistas evaluadas con EXPLAIN ANALYZE contra ocho partidas reales: 0.142–1.512 ms.
+Estado final: ocho partidas reales, 80 participantes, ocho jobs parked por
+acceso Timeline, ningún fixture QA en DB activa. Reinicio controlado conserva
+cola y datos, API healthy. Linger=yes habilitado para ejecutar timer sin sesión.
+SHA de runtime: 1518290. Frontend existente sin cambios, HTTP 200 LAN.

@@ -44,8 +44,7 @@ public sealed class PostgreSqlBuildRepositoryTests
         };
         Assert.True(await repository.TryAdmitAsync(id, cancellationToken));
         Assert.True(await repository.TryAdmitAsync(id, cancellationToken));
-        await repository.SaveAsync(snapshot, cancellationToken);
-        await repository.SaveAsync(snapshot, cancellationToken);
+        await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => repository.SaveAsync(snapshot, cancellationToken)));
         var stored = await repository.GetSnapshotAsync("la1", id, cancellationToken);
         Assert.NotNull(stored);
         Assert.Equal(10, stored.Participants.Count);
