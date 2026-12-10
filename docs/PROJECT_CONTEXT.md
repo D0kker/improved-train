@@ -754,3 +754,10 @@ Auditoría npm detectó vulnerabilidades transitivas: lockfile actualizado dentr
 de rangos existentes, sin cambios de UI ni dependencias directas. Auditoría .NET
 sin vulnerabilidades. Pruebas frontend 134, backend 211 unitarias/91 integración,
 Release y formato pasan; auditoría/CI final se enlazará en PR e historia #155.
+
+## Despliegue autorizado Champion Insights en 8082 — 2026-12-10
+
+Revisión validada `8ef1701` de #160 desplegada en API/web de 8082, incluyendo
+Tier List #159. Backup PostgreSQL verificado, cola preservada, migraciones false,
+ambos servicios healthy y seis tamaños responsive aprobados. Otros contenedores
+y previews sin intervención. Informe y rollback: [DEPLOY_8082.md](features/ECHO_CHAMPION_INSIGHTS_01/DEPLOY_8082.md).
