@@ -93,8 +93,8 @@ public sealed class PostgreSqlBuildRepository(NpgsqlDataSource dataSource, Postg
         foreach (var p in snapshot.Participants)
         {
             var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(p.Puuid))).ToLowerInvariant();
-            await using (var cmd = new NpgsqlCommand("INSERT INTO build_intelligence.players(puuid,puuid_hash) VALUES(@p,@h) ON CONFLICT(puuid) DO NOTHING", c, tx))
-            { cmd.Parameters.AddWithValue("p", p.Puuid); cmd.Parameters.AddWithValue("h", hash); await cmd.ExecuteNonQueryAsync(cancellationToken); }
+            await using (var cmd = new NpgsqlCommand("INSERT INTO build_intelligence.players(puuid,puuid_hash,riot_id_game_name,riot_id_tagline,updated_at,last_seen_at) VALUES(@p,@h,@name,@tag,now(),now()) ON CONFLICT(puuid) DO UPDATE SET riot_id_game_name=COALESCE(excluded.riot_id_game_name,players.riot_id_game_name),riot_id_tagline=COALESCE(excluded.riot_id_tagline,players.riot_id_tagline),updated_at=CASE WHEN (COALESCE(excluded.riot_id_game_name,players.riot_id_game_name),COALESCE(excluded.riot_id_tagline,players.riot_id_tagline)) IS DISTINCT FROM (players.riot_id_game_name,players.riot_id_tagline) THEN now() ELSE players.updated_at END,last_seen_at=now()", c, tx))
+            { cmd.Parameters.AddWithValue("p", p.Puuid); cmd.Parameters.AddWithValue("h", hash); cmd.Parameters.AddWithValue("name", NpgsqlTypes.NpgsqlDbType.Text, string.IsNullOrWhiteSpace(p.GameName) ? DBNull.Value : p.GameName); cmd.Parameters.AddWithValue("tag", NpgsqlTypes.NpgsqlDbType.Text, string.IsNullOrWhiteSpace(p.TagLine) ? DBNull.Value : p.TagLine); await cmd.ExecuteNonQueryAsync(cancellationToken); }
             await using var participant = new NpgsqlCommand("INSERT INTO build_intelligence.participants(match_id,participant_id,puuid,team_id,champion_id,role,won,performance,runes,inventory,lane_opponent_participant_id) VALUES(@m,@i,@p,@t,@ch,@r,@w,@perf::jsonb,@runes::jsonb,@inv::jsonb,@lane) ON CONFLICT(match_id,participant_id) DO UPDATE SET puuid=excluded.puuid,team_id=excluded.team_id,champion_id=excluded.champion_id,role=excluded.role,won=excluded.won,performance=excluded.performance,runes=excluded.runes,inventory=excluded.inventory,lane_opponent_participant_id=excluded.lane_opponent_participant_id", c, tx);
             participant.Parameters.AddWithValue("m", snapshot.MatchId); participant.Parameters.AddWithValue("i", p.ParticipantId); participant.Parameters.AddWithValue("p", p.Puuid); participant.Parameters.AddWithValue("t", p.TeamId); participant.Parameters.AddWithValue("ch", p.ChampionId); participant.Parameters.AddWithValue("r", (object?)p.Role ?? DBNull.Value); participant.Parameters.AddWithValue("w", p.Win); var relationId = p.LaneOpponentPuuid is null ? (int?)null : snapshot.Participants.FirstOrDefault(x => x.Puuid == p.LaneOpponentPuuid)?.ParticipantId;
             var details = new StoredParticipantDetails(p.RoleSource, p.Kills, p.Deaths, p.Assists, p.Cs, p.GoldEarned,
@@ -145,7 +145,7 @@ public sealed class PostgreSqlBuildRepository(NpgsqlDataSource dataSource, Postg
             var metadata = JsonSerializer.Deserialize<MatchBuildSnapshot>(json, JsonOptions);
             if (metadata is null) return null;
             var rows = new List<(ParticipantBuildSnapshot Participant, int Team, int? LaneOpponent)>();
-            await using (var command = new NpgsqlCommand("SELECT p.participant_id,p.puuid,p.team_id,p.champion_id,p.role,p.won,p.lane_opponent_participant_id,p.performance::text,p.runes::text,p.inventory::text FROM build_intelligence.participants p WHERE p.match_id=@m ORDER BY p.participant_id", c))
+            await using (var command = new NpgsqlCommand("SELECT p.participant_id,p.puuid,p.team_id,p.champion_id,p.role,p.won,p.lane_opponent_participant_id,p.performance::text,p.runes::text,p.inventory::text,pl.riot_id_game_name,pl.riot_id_tagline FROM build_intelligence.participants p JOIN build_intelligence.players pl USING(puuid) WHERE p.match_id=@m ORDER BY p.participant_id", c))
             {
                 command.Parameters.AddWithValue("m", matchId);
                 await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -160,6 +160,7 @@ public sealed class PostgreSqlBuildRepository(NpgsqlDataSource dataSource, Postg
                         reader.IsDBNull(8) ? null : JsonSerializer.Deserialize<RuneSnapshot>(reader.GetString(8), JsonOptions),
                         reader.IsDBNull(9) ? null : JsonSerializer.Deserialize<IReadOnlyList<int?>>(reader.GetString(9), JsonOptions), details.RoleBoundItemId)
                     {
+                        GameName = reader.IsDBNull(10) ? null : reader.GetString(10), TagLine = reader.IsDBNull(11) ? null : reader.GetString(11),
                         Lane = details.Lane, OriginalRole = details.OriginalRole, Performance = details.Performance,
                         ChampionName = details.ChampionName, TeamPosition = details.TeamPosition, IndividualPosition = details.IndividualPosition
                     };

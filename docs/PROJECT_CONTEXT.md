@@ -564,3 +564,13 @@ la referencia oficial de Riot antes de reintentar. No registrar Match IDs ni
 identificadores personales en documentación. Code image sigue `f45bfaa`; el
 commit local `f36b80a` aporta flags/manifiesto. Los otros ambientes no se
 recrearon; no se usó AWS/DynamoDB.
+
+## Identidad Riot en PostgreSQL (2026-12-10)
+
+Migración 003 añade nombre, tagline y timestamps nullable a players. El UPSERT
+usa exclusivamente los campos ya recibidos en Match-V5, conserva valores
+conocidos ante nulos/blancos y actualiza updated_at solo al cambiar identidad;
+last_seen_at registra la persistencia observada. PUUID sigue siendo PK. Lecturas
+reutilizan la identidad almacenada; borrado por PUUID y limpieza de jugadores
+huérfanos por retención eliminan también estos campos. No se realizan llamadas
+adicionales a Riot. Datos legacy permanecen desconocidos hasta otra observación.
