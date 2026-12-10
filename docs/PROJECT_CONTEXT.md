@@ -770,3 +770,12 @@ cuota UTC y negativos son inválidos. Default 100, override 8082=0. Pruebas real
 contra PostgreSQL efímero exclusivo, sin Riot ni fixtures en base activa.
 PO confirma clave autorizada para investigación privada de 1.000 partidas.
 Operación/recuperación y comando flock: [DATA_SEEDER_02](features/DATA_SEEDER_02/README.md).
+
+### DATA-SEEDER-02 activado en 8082
+
+API `7ebd5a5` saludable con cuota diaria 0; únicamente API recreada. Backup y
+rollback verificados, DB/web y demás entornos conservados. 93 diferidos retomados;
+100→193 partidas, 93→173 timelines completos, sin errores de persistencia ni
+nuevos rechazos de cuota. Quedan 20 timelines parciales por calidad de origen.
+Crawler único reemplazado bajo el mismo flock/checkpoint, 45s, con replay serial
+de 39 consultas ausentes antes de seguir a 1.000. Ver [evidencia](features/DATA_SEEDER_02/DEPLOY_8082.md).

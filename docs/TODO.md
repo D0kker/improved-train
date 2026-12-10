@@ -555,4 +555,4 @@ Las secciones siguientes conservan hitos históricos. Sus referencias a EF, Redi
 - [x] Modalidad PostgreSQL sin cuota diaria y cuota positiva configurable.
 - [x] Pruebas aisladas de concurrencia, 105 admisiones, idempotencia y cancelación.
 - [x] Confirmación del titular sobre autorización para investigación privada.
-- [ ] Activación y recuperación selectiva en 8082; registrar evidencia posterior.
+- [x] Activación y recuperación selectiva de 93 diferidos en 8082, salud y crecimiento de tablas verificados; reconsulta serial de 39 IDs en marcha.

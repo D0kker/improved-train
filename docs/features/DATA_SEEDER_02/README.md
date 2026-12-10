@@ -41,19 +41,24 @@ detalle, una vez liberada la cola; no se inventan trabajos sin su snapshot váli
 
 ## Crawler operativo
 
-El script existente en `/data/projects/improved-train/scripts/seed_matches.py`
-y su checkpoint son archivos operativos locales preexistentes, no se modifican
-en esta historia. Mantener el mismo lock y ruta de checkpoint al reanudar:
+Se versiona una copia del crawler operativo con `--replay-file` opcional para
+reconsultar IDs previamente vistos del mismo checkpoint, antes de descubrir
+nuevas partidas. Se conserva el script local anterior. Cada reintento espera
+45 segundos y el checkpoint guarda el progreso sin repetir el lote al reiniciar.
+Un HTTP 200 solicita captura asíncrona; no certifica persistencia. Mantener el
+mismo lock y ruta de checkpoint al reanudar:
 
 ```sh
 cd /data/projects/improved-train
 umask 077
-nohup flock -n .match-seeder.lock python3 -u scripts/seed_matches.py \
+nohup flock -n .match-seeder.lock python3 -u /data/projects/improved-train-data-seeder-02/scripts/seed_matches.py \
   --base-url http://192.168.100.50:8082 --platform la1 \
   --target 1000 --delay 45 --state .seed-matches-8082.json \
   >> /home/dokker/.local/state/data-seeder-02/crawler.log 2>&1 < /dev/null &
 ```
 
+Para importar el lote privado una sola vez, añadir
+`--replay-file /home/dokker/.local/state/data-seeder-02/missing-checkpoint.json`.
 El checkpoint existente elimina la necesidad de `--seed-match`. El lock rechaza
 una segunda instancia; no iniciar otra mientras siga viva la actual. El log y
 checkpoint contienen identificadores operativos y deben permanecer privados.
