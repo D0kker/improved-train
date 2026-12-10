@@ -26,7 +26,6 @@ export type TierChampion = {
   wilsonLower95: number;
   wilsonUpper95: number;
   tier: string;
-  sampleStatus: string;
 };
 export type TierReport = {
   context: {
@@ -35,7 +34,6 @@ export type TierReport = {
     queueId: number | null;
     region: string | null;
     generatedAt: string;
-    minimumGames: number;
     availablePatches: string[];
     availableQueues: number[];
     availableRegions: string[];
@@ -44,8 +42,6 @@ export type TierReport = {
     totalChampionRoleEntries: number;
     visibleEntries: number;
     hiddenZeroWinEntries: number;
-    eligibleEntries: number;
-    provisionalEntries: number;
     distinctMatches: number;
   };
   champions: TierChampion[];
@@ -77,15 +73,7 @@ export function TierListPage({
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
     const params = new URLSearchParams();
-    for (const key of [
-      "role",
-      "patch",
-      "queueId",
-      "region",
-      "minimumGames",
-      "includeZeroWins",
-      "sortBy",
-    ])
+    for (const key of ["role", "patch", "queueId", "region", "includeZeroWins"])
       if (currentFilters[key]) params.set(key, currentFilters[key]);
     const url = new URLSearchParams(params);
     const search = new URLSearchParams(window.location.search).get("search");
@@ -180,36 +168,6 @@ export function TierListPage({
                     if (e.target.value) p.set("search", e.target.value);
                     else p.delete("search");
                     window.history.replaceState(null, "", `?${p}`);
-                  }}
-                />
-              </label>
-              <label>
-                {t("sort")}
-                <select
-                  value={filters.sortBy ?? "wilson"}
-                  onChange={(e) => update("sortBy", e.target.value)}
-                >
-                  <option value="wilson">{t("wilson")}</option>
-                  <option value="winRate">{t("winRate")}</option>
-                </select>
-              </label>
-              <label>
-                {t("minimum")}
-                <input
-                  key={
-                    filters.minimumGames ??
-                    data?.context.minimumGames ??
-                    "default"
-                  }
-                  type="number"
-                  min="1"
-                  max="1000000"
-                  defaultValue={
-                    filters.minimumGames ?? data?.context.minimumGames ?? 30
-                  }
-                  onBlur={(e) => {
-                    if (e.currentTarget.validity.valid && e.target.value)
-                      update("minimumGames", e.target.value);
                   }}
                 />
               </label>
@@ -332,10 +290,6 @@ export function TierListPage({
                       : "hidden",
                     { count: data.summary.hiddenZeroWinEntries },
                   )}{" "}
-                  {t("provisional", {
-                    count: data.summary.provisionalEntries,
-                    minimum: data.context.minimumGames,
-                  })}
                 </p>
                 {!data.summary.totalChampionRoleEntries && (
                   <EmptyState
@@ -392,16 +346,7 @@ export function TierListPage({
                                 />
                                 <strong className="tier-name">
                                   {c.championName}
-                                  <small>
-                                    {roleLabel(c.role)}{" "}
-                                    <span className="tier-mobile-sample">
-                                      {t(
-                                        c.sampleStatus === "PROVISIONAL"
-                                          ? "provisionalLabel"
-                                          : "eligible",
-                                      )}
-                                    </span>
-                                  </small>
+                                  <small>{roleLabel(c.role)} </small>
                                 </strong>
                                 <span className="tier-games">
                                   {t("games", { count: c.games })}
@@ -422,19 +367,6 @@ export function TierListPage({
                                     {t("wilsonShort")}
                                   </small>
                                 </span>
-                                <Badge
-                                  variant={
-                                    c.sampleStatus === "PROVISIONAL"
-                                      ? "warning"
-                                      : "info"
-                                  }
-                                >
-                                  {t(
-                                    c.sampleStatus === "PROVISIONAL"
-                                      ? "provisionalLabel"
-                                      : "eligible",
-                                  )}
-                                </Badge>
                               </li>
                             ))}
                           </ul>

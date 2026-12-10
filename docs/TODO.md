@@ -1,7 +1,7 @@
-## ECHO-TIER-LIST-01 — Champion Intelligence
+## ECHO-TIER-LIST-02 — Champion Intelligence
 
-- [x] API PostgreSQL de lectura, contexto por parche/cola/región, rol y agregado Todos.
-- [x] Wilson compartido con muestra grande, tiers por tasa sin redondear, ceros y resumen íntegro.
+- [x] API PostgreSQL de lectura, contexto por parche/cola/región, rol y combinaciones campeón–rol con ALL.
+- [x] Wilson compartido con muestra grande, tiers y orden por Wilson sin redondear, ceros y resumen íntegro.
 - [x] Ruta /tier-list, navegación Echo, filtros URL, búsqueda, ES/EN/PT-BR y estados accesibles.
 - [x] Pruebas frontend/.NET/SQL, builds, lint, tipos, formato y seis resoluciones Chromium.
 - [x] Preview aislado loopback 18095/18096, sin tocar despliegues ni DDL.

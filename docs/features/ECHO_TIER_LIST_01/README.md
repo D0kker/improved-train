@@ -1,95 +1,108 @@
-# ECHO-TIER-LIST-01 — Champion Intelligence
+# ECHO-TIER-LIST-02 — clasificación Wilson 95 %
 
-Implementación desde `origin/main` **396aa6a88b4cde3010afd7b947576cdc5e1b16fd**, rama
-`feature/echo-tier-list-01`, worktree `/tmp/improved-train-echo-tier-list-01`.
+Actualiza el mismo Draft PR #159 y la rama `feature/echo-tier-list-01`.
+Base original: `396aa6a88b4cde3010afd7b947576cdc5e1b16fd`.
+HEAD verificado antes de esta iteración: `43d738bee4f6665e8f16e063ad6b1b5d6fce7856`.
+`origin/main` sigue en la base original. Worktree existente limpio reutilizado:
+`/tmp/improved-train-echo-tier-list-01`.
 
-## Arquitectura y fuente
+## Modelo estadístico oficial
 
-PostgreSQL `build_intelligence` es la única fuente de estadísticas. La ruta
-`GET /api/v1/champions/tier-list` usa `ITierListDataSource` y una consulta Npgsql
-parametrizada, asíncrona, cancelable y sin N+1. Reutiliza el pool registrado o,
-para ejecutar solo lectura sin inicializar captura/migraciones/retención,
-acepta `TierList:PostgreSql:ConnectionString` y `PasswordFile`. No requiere
-nuevas dependencias, DynamoDB, Riot API, DDL, índices ni vistas materializadas.
+Cada registro representa exclusivamente **champion_id + normalized_role**.
+ALL omite el filtro de posición; nunca suma posiciones distintas. MID se
+normaliza a MIDDLE, ADC/BOT a BOTTOM, SUPPORT a UTILITY y el resto a UNKNOWN.
+El nombre se obtiene del atributo de presentación championName, no identifica
+el registro. SQL mantiene victorias, derrotas y partidas de cada combinación.
 
-`TierListStatistics` pertenece a Application. Reutiliza `BuildStatisticsEngine.Wilson`,
-con corrección del producto entero que desbordaba en muestras grandes. Calcula
-porcentajes completos, asigna S+–D por tasa observada y aplica después el filtro
-de cero victorias. El frontend solo redondea la presentación a dos decimales y
-busca nombres sobre el resultado recibido. Todos agrega observaciones por ID;
-un rol concreto agrega por ID y rol normalizado. No promedia tasas.
+`TierListStatistics` reutiliza `BuildStatisticsEngine.Wilson`, con
+z=1.959963984540054. **El límite inferior Wilson 95 % × 100 determina el tier**:
+S+ ≥54, S ≥52, A ≥50, B ≥48, C ≥46 y D <46. Valores completos en los cálculos;
+solo la UI redondea a dos decimales. El Win Rate observado informa y únicamente
+interviene como desempate, no en la asignación del tier. No hay mínimo de partidas
+ni estados/badges de elegibilidad.
 
-El nombre es un atributo de presentación (`max(championName)` determinista);
-no sustituye al ID. Roles MID/BOT/ADC/SUPPORT se normalizan; desconocidos entran
-en Todos, sin asignarlos a una posición inventada. La identidad del participante
-está protegida por PK `(match_id, participant_id)` y UNIQUE `(match_id, puuid)`.
-El JOIN usa `matches.match_id` único; no multiplica observaciones. Se excluyen
-resultados NULL, partidas expiradas y partidas marcadas sintéticas. La comprobación
-opcional del marcador sintético tolera esquemas anteriores sin esa columna.
+| Victorias/partidas | Wilson inferior aproximado | Tier |
+| ------------------ | -------------------------- | ---- |
+| 1/1                | 20,65 %                    | D    |
+| 2/2                | 34,24 %                    | D    |
+| 4/4                | 51,01 %                    | A    |
+| 5/5                | 56,55 %                    | S+   |
+| 55/100             | 45,24 %                    | D    |
+| 550/1000           | 51,90 %                    | A    |
 
-## API
+Orden oficial: tier S+, S, A, B, C, D; después Wilson inferior descendente,
+Win Rate descendente, partidas descendentes, ID de campeón ascendente y rol
+ordinal ascendente. No hay orden alternativo. Una combinación con cero
+victorias es D y se oculta por defecto **después** de calcular los resúmenes.
+Mostrarla no modifica denominadores. Partidas distintas usa DISTINCT match_id,
+no el número de participantes ni la suma de partidas de todas las filas.
 
-Ejemplo:
+## Arquitectura y SQL
+
+PostgreSQL `build_intelligence` sigue siendo la única fuente. Una consulta
+Npgsql parametrizada, asíncrona y cancelable reutiliza el pool existente o la
+conexión exclusiva `TierList:PostgreSql:ConnectionString` / `PasswordFile`.
+Esta última permite ejecutar solo lectura sin iniciar captura, migraciones o
+retención. Sin dependencias, migraciones, índices, vistas ni escrituras nuevas.
+
+El JOIN entre participants y matches usa match_id único. La PK de participantes
+es (match_id,participant_id) y también existe UNIQUE(match_id,puuid); por tanto
+el JOIN no duplica observaciones. Se excluyen resultados NULL, partidas
+expiradas y partidas marcadas sintéticas, tolerando esquemas sin ese marcador.
+No se mezclan parches ni colas: el contexto efectivo siempre se informa.
+
+## Contrato API actualizado
 
 ```http
-GET /api/v1/champions/tier-list?role=TOP&patch=16.24&queueId=420&region=la1&minimumGames=30&includeZeroWins=false&sortBy=wilson
+GET /api/v1/champions/tier-list?role=TOP&patch=16.24&queueId=420&region=la1&includeZeroWins=false
 ```
 
-| Parámetro       | Comportamiento                                                                                               |
-| --------------- | ------------------------------------------------------------------------------------------------------------ |
-| role            | ALL por defecto; TOP/JUNGLE/MIDDLE/BOTTOM/UTILITY y aliases reconocidos                                      |
-| patch           | major.minor; omitido elige el mayor parche numérico disponible; `unknown` selecciona solo parche desconocido |
-| queueId         | entero no negativo; omitido elige la menor cola disponible en el parche efectivo                             |
-| region          | región de plataforma observada; omitida agrega regiones y la UI indica Todos                                 |
-| minimumGames    | 1–1000000; umbral operativo de elegibilidad, no exclusión de filas                                           |
-| includeZeroWins | false por defecto; únicamente filtra la lista visible                                                        |
-| sortBy          | wilson por defecto, o winRate; siempre conserva el orden de secciones S+, S, A, B, C, D                      |
+| Parámetro       | Comportamiento                                                                                |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| role            | ALL por defecto, o TOP/JUNGLE/MIDDLE/BOTTOM/UTILITY; admite aliases existentes                |
+| patch           | major.minor, o unknown para aislar parche desconocido; omitido elige el mayor parche numérico |
+| queueId         | entero no negativo; omitido elige la menor cola disponible en el parche efectivo              |
+| region          | región de plataforma; omitida incluye regiones y la UI indica Todos                           |
+| includeZeroWins | false por defecto; cambia solo la visibilidad                                                 |
 
-No se mezclan parches ni colas: la respuesta informa el contexto efectivo. Los
-metadatos provienen de `matches.snapshot.patch`, `snapshot.queueId` y
-`platform_region`. El contexto incluye opciones verificadas disponibles.
-No se interpreta un parche desconocido como el actual.
+Los parámetros retirados de la versión anterior se rechazan con HTTP 400,
+igual que parámetros desconocidos/repetidos. No se ignoran silenciosamente.
 
-Contrato JSON: `context` contiene `role`, `patch`, `queueId`, `region`,
-`generatedAt`, `minimumGames`, `includeZeroWins`, `sortBy`, `availablePatches`,
-`availableQueues`, `availableRegions`. `summary` contiene
-`totalChampionRoleEntries`, `visibleEntries`, `hiddenZeroWinEntries`,
-`eligibleEntries`, `provisionalEntries`, `distinctMatches`.
-`champions[]` contiene `championId`, `championName`, `role`, `games`, `wins`,
-`losses`, `winRate`, `wilsonLower95`, `wilsonUpper95`, `tier`, `sampleStatus`.
-Las tasas están en 0–100, sin redondear. Estado: PROVISIONAL o ELIGIBLE.
-Los resúmenes se calculan antes de ocultar ceros; partidas usa DISTINCT match_id.
-Con ALL, totalChampionRoleEntries cuenta campeones agregados entre roles.
-No se retorna PUUID, Riot ID, participantes ni payloads originales.
+- `context`: role, patch, queueId, region, generatedAt, includeZeroWins,
+  availablePatches, availableQueues, availableRegions.
+- `summary`: totalChampionRoleEntries, visibleEntries, hiddenZeroWinEntries,
+  distinctMatches. El total cuenta combinaciones campeón–rol incluso con ALL.
+- `champions[]`: championId, championName, role, games, wins, losses, winRate,
+  wilsonLower95, wilsonUpper95, tier. Porcentajes en 0–100 sin redondear.
 
-400: filtros inválidos, desconocidos o repetidos. 503: DB/configuración no
-disponible. 504: timeout. Cancelación del navegador se propaga hasta Npgsql.
-Un corpus vacío responde 200 con lista vacía, sin cifras sustitutas.
-Timeout SQL 10 s, presupuesto del endpoint 12 s, navegador 15 s.
+No se devuelven identidades de jugadores, datos privados ni payloads originales.
+Corpus vacío: 200 con lista vacía. Configuración/DB inaccesible: 503.
+Timeout: 504. Cancelación se propaga hasta Npgsql. Timeout SQL 10 s,
+presupuesto del endpoint 12 s y navegador 15 s.
 
-`TierList:MinimumGames` = 30; `TierList:CacheSeconds` = 120 (acotado 60–300).
-Caché local acotada a 128 snapshots y exclusión de consultas simultáneas repetidas.
-Clave normalizada por rol, parche/cola solicitados o su selección predeterminada,
-y región. Orden, umbral y visibilidad reutilizan el snapshot. Las selecciones
-predeterminadas se resuelven nuevamente al expirar el TTL; sus claves son
-independientes de las solicitudes explícitas. generatedAt es la fecha del snapshot
-cacheado, no la fecha de la última partida. Nueva información aparece en las
-consultas posteriores a la expiración, sin modificar código.
+Caché local existente acotada a 128 snapshots, TTL configurable mediante
+`TierList:CacheSeconds` (120 por defecto, acotado 60–300). Clave por rol,
+parche/cola solicitados o selección predeterminada, y región. Visibilidad
+reutiliza el snapshot; generatedAt refleja su fecha real. No hace falta cambiar
+código para incorporar nuevas observaciones tras expirar el TTL.
 
-## UX y validación
+## Frontend, pruebas y evidencia
 
-Reutiliza SiteHeader, Container, Card, Badge, StatCard, SectionHeader,
-ChampionIcon, LoadingState, EmptyState y StatusMessage. Navegación compartida,
-estado activo, filtros en URL, ES/EN/PT-BR, disclosure Wilson por teclado y
-retratos mediante proxy/catalogo Data Dragon existente. Sin secretos en cliente.
+Se preservan identidad Echo, SiteHeader, Container, Card, Badge de conteo,
+StatCard, SectionHeader, ChampionIcon, estados de carga/error/vacío, filtros
+URL y ES/EN/PT-BR. Cada fila muestra posición real, partidas, victorias,
+derrotas, Win Rate y Wilson. La UI usa directamente `tier` del backend.
+El KPI identifica combinaciones campeón–posición, sin presentarlas como
+campeones únicos. Se retiraron controles y columnas de elegibilidad y orden.
 
-Validación: suite frontend 137 pruebas; .NET 236 unitarias aprobadas y 2 omitidas,
-103 integraciones aprobadas y 10 omitidas opt-in de infraestructura/benchmarks.
-Las pruebas nuevas cubren Wilson, cero divisiones, muestra grande, límites sin
-redondear, orden estable, filtro de ceros y resumen, cancelación de conexión,
-validación HTTP, errores, timeout y corpus vacío. SQL ejecutado con VALUES
-controlados sin DDL ni lectura de datos reales prueba roles, agregado ALL,
-NULLs, contexto, sintéticos, ceros y conteo de partidas distintas.
+Pruebas nuevas: seis ejemplos oficiales; límites exactos sin redondear;
+muestras de una partida; ceros; orden estable por campeón y rol; contratos sin
+campos obsoletos; todos los roles; contextos; privacidad; vacío; cancelación y
+timeout. Fixtures SQL con VALUES se ejecutan dentro de READ ONLY sin leer
+filas reales ni crear objetos. Verifican que ALL separa un campeón en TOP y
+MIDDLE, normalización, UNKNOWN, colas, parches, regiones y conteos distintos.
+
+Comandos de validación:
 
 ```bash
 python3 scripts/tier-list/verify-sql.py
@@ -104,62 +117,43 @@ docker compose config --quiet
 git diff --check
 ```
 
-EXPLAIN (ANALYZE, BUFFERS), dentro de transacción READ ONLY sobre el corpus
-existente: planificación 1,257 ms; ejecución 1,765 ms. PK e índices de matches y
-participants confirmados en pg_indexes. Con este volumen, scans/agregados
-pequeños son apropiados; no se justifica DDL. El plan es evidencia local,
-no un benchmark de volúmenes futuros.
+Resultados locales: **242 unitarias .NET, 111 integraciones y 138 pruebas
+frontend aprobadas**. Se omiten 2 benchmarks unitarios y 10 pruebas opt-in de
+infraestructura. Lint, tipos, builds, formato, fixtures SQL, Compose config y
+diff-check aprobados. Estado CI: véase el PR #159.
+[Desktop](captures/tier-list-1672.png), [móvil](captures/tier-list-390.png) y
+[matriz DOM](captures/results.json). El script `scripts/tier-list/capture.mjs`
+usa Playwright de herramientas mediante PLAYWRIGHT_MODULE; no añade dependencia
+productiva. Verifica seis resoluciones, overflow, superposición, controles de
+44 px, navegación desde Home y disclosure por teclado. Sin columnas vacías
+reservadas para badges retirados. La evaluación asistiva manual completa
+continúa fuera de esta comprobación automatizada.
 
-Capturas reales del preview: [desktop](captures/tier-list-1672.png),
-[móvil](captures/tier-list-390.png), [Home desktop](captures/home-1672.png),
-[Home móvil](captures/home-390.png), [matriz DOM](captures/results.json).
-Se comparan shell, fuente Inter, superficies, acento mint y header compartidos.
-Desktop distribuye las métricas horizontalmente; móvil compacta posiciones en
-una grilla y filas en dos bloques, conservando victorias, derrotas y confianza.
-Matriz 1672×941, 1440×900, 1366×768, 1024×768, 768×1024 y 390×844:
-sin overflow ni superposición; controles de al menos 44×44 (checkbox usa etiqueta
-clicable completa). Navegación desde Home y disclosure comprobados con teclado.
-Esto no sustituye una evaluación manual completa con lector de pantalla.
+## Preview y restricciones
 
-El script de captura requiere Playwright de herramientas, no una dependencia
-productiva: `PLAYWRIGHT_MODULE` permite indicar el módulo ya instalado.
+Preview privado: **http://192.168.100.50:18095/tier-list**, también accesible
+por loopback. API exclusivamente `127.0.0.1:18096`, con conexión forzada a
+`default_transaction_read_only=on` y proveedor de captura Disabled.
+Credenciales existentes recuperadas del runtime en memoria. Sin cambios en
+PostgreSQL, ingesta, imágenes ni despliegues 8080–8083. Sin Riot API ni
+DynamoDB para esta pantalla y sin exposición pública.
 
-## Preview y operación
+Los bin/obj/.next están enlazados a
+`/data/projects/echo-tier-list-01-artifacts` por cuota temporal. No se limpiaron
+artefactos ajenos. El worktree conserva sparse-checkout de capturas históricas.
 
-Preview exclusivo loopback: **http://127.0.0.1:18095/tier-list**; API en
-`127.0.0.1:18096`. Los puertos se comprobaron libres antes de usarlos.
-API con proveedor de captura Disabled y solo configuración TierList PostgreSql;
-credenciales existentes recuperadas del runtime en memoria, sin escribirlas.
-La conexión impone `default_transaction_read_only=on`. No se ejecutan migraciones,
-retención, ingesta ni llamadas Riot. No se modificaron imágenes ni despliegues
-8080–8083. El acceso privado LAN también está disponible en
-`http://192.168.100.50:18095/tier-list`, mediante una segunda instancia web
-ligada explícitamente a esa IP. La API permanece en loopback; no hay bind
-comodín ni exposición a Internet. Página y proxy API responden HTTP 200 por LAN.
-
-Por cuota de usuario de `/tmp`, solo los bin/obj/.next generados están enlazados
-al directorio privado de artefactos `/data/projects/echo-tier-list-01-artifacts`.
-No se limpiaron worktrees ni artefactos ajenos. Los patrones gitignore también
-excluyen esos enlaces. El worktree usa sparse-checkout para omitir capturas
-históricas de releases anteriores; las referencias siguen en Git.
-
-## Límites y futuro
-
-El corpus es observado y sesgado por las partidas almacenadas, no representa a
-la población de LoL. ELIGIBLE es un mínimo operativo, no certeza. La clasificación
-por tasa puede colocar muestras pequeñas en S+; Wilson y PROVISIONAL muestran
-esa incertidumbre sin cambiar los tiers acordados.
-No hay ingesta nueva ni exposición pública. El 403 Account-V1 no interviene en
-esta ruta. Data Dragon puede fallar y conserva fallback textual; no garantiza
-catálogo del mismo parche histórico. Antes de escalar: medir con corpus mayor,
-considerar caché por dimensión/invalidación y evaluar índices solo con evidencia.
-Build recommendations, sinergias, matchups, ML y migraciones cloud quedan fuera
-del alcance y pendientes de futuras historias del PO.
+Wilson aporta un criterio conservador bajo el modelo binomial; no corrige el
+sesgo de selección del corpus ni la dependencia entre observaciones de una
+partida. No es una predicción ni una garantía de rendimiento. La definición
+oficial permite S+ con cinco victorias de cinco partidas. Las nuevas
+observaciones pueden cambiar el tier en ambas direcciones. No se añaden otros
+algoritmos ni límites de muestra. Builds, sinergias, matchups y ML siguen fuera
+de alcance.
 
 ## SQL final
 
-SQL ejecutado por Npgsql, con parámetros tipados role/text, patch/text,
-queue/integer y region/text; los parámetros ausentes se envían como NULL.
+Parámetros Npgsql tipados: role/text, patch/text, queue/integer, region/text.
+Valores ausentes se envían como NULL.
 
 ```sql
 WITH contexts AS MATERIALIZED (
@@ -179,17 +173,17 @@ WITH contexts AS MATERIALIZED (
     CASE upper(trim(p.role)) WHEN 'MID' THEN 'MIDDLE' WHEN 'ADC' THEN 'BOTTOM'
       WHEN 'BOT' THEN 'BOTTOM' WHEN 'SUPPORT' THEN 'UTILITY'
       WHEN 'TOP' THEN 'TOP' WHEN 'JUNGLE' THEN 'JUNGLE' WHEN 'MIDDLE' THEN 'MIDDLE'
-      WHEN 'BOTTOM' THEN 'BOTTOM' WHEN 'UTILITY' THEN 'UTILITY' ELSE 'UNKNOWN' END AS role
+      WHEN 'BOTTOM' THEN 'BOTTOM' WHEN 'UTILITY' THEN 'UTILITY' ELSE 'UNKNOWN' END AS normalized_role
   FROM build_intelligence.participants p JOIN contexts m USING(match_id) CROSS JOIN selected_context s
   WHERE p.won IS NOT NULL AND m.patch IS NOT DISTINCT FROM s.patch
     AND m.queue_id IS NOT DISTINCT FROM s.queue_id AND (@region IS NULL OR m.region=@region)
 ), filtered AS MATERIALIZED (
-  SELECT * FROM observations WHERE @role='ALL' OR role=@role
+  SELECT * FROM observations WHERE @role='ALL' OR normalized_role=@role
 ), grouped AS (
-  SELECT champion_id, CASE WHEN @role='ALL' THEN 'ALL' ELSE role END AS role,
+  SELECT champion_id, normalized_role AS role,
     COALESCE(max(champion_name),'#'||champion_id::text) AS champion_name,
     count(*)::integer AS games, count(*) FILTER(WHERE won)::integer AS wins
-  FROM filtered GROUP BY champion_id,CASE WHEN @role='ALL' THEN 'ALL' ELSE role END
+  FROM filtered GROUP BY champion_id, normalized_role
 )
 SELECT jsonb_build_object(
   'patch',(SELECT patch FROM selected_context),'queueId',(SELECT queue_id FROM selected_context),

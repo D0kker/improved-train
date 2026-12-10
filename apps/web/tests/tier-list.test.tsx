@@ -21,7 +21,6 @@ const fixture: TierReport = {
     queueId: 420,
     region: null,
     generatedAt: "2026-12-10T00:00:00Z",
-    minimumGames: 30,
     availablePatches: ["16.24"],
     availableQueues: [420],
     availableRegions: ["la1"],
@@ -30,23 +29,20 @@ const fixture: TierReport = {
     totalChampionRoleEntries: 1,
     visibleEntries: 1,
     hiddenZeroWinEntries: 0,
-    eligibleEntries: 0,
-    provisionalEntries: 1,
     distinctMatches: 7,
   },
   champions: [
     {
       championId: 1,
       championName: "Annie",
-      role: "ALL",
+      role: "TOP",
       games: 7,
       wins: 5,
       losses: 2,
       winRate: 500 / 7,
       wilsonLower95: 35.8934,
       wilsonUpper95: 91.778,
-      tier: "S+",
-      sampleStatus: "PROVISIONAL",
+      tier: "D",
     },
   ],
 };
@@ -69,7 +65,11 @@ test("six tiers, observed rates, portrait, sample and functional filters", async
   assert.equal(document.querySelectorAll(".tier-section").length, 6);
   assert.ok(screen.getByText("71,43%"));
   assert.ok(screen.getByText("5 victorias · 2 derrotas"));
-  assert.ok(screen.getAllByText("PROVISIONAL").length);
+  assert.equal(screen.queryByText("PROVISIONAL"), null);
+  assert.equal(screen.queryByText("ELEGIBLE"), null);
+  assert.equal(screen.queryByLabelText("Mínimo para elegibilidad"), null);
+  assert.equal(screen.queryByLabelText("Ordenar por"), null);
+  assert.ok(document.querySelector(".tier-section:last-child .tier-row"));
   assert.ok(screen.getByAltText("Ícono de Annie"));
   await user.click(screen.getByRole("button", { name: "Jungla" }));
   await waitFor(() => assert.ok(urls.at(-1)?.includes("role=JUNGLE")));
@@ -77,9 +77,6 @@ test("six tiers, observed rates, portrait, sample and functional filters", async
   await user.click(screen.getByRole("button", { name: "Jungla" }));
   assert.ok(screen.getByText("Annie"));
   assert.equal(document.querySelector(".ui-loading"), null);
-  await user.selectOptions(screen.getByLabelText("Ordenar por"), "winRate");
-  await waitFor(() => assert.ok(urls.at(-1)?.includes("sortBy=winRate")));
-  await screen.findByText("Annie");
   await user.click(screen.getByLabelText("Mostrar campeones sin victorias"));
   await waitFor(() => assert.ok(urls.at(-1)?.includes("includeZeroWins=true")));
   await screen.findByText("Annie");
@@ -111,4 +108,33 @@ test("successful empty database retains six sections", async () => {
   view();
   await screen.findByText("Sin observaciones");
   assert.equal(document.querySelectorAll(".tier-section").length, 6);
+});
+
+test("ALL displays separate champion roles and trusts backend tier", async () => {
+  globalThis.fetch = async () =>
+    new Response(
+      JSON.stringify({
+        ...fixture,
+        champions: [
+          fixture.champions[0],
+          {
+            ...fixture.champions[0],
+            role: "JUNGLE",
+            tier: "A",
+            games: 4,
+            wins: 4,
+            losses: 0,
+            winRate: 100,
+            wilsonLower95: 51.01,
+          },
+        ],
+      }),
+    );
+  view();
+  await screen.findAllByText("Annie");
+  assert.equal(document.querySelectorAll(".tier-row").length, 2);
+  assert.ok(document.querySelector(".tier-section:nth-child(3) .tier-row"));
+  assert.ok(document.querySelector(".tier-section:last-child .tier-row"));
+  assert.ok(screen.getByText("Jungla", { selector: "small" }));
+  assert.ok(screen.getByText("Top", { selector: "small" }));
 });

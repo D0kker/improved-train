@@ -25,18 +25,15 @@ internal static partial class TierListEndpoint
     public static void MapTierList(this WebApplication app) => app.MapGet("/api/v1/champions/tier-list", async Task<IResult> (
         HttpRequest request, ITierListDataSource source, TierListCache cache, IConfiguration configuration, CancellationToken token) =>
     {
-        var allowed = new HashSet<string>(["role", "patch", "queueId", "region", "minimumGames", "includeZeroWins", "sortBy"], StringComparer.Ordinal);
+        var allowed = new HashSet<string>(["role", "patch", "queueId", "region", "includeZeroWins"], StringComparer.Ordinal);
         if (request.Query.Any(x => !allowed.Contains(x.Key) || x.Value.Count != 1)) return Results.BadRequest(new { code = "invalid_tier_list_parameters" });
         var role = TierListStatistics.NormalizeRole(request.Query["role"].FirstOrDefault());
         var patch = request.Query["patch"].FirstOrDefault();
         var region = request.Query["region"].FirstOrDefault()?.ToLowerInvariant();
-        var sort = request.Query["sortBy"].FirstOrDefault() ?? "wilson";
-        var minimum = configuration.GetValue("TierList:MinimumGames", 30);
         int? queue = null;
         var include = false;
         if (role == "UNKNOWN" || (patch is not null && patch != "unknown" && !PatchPattern().IsMatch(patch)) ||
-            (region is not null && !RegionPattern().IsMatch(region)) || sort is not ("wilson" or "winRate") ||
-            (request.Query.ContainsKey("minimumGames") && !int.TryParse(request.Query["minimumGames"], out minimum)) || minimum is < 1 or > 1000000 ||
+            (region is not null && !RegionPattern().IsMatch(region)) ||
             (request.Query.ContainsKey("includeZeroWins") && !bool.TryParse(request.Query["includeZeroWins"], out include)))
             return Results.BadRequest(new { code = "invalid_tier_list_parameters" });
         if (request.Query.ContainsKey("queueId"))
@@ -44,7 +41,7 @@ internal static partial class TierListEndpoint
             if (!int.TryParse(request.Query["queueId"], out var value) || value < 0) return Results.BadRequest(new { code = "invalid_tier_list_parameters" });
             queue = value;
         }
-        var query = new TierListQuery(role, patch, queue, region, minimum, include, sort);
+        var query = new TierListQuery(role, patch, queue, region, include);
         try
         {
             using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);

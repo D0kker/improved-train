@@ -31,7 +31,7 @@ public sealed class TierListStatisticsTests
     [InlineData(47.9999, "C")]
     [InlineData(46, "C")]
     [InlineData(45.9999, "D")]
-    public void TiersUseUnroundedRate(double rate, string tier) => Assert.Equal(tier, TierListStatistics.Tier(rate));
+    public void TiersUseUnroundedWilson(double lower, string tier) => Assert.Equal(tier, TierListStatistics.Tier(lower));
 
     [Fact]
     public void HiddenZerosRemainInSummaryAndDoNotAlterRates()
@@ -39,17 +39,16 @@ public sealed class TierListStatisticsTests
         var data = Data([new(1, "One", "TOP", 7, 5), new(2, "Two", "TOP", 1, 0), new(3, "Three", "TOP", 30, 15)]);
         var result = TierListStatistics.Calculate(data, new(), DateTimeOffset.UnixEpoch);
         Assert.Equal(3, result.Summary.TotalChampionRoleEntries); Assert.Equal(2, result.Summary.VisibleEntries);
-        Assert.Equal(1, result.Summary.HiddenZeroWinEntries); Assert.Equal(1, result.Summary.EligibleEntries);
-        Assert.Equal(2, result.Summary.ProvisionalEntries); Assert.Equal(7, result.Summary.DistinctMatches);
+        Assert.Equal(1, result.Summary.HiddenZeroWinEntries);
+        Assert.Equal(7, result.Summary.DistinctMatches);
         Assert.Equal(500d / 7, result.Champions[0].WinRate, 10);
         Assert.Equal(3, TierListStatistics.Calculate(data, new(IncludeZeroWins: true), DateTimeOffset.UnixEpoch).Champions.Count);
     }
     [Fact]
-    public void StableOrderingAndConfigurableSampleThreshold()
+    public void StableOrderingAcrossChampionAndRole()
     {
-        var result = TierListStatistics.Calculate(Data([new(3, "C", "ALL", 10, 6), new(2, "B", "ALL", 100, 60), new(1, "A", "ALL", 100, 60)]), new(MinimumGames: 101), DateTimeOffset.UnixEpoch);
+        var result = TierListStatistics.Calculate(Data([new(3, "C", "ALL", 10, 6), new(2, "B", "ALL", 100, 60), new(1, "A", "ALL", 100, 60)]), new(), DateTimeOffset.UnixEpoch);
         Assert.Equal([1, 2, 3], result.Champions.Select(x => x.ChampionId));
-        Assert.All(result.Champions, x => Assert.Equal("PROVISIONAL", x.SampleStatus));
         Assert.Empty(TierListStatistics.Calculate(Data([]), new(), DateTimeOffset.UnixEpoch).Champions);
     }
     [Theory]
@@ -58,15 +57,29 @@ public sealed class TierListStatisticsTests
     [InlineData("adc", "BOTTOM")]
     [InlineData(null, "ALL")]
     public void RolesNormalize(string? input, string expected) => Assert.Equal(expected, TierListStatistics.NormalizeRole(input));
-    [Fact]
-    public void WinRateSortDoesNotChangeTierOrWilson()
+    [Theory]
+    [InlineData(1, 1, 20.6549, "D")]
+    [InlineData(2, 2, 34.238, "D")]
+    [InlineData(4, 4, 51.0109, "A")]
+    [InlineData(5, 5, 56.5518, "S+")]
+    [InlineData(55, 100, 45.2446, "D")]
+    [InlineData(550, 1000, 51.9023, "A")]
+    public void OfficialWilsonCasesHaveNoSampleMinimum(int wins, int games, double lower, string tier)
     {
-        var data = Data([new(1, "Tiny", "ALL", 1, 1), new(2, "Large", "ALL", 100, 60)]);
-        var conservative = TierListStatistics.Calculate(data, new(), DateTimeOffset.UnixEpoch);
-        var observed = TierListStatistics.Calculate(data, new(SortBy: "winRate"), DateTimeOffset.UnixEpoch);
-        Assert.Equal(2, conservative.Champions[0].ChampionId);
-        Assert.Equal(1, observed.Champions[0].ChampionId);
-        Assert.All(observed.Champions, x => Assert.Equal("S+", x.Tier));
+        var champion = Assert.Single(TierListStatistics.Calculate(Data([new(1, "One", "TOP", games, wins)]), new(), DateTimeOffset.UnixEpoch).Champions);
+        Assert.Equal(tier, champion.Tier);
+        Assert.InRange(champion.WilsonLower95, lower - .003, lower + .003);
+        Assert.Equal(100d * wins / games, champion.WinRate, 10);
+    }
+    [Fact]
+    public void WilsonOrdersBeforeObservedWinRateAndRoleBreaksTies()
+    {
+        var result = TierListStatistics.Calculate(Data([new(1, "Tiny", "TOP", 1, 1), new(2, "Large", "TOP", 100, 55), new(2, "Large", "JUNGLE", 100, 55)]), new(), DateTimeOffset.UnixEpoch);
+        Assert.Equal([2, 2, 1], result.Champions.Select(x => x.ChampionId));
+        Assert.Equal(["JUNGLE", "TOP", "TOP"], result.Champions.Select(x => x.Role));
+        Assert.All(result.Champions, x => Assert.Equal("D", x.Tier));
+        var zeros = TierListStatistics.Calculate(Data([new(1, "Zero", "UNKNOWN", 1, 0)]), new(IncludeZeroWins: true), DateTimeOffset.UnixEpoch);
+        Assert.Equal("D", Assert.Single(zeros.Champions).Tier);
     }
     [Fact]
     public async Task CancellationReachesPostgreSqlConnection()

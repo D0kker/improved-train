@@ -17,7 +17,9 @@ public sealed class TierListEndpointTests
     [InlineData("minimumGames=x")]
     [InlineData("queueId=-1")]
     [InlineData("includeZeroWins=yes")]
-    [InlineData("sortBy=unknown")]
+    [InlineData("sortBy=winRate")]
+    [InlineData("sortBy=wilson")]
+    [InlineData("minimumGames=30")]
     [InlineData("patch=16.24%27")]
     [InlineData("region=invalid!")]
     [InlineData("role=TOP&role=MID")]
@@ -32,12 +34,14 @@ public sealed class TierListEndpointTests
     public async Task ContractFiltersAndCacheAreReadOnlyAndPrivate()
     {
         await using var factory = new Factory(); var client = factory.CreateClient();
-        var result = await client.GetFromJsonAsync<TierListReport>("/api/v1/champions/tier-list?role=mid&patch=16.24&queueId=420&region=LA1&minimumGames=1", TestContext.Current.CancellationToken);
-        Assert.NotNull(result); Assert.Equal("MIDDLE", result.Context.Role); Assert.Equal(1, result.Summary.DistinctMatches);
+        var result = await client.GetFromJsonAsync<TierListReport>("/api/v1/champions/tier-list?role=mid&patch=16.24&queueId=420&region=LA1", TestContext.Current.CancellationToken);
+        Assert.NotNull(result); Assert.Equal("MIDDLE", result.Context.Role); Assert.Equal(2, result.Summary.DistinctMatches);
         Assert.Single(result.Champions); Assert.Equal(50, result.Champions[0].WinRate);
         var json = await client.GetStringAsync("/api/v1/champions/tier-list?role=MIDDLE&patch=16.24&queueId=420&region=la1&includeZeroWins=true", TestContext.Current.CancellationToken);
         Assert.DoesNotContain("puuid", json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("gameName", json, StringComparison.OrdinalIgnoreCase);
+        foreach (var removed in new[] { "sampleStatus", "minimumGames", "eligibleEntries", "provisionalEntries", "sortBy", "PROVISIONAL", "ELIGIBLE" })
+            Assert.DoesNotContain(removed, json, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(1, factory.Source.Reads);
     }
     [Theory]
@@ -51,6 +55,30 @@ public sealed class TierListEndpointTests
         var response = await factory.CreateClient().GetAsync("/api/v1/champions/tier-list", TestContext.Current.CancellationToken);
         Assert.Equal(expected, (int)response.StatusCode);
         if (mode == "empty") Assert.Empty((await response.Content.ReadFromJsonAsync<TierListReport>(TestContext.Current.CancellationToken))!.Champions);
+    }
+    [Theory]
+    [InlineData("TOP")]
+    [InlineData("JUNGLE")]
+    [InlineData("MIDDLE")]
+    [InlineData("BOTTOM")]
+    [InlineData("UTILITY")]
+    public async Task RoleAndContextReachSource(string role)
+    {
+        await using var factory = new Factory();
+        var result = await factory.CreateClient().GetFromJsonAsync<TierListReport>($"/api/v1/champions/tier-list?role={role}&patch=16.24&queueId=420&region=la1", TestContext.Current.CancellationToken);
+        Assert.Equal(role, result!.Context.Role); Assert.All(result.Champions, x => Assert.Equal(role, x.Role));
+        Assert.Equal("16.24", result.Context.Patch); Assert.Equal(420, result.Context.QueueId); Assert.Equal("la1", result.Context.Region);
+    }
+    [Fact]
+    public async Task AllPreservesChampionRoleEntriesAndBackendTiers()
+    {
+        await using var factory = new Factory();
+        var report = await factory.CreateClient().GetFromJsonAsync<TierListReport>("/api/v1/champions/tier-list?includeZeroWins=true", TestContext.Current.CancellationToken);
+        var roles = report!.Champions.Where(x => x.ChampionId == 1).ToArray();
+        Assert.Equal(2, roles.Length); Assert.Contains(roles, x => x.Role == "TOP" && x.Games == 1 && x.Tier == "D");
+        Assert.Contains(roles, x => x.Role == "JUNGLE" && x.Games == 4 && x.Tier == "A");
+        Assert.Equal(4, report.Summary.DistinctMatches);
+        Assert.Equal("D", Assert.Single(report.Champions, x => x.Wins == 0).Tier);
     }
     private sealed class Factory(string mode = "ok") : WebApplicationFactory<Program>
     {
@@ -66,7 +94,9 @@ public sealed class TierListEndpointTests
             if (mode == "connection") throw new Npgsql.NpgsqlException("controlled failure");
             if (mode == "timeout") throw new TimeoutException();
             if (mode == "cancel") throw new OperationCanceledException();
-            return Task.FromResult(new TierListData(mode == "empty" ? [] : [new(1, "Annie", query.Role, 2, 1), new(2, "Olaf", query.Role, 1, 0)], 1, query.Patch, query.QueueId, query.Region, [], [], []));
+            var entries = mode == "empty" ? Array.Empty<ChampionAggregate>() : new ChampionAggregate[] { new(1, "Annie", query.Role == "ALL" ? "TOP" : query.Role, query.Role == "ALL" ? 1 : 2, 1), new(2, "Olaf", query.Role == "ALL" ? "TOP" : query.Role, 1, 0) };
+            if (mode != "empty" && query.Role == "ALL") entries = [.. entries, new(1, "Annie", "JUNGLE", 4, 4)];
+            return Task.FromResult(new TierListData(entries, mode == "empty" ? 0 : query.Role == "ALL" ? 4 : 2, query.Patch, query.QueueId, query.Region, [], [], []));
         }
     }
 }

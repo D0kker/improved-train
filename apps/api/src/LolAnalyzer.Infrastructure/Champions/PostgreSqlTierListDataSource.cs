@@ -26,17 +26,17 @@ public sealed class PostgreSqlTierListDataSource(NpgsqlDataSource dataSource) : 
             CASE upper(trim(p.role)) WHEN 'MID' THEN 'MIDDLE' WHEN 'ADC' THEN 'BOTTOM'
               WHEN 'BOT' THEN 'BOTTOM' WHEN 'SUPPORT' THEN 'UTILITY'
               WHEN 'TOP' THEN 'TOP' WHEN 'JUNGLE' THEN 'JUNGLE' WHEN 'MIDDLE' THEN 'MIDDLE'
-              WHEN 'BOTTOM' THEN 'BOTTOM' WHEN 'UTILITY' THEN 'UTILITY' ELSE 'UNKNOWN' END AS role
+              WHEN 'BOTTOM' THEN 'BOTTOM' WHEN 'UTILITY' THEN 'UTILITY' ELSE 'UNKNOWN' END AS normalized_role
           FROM build_intelligence.participants p JOIN contexts m USING(match_id) CROSS JOIN selected_context s
           WHERE p.won IS NOT NULL AND m.patch IS NOT DISTINCT FROM s.patch
             AND m.queue_id IS NOT DISTINCT FROM s.queue_id AND (@region IS NULL OR m.region=@region)
         ), filtered AS MATERIALIZED (
-          SELECT * FROM observations WHERE @role='ALL' OR role=@role
+          SELECT * FROM observations WHERE @role='ALL' OR normalized_role=@role
         ), grouped AS (
-          SELECT champion_id, CASE WHEN @role='ALL' THEN 'ALL' ELSE role END AS role,
+          SELECT champion_id, normalized_role AS role,
             COALESCE(max(champion_name),'#'||champion_id::text) AS champion_name,
             count(*)::integer AS games, count(*) FILTER(WHERE won)::integer AS wins
-          FROM filtered GROUP BY champion_id,CASE WHEN @role='ALL' THEN 'ALL' ELSE role END
+          FROM filtered GROUP BY champion_id, normalized_role
         )
         SELECT jsonb_build_object(
           'patch',(SELECT patch FROM selected_context),'queueId',(SELECT queue_id FROM selected_context),

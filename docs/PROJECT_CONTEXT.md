@@ -6,29 +6,19 @@ La instancia loopback 18095 sigue disponible; ambas usan API exclusivamente
 en `127.0.0.1:18096`. Página y proxy API verificados con HTTP 200 por LAN.
 No hay bind comodín, exposición pública ni cambios en 8080–8083.
 
-## ECHO-TIER-LIST-01 — lista para revisión del PO (2026-12-10)
+## ECHO-TIER-LIST-02 — clasificación Wilson (2026-12-10)
 
-Implementación en `feature/echo-tier-list-01`, worktree independiente
-`/tmp/improved-train-echo-tier-list-01`, base real `origin/main`
-`396aa6a88b4cde3010afd7b947576cdc5e1b16fd`. Ruta `/tier-list` y API
-`GET /api/v1/champions/tier-list`, estadísticas solo desde PostgreSQL:
-roles, Todos agregado, parche/cola/región verificables, Wilson 95 %, seis tiers
-por tasa observada, ceros ocultos después del cálculo y muestra provisional.
-Navegación y diseño Echo reutilizados, ES/EN/PT-BR y filtros en URL.
-
-Pruebas: 137 frontend; 236 unitarias .NET y 103 integraciones aprobadas
-(2 y 10 omitidas opt-in respectivamente); fixtures SQL de solo lectura,
-lint, tipos, build web/API, formato y diff-check. Capturas Chromium en
-1672/1440/1366/1024/768/390; sin overflow/solapamientos y controles de 44 px.
-EXPLAIN ANALYZE: 1,765 ms sobre corpus local, sin índices nuevos ni DDL.
-Preview exclusivo loopback `http://127.0.0.1:18095/tier-list`, API 18096,
-con conexión PostgreSQL forzada a lectura y proveedor de captura Disabled.
-No se modificaron 8080–8083, imágenes, checkout principal ni recursos ajenos.
-No se habilitan ingesta, Riot API, DynamoDB ni publicación pública.
-
-Contrato, SQL final, operación, capturas comparativas y límites:
-[ECHO-TIER-LIST-01](features/ECHO_TIER_LIST_01/README.md). Próximo paso:
-revisión visual/funcional del PO sobre el Draft PR, sin merge automático.
+Actualización sobre el mismo PR Draft #159 y rama feature/echo-tier-list-01,
+partiendo de HEAD verificado 43d738b; origin/main verificado en 396aa6a.
+Wilson inferior 95 % sin redondear determina tiers y orden. ALL conserva cada
+combinación campeón–rol; el Win Rate informa. No hay mínimo de partidas ni
+estados de elegibilidad. API, tipos, SQL, frontend, traducciones y pruebas
+actualizados; contexto por parche/cola/región, ceros y caché se preservan.
+Validación local: 242 unitarias .NET, 111 integraciones y 138 frontend;
+SQL READ ONLY, lint, tipos, builds y formato pasan. Chromium verifica seis
+resoluciones sin overflow/solapamientos y controles de 44 px.
+Sin escrituras o DDL en PostgreSQL ni cambios en 8080–8083.
+[Contrato, SQL, límites y capturas](features/ECHO_TIER_LIST_01/README.md).
 
 ## Build Intelligence — captura automática del detalle (2026-12-09)
 
