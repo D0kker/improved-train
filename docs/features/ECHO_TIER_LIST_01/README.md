@@ -132,7 +132,10 @@ API con proveedor de captura Disabled y solo configuración TierList PostgreSql;
 credenciales existentes recuperadas del runtime en memoria, sin escribirlas.
 La conexión impone `default_transaction_read_only=on`. No se ejecutan migraciones,
 retención, ingesta ni llamadas Riot. No se modificaron imágenes ni despliegues
-8080–8083. El preview no está publicado en LAN ni Internet.
+8080–8083. El acceso privado LAN también está disponible en
+`http://192.168.100.50:18095/tier-list`, mediante una segunda instancia web
+ligada explícitamente a esa IP. La API permanece en loopback; no hay bind
+comodín ni exposición a Internet. Página y proxy API responden HTTP 200 por LAN.
 
 Por cuota de usuario de `/tmp`, solo los bin/obj/.next generados están enlazados
 al directorio privado de artefactos `/data/projects/echo-tier-list-01-artifacts`.

@@ -1,3 +1,11 @@
+## ECHO-TIER-LIST-01 — acceso privado LAN corregido (2026-12-10)
+
+El preview también escucha explícitamente en `192.168.100.50:18095` para
+revisión desde el equipo del PO: `http://192.168.100.50:18095/tier-list`.
+La instancia loopback 18095 sigue disponible; ambas usan API exclusivamente
+en `127.0.0.1:18096`. Página y proxy API verificados con HTTP 200 por LAN.
+No hay bind comodín, exposición pública ni cambios en 8080–8083.
+
 ## ECHO-TIER-LIST-01 — lista para revisión del PO (2026-12-10)
 
 Implementación en `feature/echo-tier-list-01`, worktree independiente
