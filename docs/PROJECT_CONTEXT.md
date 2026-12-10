@@ -592,3 +592,10 @@ en entorno de la API 8082, recreada con imagen 1518290. Readiness y web
 verificados. No se consultaron endpoints Riot; trabajos estacionados por
 rechazo previo conservados. El archivo temporal de despliegue previo no fue
 actualizado; para futuras recreaciones reutilizar el secreto del runtime activo.
+
+Corrección proxy 8082 tras rotación: routes-manifest de Next contenía destino
+api:8080 compilado, ignorando API_BASE_URL runtime y resolviendo alias ambiguo.
+Se corrigió a build-intel-api:8080 y reinició solo web. Lookup vuelve a 200.
+Imagen local preservada build-intel-web:7ce86be-proxyfix, manifiesto operativo
+8082-build-intel-web.json actualizado, copia previa 8082-web-before-proxyfix.json.
+En próxima compilación web fijar API_BASE_URL durante build, no solo runtime.
