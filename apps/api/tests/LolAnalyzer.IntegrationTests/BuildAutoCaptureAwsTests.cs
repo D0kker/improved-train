@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 using Xunit;
 
 namespace LolAnalyzer.IntegrationTests;
@@ -22,6 +23,73 @@ namespace LolAnalyzer.IntegrationTests;
 public sealed class BuildAutoCaptureAwsTests(ITestOutputHelper output)
 {
     public static bool IsAwsOptIn => Environment.GetEnvironmentVariable("BUILD_INTEL_AUTO_CAPTURE_AWS_OPT_IN") == "true";
+    public static bool IsPostgresOptIn => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("BUILD_INTEL_POSTGRES_TEST_CONNECTION"));
+
+    [Fact(Skip = "Opt-in local PostgreSQL only; set BUILD_INTEL_POSTGRES_TEST_CONNECTION.", SkipUnless = nameof(IsPostgresOptIn))]
+    public async Task SyntheticDetailEndpointCapturesThroughPostgreSqlBackgroundWorker()
+    {
+        var connectionString = Environment.GetEnvironmentVariable("BUILD_INTEL_POSTGRES_TEST_CONNECTION")!;
+        var passwordFile = Environment.GetEnvironmentVariable("BUILD_INTEL_POSTGRES_TEST_PASSWORD_FILE");
+        if (!string.IsNullOrWhiteSpace(passwordFile))
+            connectionString = new NpgsqlConnectionStringBuilder(connectionString) { Password = File.ReadAllText(passwordFile).Trim() }.ConnectionString;
+        var options = new PostgreSqlBuildOptions { ConnectionString = connectionString, RetentionDays = 30 };
+        await using var dataSource = PostgreSqlBuildRuntime.CreateDataSource(options);
+        var token = TestContext.Current.CancellationToken;
+        await new PostgreSqlBuildMigrationService(dataSource).InitializeAsync(token);
+        var repository = new PostgreSqlBuildRepository(dataSource, options);
+        var run = Guid.NewGuid().ToString("N");
+        var directory = Path.Combine(Path.GetTempPath(), "capture-postgres-endpoint-" + run);
+        var riot = new SyntheticRiot(run);
+        await using var factory = new AutoCaptureFactory(riot, repository, directory);
+        try
+        {
+            using var http = factory.CreateClient();
+            using var response = await http.GetAsync($"/api/v1/matches/{riot.MatchId}?platformRegion=LA1", token);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            MatchBuildSnapshot? snapshot = null;
+            for (var attempt = 0; attempt < 120; attempt++)
+            {
+                snapshot = await repository.GetSnapshotAsync("la1", riot.MatchId, token);
+                if (snapshot is { IsDetailComplete: true, IsTimelineComplete: true }) break;
+                await Task.Delay(250, token);
+            }
+            Assert.NotNull(snapshot);
+            Assert.Equal(10, snapshot.Participants.Count);
+            Assert.Equal(100, snapshot.Timeline.Count);
+            Assert.Single(snapshot.SupplementalTimeline);
+            Assert.Equal(10, snapshot.ParticipantFrames.Count);
+            Assert.All(snapshot.Participants, participant =>
+            {
+                Assert.Equal(7, participant.ItemIds?.Count);
+                Assert.Equal(8005, participant.Runes?.Keystone);
+                Assert.Equal(4, participant.TeammatePuuids.Count);
+                Assert.Equal(5, participant.OpponentPuuids.Count);
+                Assert.NotNull(participant.LaneOpponentPuuid);
+            });
+            Assert.Equal(4, snapshot.Teams[0].Objectives["dragon"].Kills);
+
+            foreach (var participant in snapshot.Participants)
+            {
+                using var repeated = await http.GetAsync($"/api/v1/matches/{riot.MatchId}?ownerPuuid={participant.Puuid}&platformRegion=LA1", token);
+                Assert.Equal(HttpStatusCode.OK, repeated.StatusCode);
+            }
+            Assert.Equal(1, riot.TimelineCalls);
+            await using var countConnection = await dataSource.OpenConnectionAsync(token);
+            await using var count = new NpgsqlCommand("SELECT (SELECT count(*) FROM build_intelligence.matches WHERE match_id=@m), (SELECT count(*) FROM build_intelligence.participants WHERE match_id=@m), (SELECT count(*) FROM build_intelligence.timeline_events WHERE match_id=@m)", countConnection);
+            count.Parameters.AddWithValue("m", riot.MatchId);
+            await using var reader = await count.ExecuteReaderAsync(token);
+            Assert.True(await reader.ReadAsync(token));
+            Assert.Equal(1L, reader.GetInt64(0));
+            Assert.Equal(10L, reader.GetInt64(1));
+            Assert.Equal(101L, reader.GetInt64(2));
+            output.WriteLine($"POSTGRES syntheticMatch={riot.MatchId}; participants=10; itemEvents=100; otherTimelineEvents=1; deduplicated=true");
+        }
+        finally
+        {
+            await factory.DisposeAsync();
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
 
     [Fact(Skip = "Explicit automatic capture AWS Development opt-in required.", SkipUnless = nameof(IsAwsOptIn))]
     public async Task SyntheticDetailEndpointPersistsInBackgroundAndCleansOnlyItsOwnKeys()

@@ -11,7 +11,7 @@ docker exec -i --user postgres build-intel-postgres-8082-postgres-1 \
   psql -U build_intel_owner -d improved_train < infrastructure/deploy/build-intel-8082/inspect.sql
 ```
 
-La prueba sintética deja dos registros disponibles: `QA-POSTGRES-20261210` (persistencia relacional) y `QA-POSTGRES-QUEUE-20261210` (reanudación de cola). No llama a Riot. Filtra por cualquiera de esos IDs para inspeccionarlos. Participantes y eventos se consultan desde `build_intelligence.participants` y `build_intelligence.timeline_events`; estado de trabajos en `build_intelligence.capture_jobs`.
+Las pruebas sintéticas dejan fixtures disponibles: `QA-POSTGRES-20261210` (persistencia relacional), `QA-POSTGRES-QUEUE-20261210` (reanudación de cola) y `QA-4793d09d5d0c42a8b4ef0f135de91d1f-auto` (captura que entró por GET detalle y procesó diez jugadores, compras y otro evento). No se llamó a Riot. Cada fixture tiene diez participantes y ledger `complete`. Filtra por su ID para inspeccionarlo. Participantes y eventos se consultan desde `build_intelligence.participants` y `build_intelligence.timeline_events`; estado de trabajos en `build_intelligence.capture_jobs`.
 
 ## Backup y restore
 
