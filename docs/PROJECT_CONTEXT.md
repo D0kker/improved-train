@@ -1,3 +1,19 @@
+## ECHO-CHAMPION-INSIGHTS-01 — rama aislada (2026-12-10)
+
+Rama feature/echo-champion-insights-01 desde Tier List 5fc667c; origin/main
+verificado 396aa6a. Worktree /data/projects/improved-train-echo-champion-insights-01.
+Enlace accesible por campeón–rol, ficha histórica con resumen compartido,
+3 runas, 5 objetos y hasta 5 enfrentamientos desfavorables por Wilson superior.
+SQL parametrizado con contexto y calidad comunes a Tier List; se excluyen
+incompletos/QA también de la lista para mantener correspondencia. Sin DDL.
+Pool compartido, caché 64 entradas, intervalos Wilson existentes, ES/EN/PT-BR.
+Preview privado de lectura en 18115/18116; no modifica 8080–8083 ni #159.
+Contrato, SQL, evidencia y límites: [informe](features/ECHO_CHAMPION_INSIGHTS_01/README.md).
+Validación: 247 unitarias .NET, 133 integraciones, 147 frontend; SQL de lectura,
+lint, tipos, builds, formato y seis resoluciones Chromium aprobados. Coincidencia
+real con Tier List verificada; mint/dorado y retorno de filtros sin overflow.
+PR Draft apilado en preparación; no merge ni despliegue compartido.
+
 ## Tier List — etiquetas de cola y puntaje visual (2026-12-10)
 
 Mejora UX sobre PR #159: se reutiliza queueLabel para selector y contexto,

@@ -5,8 +5,8 @@ import subprocess
 import sys
 
 root = pathlib.Path(__file__).resolve().parents[2]
-sql = (root / 'apps/api/src/LolAnalyzer.Infrastructure/Champions/PostgreSqlTierListDataSource.cs').read_text().split('"""')[1]
-fixtures = """WITH fixture_matches(match_id,snapshot,platform_region,expires_at,is_synthetic) AS (VALUES
+sql = (root / 'apps/api/src/LolAnalyzer.Infrastructure/Champions/ChampionObservationSql.cs').read_text().split('"""')[1] + (root / 'apps/api/src/LolAnalyzer.Infrastructure/Champions/PostgreSqlTierListDataSource.cs').read_text().split('"""')[1]
+fixtures = """WITH fixture_match_rows(match_id,snapshot,platform_region,expires_at,is_synthetic) AS (VALUES
  ('a','{"patch":"16.9","queueId":420}'::jsonb,'la1',NULL::timestamptz,false),
  ('b','{"patch":"16.10","queueId":420}'::jsonb,'la1',NULL::timestamptz,false),
  ('c','{"patch":"16.10","queueId":420}'::jsonb,'la1',NULL::timestamptz,false),
@@ -14,7 +14,7 @@ fixtures = """WITH fixture_matches(match_id,snapshot,platform_region,expires_at,
  ('e','{"patch":"16.10","queueId":420}'::jsonb,'na1',NULL::timestamptz,false),
  ('f','{"patch":"16.10","queueId":420}'::jsonb,'la1',NULL::timestamptz,true),
  ('g','{"queueId":420}'::jsonb,'la1',NULL::timestamptz,false)),
- fixture_participants(match_id,champion_id,won,performance,role) AS (VALUES
+ fixture_rows(match_id,champion_id,won,performance,role) AS (VALUES
  ('a',1,true,'{"championName":"Old patch"}'::jsonb,'TOP'),
  ('b',1,true,'{"championName":"One"}'::jsonb,'TOP'),
  ('b',2,false,'{"championName":"Two"}'::jsonb,'SUPPORT'),
@@ -24,6 +24,8 @@ fixtures = """WITH fixture_matches(match_id,snapshot,platform_region,expires_at,
  ('b',5,true,'{}'::jsonb,'ADC'),
  ('b',6,false,'{}'::jsonb,'unrecognized'),
  ('d',1,true,'{}'::jsonb,'TOP'),('e',1,true,'{}'::jsonb,'TOP'),('f',1,true,'{}'::jsonb,'TOP'),('g',1,true,'{}'::jsonb,'TOP')),
+ fixture_matches AS (SELECT *,true AS detail_complete FROM fixture_match_rows),
+ fixture_participants AS (SELECT *,row_number() OVER()::int AS participant_id,100 AS team_id,NULL::int AS lane_opponent_participant_id,NULL::jsonb AS runes,NULL::jsonb AS inventory FROM fixture_rows),
 """
 sql = sql.replace('WITH contexts', fixtures + 'contexts', 1).replace('build_intelligence.matches', 'fixture_matches').replace('build_intelligence.participants', 'fixture_participants')
 container = sys.argv[1] if len(sys.argv) > 1 else 'build-intel-postgres-8082-postgres-1'
