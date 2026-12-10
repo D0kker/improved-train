@@ -761,3 +761,12 @@ Revisión validada `8ef1701` de #160 desplegada en API/web de 8082, incluyendo
 Tier List #159. Backup PostgreSQL verificado, cola preservada, migraciones false,
 ambos servicios healthy y seis tamaños responsive aprobados. Otros contenedores
 y previews sin intervención. Informe y rollback: [DEPLOY_8082.md](features/ECHO_CHAMPION_INSIGHTS_01/DEPLOY_8082.md).
+
+## DATA-SEEDER-02 — implementación y validación aislada
+
+Rama aislada `feature/data-seeder-02` basada en `086d2e3` (Insights vigente).
+PostgreSQL admite DailyNewMatchLimit=0 sin cuota diaria; positivos mantienen
+cuota UTC y negativos son inválidos. Default 100, override 8082=0. Pruebas reales
+contra PostgreSQL efímero exclusivo, sin Riot ni fixtures en base activa.
+PO confirma clave autorizada para investigación privada de 1.000 partidas.
+Operación/recuperación y comando flock: [DATA_SEEDER_02](features/DATA_SEEDER_02/README.md).
