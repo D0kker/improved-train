@@ -47,8 +47,11 @@ public sealed partial class BuildCaptureWorker(
         metrics.Record(status is null ? "new" : "recovering");
         var client = scope.ServiceProvider.GetRequiredService<IRiotApiClient>().ForPlatform(snapshot.PlatformRegion);
         string? timeline = null;
+        var authorizationRejected = false;
         try { timeline = await client.GetMatchTimelineAsync(snapshot.MatchId, token).ConfigureAwait(false); }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
+        catch (RiotApiException error) when (error.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.Unauthorized)
+        { authorizationRejected = true; metrics.Record("timeline_authorization_rejected"); }
         catch (Exception) { metrics.Record("timeline_error"); }
         var captured = MatchBuildNormalizer.Normalize(MatchBuildNormalizer.ToRiotMatchData(snapshot), snapshot.PlatformRegion, timeline);
         BuildPersistenceResult result;
@@ -60,6 +63,7 @@ public sealed partial class BuildCaptureWorker(
         metrics.Record("events", captured.Timeline.Count + captured.SupplementalTimeline.Count);
         metrics.Record("participant_frames", captured.ParticipantFrames.Count);
         if (result.IsPartial) metrics.Record("persistence_error", result.Failed);
+        if (authorizationRejected) throw new BuildCaptureAuthorizationException();
         return complete;
     }
 }

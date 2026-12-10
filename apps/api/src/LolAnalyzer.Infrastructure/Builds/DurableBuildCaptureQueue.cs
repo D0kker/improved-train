@@ -54,7 +54,7 @@ public sealed class DurableBuildCaptureQueue : IBuildCaptureDispatcher, IDisposa
             CaptureJob? job;
             try { job = JsonSerializer.Deserialize<CaptureJob>(File.ReadAllText(path)); }
             catch (JsonException) { Quarantine(path); continue; }
-            if (job is not null && job.Attempts >= options.MaxAttempts)
+            if (job is not null && job.Attempts >= options.MaxAttempts && job.NextAttemptAt != DateTimeOffset.MaxValue)
             {
                 File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(job with { Attempts = 0, NextAttemptAt = DateTimeOffset.UtcNow }));
                 if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path + ".tmp", UnixFileMode.UserRead | UnixFileMode.UserWrite);
@@ -140,9 +140,11 @@ public sealed class DurableBuildCaptureQueue : IBuildCaptureDispatcher, IDisposa
         var started = Stopwatch.GetTimestamp();
         bool complete;
         DateTimeOffset? deferredUntil = null;
+        var authorizationRejected = false;
         try { complete = await capture(job.Snapshot, token).ConfigureAwait(false); }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
         catch (BuildCaptureDeferredException deferred) { deferredUntil = deferred.RetryAt; complete = false; }
+        catch (BuildCaptureAuthorizationException) { authorizationRejected = true; complete = false; }
         catch (Exception) { metrics.Record("persistence_error"); complete = false; }
         await gate.WaitAsync(token).ConfigureAwait(false);
         try
@@ -161,13 +163,13 @@ public sealed class DurableBuildCaptureQueue : IBuildCaptureDispatcher, IDisposa
             else
             {
                 metrics.Record("retry");
-                var attempts = job.Attempts + 1;
+                var attempts = authorizationRejected ? options.MaxAttempts : job.Attempts + 1;
                 if (attempts >= options.MaxAttempts) metrics.Record("parked_job");
                 await RecordJobAsync(job.Snapshot.MatchId, attempts >= options.MaxAttempts ? "parked" : "queued", attempts, token).ConfigureAwait(false);
                 await WriteAsync(path, job with
                 {
                     Attempts = attempts,
-                    NextAttemptAt = DateTimeOffset.UtcNow.AddSeconds(options.RetrySeconds * Math.Pow(2, attempts - 1) * (0.75 + Random.Shared.NextDouble() * 0.5))
+                    NextAttemptAt = authorizationRejected ? DateTimeOffset.MaxValue : DateTimeOffset.UtcNow.AddSeconds(options.RetrySeconds * Math.Pow(2, attempts - 1) * (0.75 + Random.Shared.NextDouble() * 0.5))
                 }, token).ConfigureAwait(false);
             }
             RefreshPending();
@@ -234,3 +236,5 @@ public sealed class DurableBuildCaptureQueue : IBuildCaptureDispatcher, IDisposa
     public void Dispose() { ownership.Dispose(); gate.Dispose(); }
     public sealed record CaptureJob(MatchBuildSnapshot Snapshot, DateTimeOffset CreatedAt, int Attempts, DateTimeOffset NextAttemptAt);
 }
+
+public sealed class BuildCaptureAuthorizationException : Exception;

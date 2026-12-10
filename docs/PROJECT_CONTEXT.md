@@ -574,3 +574,15 @@ last_seen_at registra la persistencia observada. PUUID sigue siendo PK. Lecturas
 reutilizan la identidad almacenada; borrado por PUUID y limpieza de jugadores
 huérfanos por retención eliminan también estos campos. No se realizan llamadas
 adicionales a Riot. Datos legacy permanecen desconocidos hasta otra observación.
+
+## Cierre PostgreSQL histórico (2026-12-10)
+
+Migración 004: clasificación sintética, índice parcial de expiración y once
+vistas estadísticas internas excluyendo sintéticos. Cinco fixtures archivados
+en improved_train_fixtures; ocho partidas reales preservadas. Tests exigen DB
+_test. Backup previo y restore independiente verificados. Backup diario local
+con compresión, SHA256, validación de catálogo, log y retención 14 días.
+403 se reproduce hoy en Detail y Timeline con la misma clave/routing; captura
+parcial conservada. 401/403 estacionan trabajos sin reactivación automática.
+Informe, capacidad, EXPLAIN, recuperación y rollback:
+[informe](../infrastructure/deploy/build-intel-8082/FINALIZATION.md).

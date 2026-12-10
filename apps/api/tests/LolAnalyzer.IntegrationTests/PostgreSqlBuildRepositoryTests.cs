@@ -14,6 +14,8 @@ public sealed class PostgreSqlBuildRepositoryTests
     public async Task StoresTenSyntheticParticipantsAndDeduplicates()
     {
         var connectionString = Environment.GetEnvironmentVariable("BUILD_INTEL_POSTGRES_TEST_CONNECTION")!;
+        if (!new NpgsqlConnectionStringBuilder(connectionString).Database!.EndsWith("_test", StringComparison.Ordinal))
+            throw new InvalidOperationException("PostgreSQL tests require a dedicated database ending in _test.");
         var passwordFile = Environment.GetEnvironmentVariable("BUILD_INTEL_POSTGRES_TEST_PASSWORD_FILE");
         if (!string.IsNullOrWhiteSpace(passwordFile))
         {
@@ -65,6 +67,8 @@ public sealed class PostgreSqlBuildRepositoryTests
     public async Task DurableQueueRecoversSyntheticJobAndPersistsOnce()
     {
         var connectionString = Environment.GetEnvironmentVariable("BUILD_INTEL_POSTGRES_TEST_CONNECTION")!;
+        if (!new NpgsqlConnectionStringBuilder(connectionString).Database!.EndsWith("_test", StringComparison.Ordinal))
+            throw new InvalidOperationException("PostgreSQL tests require a dedicated database ending in _test.");
         var passwordFile = Environment.GetEnvironmentVariable("BUILD_INTEL_POSTGRES_TEST_PASSWORD_FILE");
         if (!string.IsNullOrWhiteSpace(passwordFile))
             connectionString = new NpgsqlConnectionStringBuilder(connectionString) { Password = File.ReadAllText(passwordFile).Trim() }.ConnectionString;

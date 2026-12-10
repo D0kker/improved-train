@@ -12,6 +12,21 @@ public sealed class DurableBuildCaptureTests : IDisposable
     private BuildCaptureQueueOptions Options(int capacity = 100) => new() { Enabled = true, Directory = directory, Capacity = capacity };
 
     [Fact]
+    public async Task AuthorizationFailureStaysParkedAcrossRestartAndRepeatedObservation()
+    {
+        var options = Options();
+        using (var queue = new DurableBuildCaptureQueue(options, metrics))
+        {
+            await queue.ObserveAsync(StatelessFixture.Match("QA-denied"), "la1", CancellationToken.None);
+            Assert.True(await queue.ProcessNextAsync((_, _) => throw new BuildCaptureAuthorizationException(), CancellationToken.None));
+        }
+        using var recovered = new DurableBuildCaptureQueue(options, metrics);
+        await recovered.ObserveAsync(StatelessFixture.Match("QA-denied"), "la1", CancellationToken.None);
+        Assert.False(await recovered.ProcessNextAsync((_, _) => Task.FromResult(true), CancellationToken.None));
+        Assert.Single(Directory.GetFiles(directory, "*.json"));
+    }
+
+    [Fact]
     public async Task ConcurrentObservationsAreDurableAndSingleFlightAcrossRestart()
     {
         var options = Options();
