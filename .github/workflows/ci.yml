@@ -4,7 +4,13 @@ on:
   push:
     branches: [main, feature/t03-6-resource-protection]
   pull_request:
-    branches: [main, feature/t03-5-stateless-api, feature/t04-10-competitive-dashboard]
+    branches:
+      [
+        main,
+        feature/t03-5-stateless-api,
+        feature/t04-10-competitive-dashboard,
+        feature/echo-tier-list-01,
+      ]
 
 permissions:
   contents: read
@@ -50,6 +56,10 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
+      - name: Champion SQL fixtures (read only)
+        run: |
+          python3 scripts/tier-list/verify-sql.py ${{ job.services.postgres.id }}
+          python3 scripts/champion-insights/verify-sql.py ${{ job.services.postgres.id }}
       - run: dotnet restore LolAnalyzer.slnx
       - run: dotnet list LolAnalyzer.slnx package --vulnerable --include-transitive
       - run: dotnet build LolAnalyzer.slnx --configuration Release --no-restore

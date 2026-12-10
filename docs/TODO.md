@@ -1,3 +1,15 @@
+## ECHO-CHAMPION-INSIGHTS-01
+
+- [x] Rama/worktree aislados desde Tier List; API PostgreSQL de lectura y resumen compartido.
+- [x] Runas normalizadas, objetos deduplicados, rivales verificables y coberturas independientes.
+- [x] Navegación accesible con contexto/retorno y ficha Echo ES/EN/PT-BR.
+- [x] Fixtures SQL de lectura, pruebas .NET/frontend, builds y preview aislado.
+- [x] Evidencia visual en seis resoluciones, navegación de teclado y contexto preservado.
+- [x] PR Draft apilado [#160](https://github.com/D0kker/improved-train/pull/160) abierto para revisión del PO.
+- [ ] Checks remotos: consultar estado de CI en #160.
+- [ ] Revisión del PO; sin merge ni despliegue compartido.
+- Evidencia: [Champion Insights](features/ECHO_CHAMPION_INSIGHTS_01/README.md).
+
 ## ECHO-TIER-LIST-02 — Champion Intelligence
 
 - [x] API PostgreSQL de lectura, contexto por parche/cola/región, rol y combinaciones campeón–rol con ALL.

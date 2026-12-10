@@ -1,0 +1,51 @@
+namespace LolAnalyzer.Application.Champions;
+
+public sealed record ChampionInsightsQuery(int ChampionId, string Role, string? Patch = null, int? QueueId = null, string? Region = null);
+public sealed record RuneConfiguration(int? PrimaryStyle, int? SecondaryStyle, int? Keystone, IReadOnlyList<int> Selections, IReadOnlyList<int?> StatShards);
+public sealed record RuneAggregate(RuneConfiguration Configuration, int Games, int Wins);
+public sealed record ItemAggregate(int ItemId, string Kind, int Games, int Wins);
+public sealed record MatchupAggregate(int ChampionId, string ChampionName, string Role, int Games, int Wins);
+public sealed record ChampionInsightsData(int ChampionId, string ChampionName, string Role, int Games, int Wins, int DistinctMatches,
+    string? Patch, int? QueueId, string? Region, int RuneObservations, int ItemObservations, int MatchupObservations,
+    IReadOnlyList<RuneAggregate> Runes, IReadOnlyList<ItemAggregate> Items, IReadOnlyList<MatchupAggregate> Matchups);
+public interface IChampionInsightsDataSource
+{
+    Task<ChampionInsightsData> ReadAsync(ChampionInsightsQuery query, CancellationToken cancellationToken);
+}
+public sealed record InsightsContext(int ChampionId, string Role, string? Patch, int? QueueId, string? Region, DateTimeOffset GeneratedAt);
+public sealed record InsightResults(int Games, int Wins, int Losses, double WinRate, double WilsonLower95, double WilsonUpper95);
+public sealed record RuneInsight(RuneConfiguration Configuration, InsightResults Results);
+public sealed record ItemInsight(int ItemId, string Kind, InsightResults Results);
+public sealed record MatchupInsight(int ChampionId, string ChampionName, string Role, InsightResults Results, double LossRate);
+public sealed record InsightsCoverage(int Observations, int TotalObservations, int Groups, bool Complete);
+public sealed record InsightsSection<T>(string Status, InsightsCoverage Coverage, IReadOnlyList<T> Entries);
+public sealed record ChampionInsightsReport(InsightsContext Context, TierChampion Summary, int DistinctMatches,
+    InsightsSection<RuneInsight> Runes, InsightsSection<ItemInsight> Items, InsightsSection<MatchupInsight> Matchups);
+
+public static class ChampionInsightsStatistics
+{
+    public static string RuneKey(RuneConfiguration config) => $"{config.PrimaryStyle}/{config.SecondaryStyle}/{config.Keystone}/{string.Join(',', config.Selections)}/{string.Join(',', config.StatShards)}";
+    public static ChampionInsightsReport Calculate(ChampionInsightsData data, DateTimeOffset generatedAt)
+    {
+        // Summary and all subgroup intervals use the exact same engine as Tier List.
+        TierChampion Champion(int games, int wins) => TierListStatistics.CalculateChampion(new(data.ChampionId, data.ChampionName, data.Role, games, wins));
+        InsightResults Results(int games, int wins)
+        {
+            var result = Champion(games, wins);
+            return new(result.Games, result.Wins, result.Losses, result.WinRate, result.WilsonLower95, result.WilsonUpper95);
+        }
+        InsightsSection<T> Section<T>(T[] entries, int observations, int groups) => new(observations == 0 ? "empty" : "available", new(observations, data.Games, groups, data.Games > 0 && observations == data.Games), entries);
+        var runes = data.Runes.Select(x => new RuneInsight(x.Configuration, Results(x.Games, x.Wins)))
+            .OrderByDescending(x => x.Results.WilsonLower95).ThenByDescending(x => x.Results.WinRate).ThenByDescending(x => x.Results.Games)
+            .ThenBy(x => RuneKey(x.Configuration), StringComparer.Ordinal).Take(3).ToArray();
+        var items = data.Items.Select(x => new ItemInsight(x.ItemId, x.Kind, Results(x.Games, x.Wins)))
+            .OrderByDescending(x => x.Results.WilsonLower95).ThenByDescending(x => x.Results.WinRate).ThenByDescending(x => x.Results.Games)
+            .ThenBy(x => x.ItemId).Take(5).ToArray();
+        var matchups = data.Matchups.Select(x => new MatchupInsight(x.ChampionId, x.ChampionName, x.Role, Results(x.Games, x.Wins), x.Games == 0 ? 0 : 100d * (x.Games - x.Wins) / x.Games))
+            .Where(x => x.Results.WinRate < 50).OrderBy(x => x.Results.WilsonUpper95).ThenBy(x => x.Results.WinRate)
+            .ThenByDescending(x => x.Results.Games).ThenBy(x => x.ChampionId).ThenBy(x => x.Role, StringComparer.Ordinal).Take(5).ToArray();
+        return new(new(data.ChampionId, data.Role, data.Patch, data.QueueId, data.Region, generatedAt), Champion(data.Games, data.Wins), data.DistinctMatches,
+            Section(runes, data.RuneObservations, data.Runes.Count), Section(items, data.ItemObservations, data.Items.Count),
+            Section(matchups, data.MatchupObservations, data.Matchups.Count));
+    }
+}

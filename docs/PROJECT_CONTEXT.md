@@ -1,3 +1,21 @@
+## ECHO-CHAMPION-INSIGHTS-01 — rama aislada (2026-12-10)
+
+Rama feature/echo-champion-insights-01 desde Tier List 5fc667c; origin/main
+verificado 396aa6a. Worktree /data/projects/improved-train-echo-champion-insights-01.
+Enlace accesible por campeón–rol, ficha histórica con resumen compartido,
+3 runas, 5 objetos y hasta 5 enfrentamientos desfavorables por Wilson superior.
+SQL parametrizado con contexto y calidad comunes a Tier List; se excluyen
+incompletos/QA también de la lista para mantener correspondencia. Sin DDL.
+Pool compartido, caché 64 entradas, intervalos Wilson existentes, ES/EN/PT-BR.
+Preview privado de lectura en 18115/18116; no modifica 8080–8083 ni #159.
+Contrato, SQL, evidencia y límites: [informe](features/ECHO_CHAMPION_INSIGHTS_01/README.md).
+Validación: 247 unitarias .NET, 133 integraciones, 147 frontend; SQL de lectura,
+lint, tipos, builds, formato y seis resoluciones Chromium aprobados. Coincidencia
+real con Tier List verificada; mint/dorado y retorno de filtros sin overflow.
+PR Draft apilado [#160](https://github.com/D0kker/improved-train/pull/160)
+contra feature/echo-tier-list-01; checks remotos en curso. No merge ni
+despliegue compartido.
+
 ## Tier List — etiquetas de cola y puntaje visual (2026-12-10)
 
 Mejora UX sobre PR #159: se reutiliza queueLabel para selector y contexto,
@@ -736,3 +754,10 @@ Auditoría npm detectó vulnerabilidades transitivas: lockfile actualizado dentr
 de rangos existentes, sin cambios de UI ni dependencias directas. Auditoría .NET
 sin vulnerabilidades. Pruebas frontend 134, backend 211 unitarias/91 integración,
 Release y formato pasan; auditoría/CI final se enlazará en PR e historia #155.
+
+## Despliegue autorizado Champion Insights en 8082 — 2026-12-10
+
+Revisión validada `8ef1701` de #160 desplegada en API/web de 8082, incluyendo
+Tier List #159. Backup PostgreSQL verificado, cola preservada, migraciones false,
+ambos servicios healthy y seis tamaños responsive aprobados. Otros contenedores
+y previews sin intervención. Informe y rollback: [DEPLOY_8082.md](features/ECHO_CHAMPION_INSIGHTS_01/DEPLOY_8082.md).

@@ -28,15 +28,17 @@ public static class TierListStatistics
     public static string NormalizeRole(string? role) => role?.Trim().ToUpperInvariant() switch
     { "TOP" => "TOP", "JUNGLE" => "JUNGLE", "MID" or "MIDDLE" => "MIDDLE", "ADC" or "BOTTOM" or "BOT" => "BOTTOM", "SUPPORT" or "UTILITY" => "UTILITY", "ALL" or null or "" => "ALL", _ => "UNKNOWN" };
 
+    public static TierChampion CalculateChampion(ChampionAggregate observation)
+    {
+        var rate = observation.Games == 0 ? 0 : 100d * observation.Wins / observation.Games;
+        var (lower, upper) = BuildStatisticsEngine.Wilson(observation.Wins, observation.Games);
+        return new(observation.ChampionId, observation.ChampionName, observation.Role, observation.Games,
+            observation.Wins, observation.Games - observation.Wins, rate, lower * 100, upper * 100, Tier(lower * 100));
+    }
+
     public static TierListReport Calculate(TierListData data, TierListQuery query, DateTimeOffset now)
     {
-        var entries = data.Entries.Select(x =>
-        {
-            var rate = x.Games == 0 ? 0 : 100d * x.Wins / x.Games;
-            var (lower, upper) = BuildStatisticsEngine.Wilson(x.Wins, x.Games);
-            return new TierChampion(x.ChampionId, x.ChampionName, x.Role, x.Games, x.Wins, x.Games - x.Wins,
-                rate, lower * 100, upper * 100, Tier(lower * 100));
-        }).ToArray();
+        var entries = data.Entries.Select(CalculateChampion).ToArray();
         var visible = entries.Where(x => query.IncludeZeroWins || x.Wins > 0)
             .OrderBy(x => Array.IndexOf(Tiers, x.Tier))
             .ThenByDescending(x => x.WilsonLower95)

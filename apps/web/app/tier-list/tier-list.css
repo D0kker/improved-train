@@ -89,7 +89,7 @@
   display: grid;
   grid-template-columns:
     36px 40px minmax(100px, 1fr) minmax(100px, 0.7fr)
-    minmax(100px, 0.7fr) minmax(100px, 0.7fr);
+    minmax(100px, 0.7fr) minmax(100px, 0.7fr) 44px;
   align-items: center;
   gap: 12px;
   padding: 12px 0;
@@ -161,19 +161,19 @@
 }
 @media (max-width: 1000px) {
   .tier-row {
-    grid-template-columns: 32px 40px minmax(90px, 1fr) 95px 95px;
+    grid-template-columns: 32px 40px minmax(90px, 1fr) 95px 95px 44px;
   }
-  .tier-games {
+  .tier-row > .tier-games {
     grid-column: 3;
   }
-  .tier-winrate {
+  .tier-row > .tier-winrate {
     grid-column: 4;
     grid-row: auto;
   }
-  .tier-wilson {
+  .tier-row > .tier-wilson {
     grid-column: 5;
   }
-  .tier-name {
+  .tier-row > .tier-name {
     grid-column: 3;
   }
   .tier-row > .tier-emblem,
@@ -211,20 +211,20 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .tier-row {
-    grid-template-columns: 28px 40px minmax(0, 1fr) 90px;
+    grid-template-columns: 24px 40px minmax(0, 1fr) 90px 44px;
     gap: 8px;
     position: relative;
     padding-block: 12px;
   }
-  .tier-winrate {
+  .tier-row > .tier-winrate {
     grid-column: 4;
     grid-row: 1;
   }
-  .tier-games {
+  .tier-row > .tier-games {
     grid-column: 1 / 4;
     grid-row: 2;
   }
-  .tier-wilson {
+  .tier-row > .tier-wilson {
     grid-column: 4;
     grid-row: 2;
   }
@@ -233,5 +233,49 @@
   }
   .tier-row > .tier-wilson {
     grid-row: 2;
+  }
+}
+
+.tier-insights-link {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: var(--echo-radius-sm);
+  color: var(--muted);
+  font-size: 1.6rem;
+}
+.tier-insights-link:hover,
+.tier-insights-link:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--surface-raised);
+}
+@media (max-width: 1000px) {
+  .tier-insights-link {
+    grid-column: 6;
+    grid-row: 1 / 3;
+  }
+}
+@media (max-width: 600px) {
+  .tier-insights-link {
+    grid-column: 5;
+    grid-row: 1 / 3;
+  }
+  .tier-row > .champion-icon,
+  .tier-row > .champion-icon-fallback {
+    grid-column: 2;
+    grid-row: 1;
+    z-index: 1;
+  }
+  .tier-row > .tier-games {
+    grid-column: 1 / 4;
+  }
+  .tier-row {
+    gap: 6px;
+  }
+  .tier-row > .tier-emblem {
+    min-width: 24px;
   }
 }

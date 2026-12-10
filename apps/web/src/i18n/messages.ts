@@ -1,7 +1,56 @@
 import type { Locale } from "./locales";
 
 const es = {
+  insights: {
+    observations: "{count} observaciones del campeón",
+    back: "Volver a Tier List",
+    games: "{count} partidas",
+    record: "{wins} victorias · {losses} derrotas",
+    recordTitle: "Victorias / Derrotas",
+    analyzed: "Partidas analizadas",
+    patch: "Parche {patch}",
+    runes: "Mejores runas",
+    items: "Objetos con mejores resultados",
+    matchups: "Enfrentamientos difíciles",
+    score: "Puntaje estadístico",
+    keystone: "Runa clave #{id}",
+    styles: "Rama primaria #{primary} · Secundaria #{secondary}",
+    selections: "Selecciones: {ids}",
+    shards: "Fragmentos: {ids}",
+    coverage:
+      "{observed} de {total} observaciones con datos válidos en esta sección.",
+    noRunes: "Sin configuraciones de runas",
+    noItems: "Sin objetos observados",
+    noOpponents: "Sin rivales de línea verificables",
+    noDifficult: "Sin enfrentamientos desfavorables observados",
+    missing:
+      "No hay observaciones válidas para esta sección y contexto. No se reconstruyen datos faltantes.",
+    noObservations: "Campeón sin observaciones en este contexto",
+    catalogUnavailable:
+      "Catálogo no disponible; se muestran los IDs observados.",
+    itemId: "Objeto #{id}",
+    matchupNote:
+      "Resultados históricos del rol seleccionado. Orden conservador por Wilson superior del Win Rate; no son counters universales.",
+    losses: "{rate} derrotas",
+    upper: "Wilson superior 95 %: {rate}",
+    association:
+      "Las muestras de cada configuración, objeto y rival pueden ser distintas. Estos resultados describen asociaciones observadas, no causalidad ni predicciones.",
+    error: "Datos temporalmente inaccesibles",
+    unavailable: "No se pudo consultar PostgreSQL. Puedes reintentar.",
+    invalid: "Contexto inválido: comprueba campeón y posición.",
+    timeout: "La consulta agotó el tiempo disponible",
+    kinds: {
+      boots: "Botas",
+      trinket: "Trinket",
+      completed: "Objeto completo",
+      component: "Componente o mejorable",
+      consumable: "Consumible",
+      standalone: "Objeto independiente",
+      unknown: "Tipo desconocido",
+    },
+  },
   tierList: {
+    viewInsights: "Ver análisis de {champion} en {role}",
     tierScore: "Puntaje de tier",
     tierScoreHelp:
       "Límite inferior de Wilson al 95 % usado para asignar el tier; no predice resultados futuros.",
@@ -466,7 +515,55 @@ const es = {
 };
 
 const en = {
+  insights: {
+    observations: "{count} champion observations",
+    back: "Back to Tier List",
+    games: "{count} games",
+    record: "{wins} wins · {losses} losses",
+    recordTitle: "Wins / Losses",
+    analyzed: "Games analyzed",
+    patch: "Patch {patch}",
+    runes: "Best runes",
+    items: "Items with the best results",
+    matchups: "Difficult matchups",
+    score: "Statistical score",
+    keystone: "Keystone #{id}",
+    styles: "Primary tree #{primary} · Secondary #{secondary}",
+    selections: "Selections: {ids}",
+    shards: "Stat shards: {ids}",
+    coverage:
+      "{observed} of {total} observations have valid data in this section.",
+    noRunes: "No rune configurations",
+    noItems: "No observed items",
+    noOpponents: "No verifiable lane opponents",
+    noDifficult: "No observed unfavorable matchups",
+    missing:
+      "No valid observations for this section and context. Missing data is not reconstructed.",
+    noObservations: "No champion observations in this context",
+    catalogUnavailable: "Catalog unavailable; observed IDs are shown.",
+    itemId: "Item #{id}",
+    matchupNote:
+      "Historical results in the selected role. Conservative ordering by the upper Wilson win-rate bound; these are not universal counters.",
+    losses: "{rate} losses",
+    upper: "Wilson upper 95%: {rate}",
+    association:
+      "Each configuration, item and opponent may have a different sample. These results describe observed associations, not causality or predictions.",
+    error: "Data temporarily unavailable",
+    unavailable: "PostgreSQL could not be queried. You can retry.",
+    invalid: "Invalid context: check champion and position.",
+    timeout: "The query timed out",
+    kinds: {
+      boots: "Boots",
+      trinket: "Trinket",
+      completed: "Completed item",
+      component: "Component or upgradeable",
+      consumable: "Consumable",
+      standalone: "Standalone item",
+      unknown: "Unknown type",
+    },
+  },
   tierList: {
+    viewInsights: "View insights for {champion} in {role}",
     tierScore: "Tier score",
     tierScoreHelp:
       "Wilson 95% lower bound used to assign the tier; it does not predict future results.",
@@ -918,7 +1015,56 @@ const en = {
 };
 
 const ptBR = {
+  insights: {
+    observations: "{count} observações do campeão",
+    back: "Voltar à Tier List",
+    games: "{count} partidas",
+    record: "{wins} vitórias · {losses} derrotas",
+    recordTitle: "Vitórias / Derrotas",
+    analyzed: "Partidas analisadas",
+    patch: "Patch {patch}",
+    runes: "Melhores runas",
+    items: "Itens com melhores resultados",
+    matchups: "Confrontos difíceis",
+    score: "Pontuação estatística",
+    keystone: "Runa essencial #{id}",
+    styles: "Árvore primária #{primary} · Secundária #{secondary}",
+    selections: "Seleções: {ids}",
+    shards: "Fragmentos: {ids}",
+    coverage:
+      "{observed} de {total} observações com dados válidos nesta seção.",
+    noRunes: "Sem configurações de runas",
+    noItems: "Sem itens observados",
+    noOpponents: "Sem oponentes de rota verificáveis",
+    noDifficult: "Sem confrontos desfavoráveis observados",
+    missing:
+      "Sem observações válidas nesta seção e contexto. Dados ausentes não são reconstruídos.",
+    noObservations: "Campeão sem observações neste contexto",
+    catalogUnavailable: "Catálogo indisponível; IDs observados são exibidos.",
+    itemId: "Item #{id}",
+    matchupNote:
+      "Resultados históricos da posição selecionada. Ordem conservadora pelo limite superior de Wilson da taxa de vitórias; não são counters universais.",
+    losses: "{rate} derrotas",
+    upper: "Wilson superior 95%: {rate}",
+    association:
+      "Cada configuração, item e oponente pode ter uma amostra diferente. Os resultados descrevem associações observadas, não causalidade ou previsões.",
+    error: "Dados temporariamente indisponíveis",
+    unavailable:
+      "Não foi possível consultar PostgreSQL. Você pode tentar novamente.",
+    invalid: "Contexto inválido: confira campeão e posição.",
+    timeout: "A consulta excedeu o tempo disponível",
+    kinds: {
+      boots: "Botas",
+      trinket: "Amuleto",
+      completed: "Item completo",
+      component: "Componente ou melhorável",
+      consumable: "Consumível",
+      standalone: "Item independente",
+      unknown: "Tipo desconhecido",
+    },
+  },
   tierList: {
+    viewInsights: "Ver análise de {champion} em {role}",
     tierScore: "Pontuação de tier",
     tierScoreHelp:
       "Limite inferior de Wilson de 95% usado para atribuir o tier; não prevê resultados futuros.",

@@ -12,14 +12,14 @@ internal static partial class TierListEndpoint
     public static void AddTierList(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<TierListCache>();
-        services.AddSingleton<ITierListDataSource>(sp =>
+        if (!services.Any(x => x.ServiceType == typeof(NpgsqlDataSource)))
         {
-            var existing = sp.GetService<NpgsqlDataSource>();
-            if (existing is not null) return new PostgreSqlTierListDataSource(existing);
             var options = configuration.GetSection("TierList:PostgreSql").Get<PostgreSqlBuildOptions>();
-            return options is null || string.IsNullOrWhiteSpace(options.ConnectionString)
-                ? new UnavailableSource() : new OwnedSource(PostgreSqlBuildRuntime.CreateDataSource(options));
-        });
+            if (options is not null && !string.IsNullOrWhiteSpace(options.ConnectionString))
+                services.AddSingleton(_ => PostgreSqlBuildRuntime.CreateDataSource(options));
+        }
+        services.AddSingleton<ITierListDataSource>(sp => sp.GetService<NpgsqlDataSource>() is { } pool
+            ? new PostgreSqlTierListDataSource(pool) : new UnavailableSource());
     }
 
     public static void MapTierList(this WebApplication app) => app.MapGet("/api/v1/champions/tier-list", async Task<IResult> (
@@ -60,11 +60,7 @@ internal static partial class TierListEndpoint
     [GeneratedRegex(@"^[a-z]{2,5}\d?$", RegexOptions.CultureInvariant)] private static partial Regex RegionPattern();
     private sealed class UnavailableSource : ITierListDataSource
     { public Task<TierListData> ReadAsync(TierListQuery query, CancellationToken cancellationToken) => throw new InvalidOperationException("Tier List PostgreSQL is not configured."); }
-    private sealed class OwnedSource(NpgsqlDataSource dataSource) : ITierListDataSource, IDisposable
-    {
-        public Task<TierListData> ReadAsync(TierListQuery query, CancellationToken cancellationToken) => new PostgreSqlTierListDataSource(dataSource).ReadAsync(query, cancellationToken);
-        public void Dispose() => dataSource.Dispose();
-    }
+
 }
 internal sealed class TierListCache : IDisposable
 {

@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { championInsightsHref } from "@/src/champion-insights-navigation";
 import { useTranslations, useLocale } from "next-intl";
 import { SiteHeader } from "@/src/site-header";
 import { ChampionIcon } from "@/src/champion-icon";
@@ -369,6 +371,21 @@ export function TierListPage({
                                     {t("tierScoreHelp")}
                                   </span>
                                 </strong>
+                                <Link
+                                  className="tier-insights-link"
+                                  href={championInsightsHref(
+                                    c.championId,
+                                    c.role,
+                                    data.context,
+                                    filters,
+                                  )}
+                                  aria-label={t("viewInsights", {
+                                    champion: c.championName,
+                                    role: roleLabel(c.role),
+                                  })}
+                                >
+                                  <span aria-hidden="true">›</span>
+                                </Link>
                               </li>
                             ))}
                           </ul>

@@ -79,9 +79,11 @@ builder.Services.AddHealthChecks().AddCheck("stateless-runtime", () =>
     Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy(), tags: ["ready"]);
 
 builder.Services.AddTierList(builder.Configuration);
+builder.Services.AddChampionInsights();
 
 var app = builder.Build();
 app.MapTierList();
+app.MapChampionInsights();
 app.UseMiddleware<SafeRequestLoggingMiddleware>();
 app.Use(async (context, next) =>
 {

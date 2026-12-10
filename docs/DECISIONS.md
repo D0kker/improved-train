@@ -523,3 +523,23 @@ Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos n
   población; Wilson no corrige sesgo o dependencia entre observaciones. Cambia el
   contrato HTTP del módulo en Draft. No requiere DDL ni cambios de ingesta.
 - Evidencia: [contrato, SQL y pruebas](features/ECHO_TIER_LIST_01/README.md).
+
+
+## D-057 — Insights por observaciones válidas y rival de línea verificable
+
+- Fecha: 2026-12-10.
+- Estado: implementada para revisión del PO en ECHO-CHAMPION-INSIGHTS-01.
+- Decisión: compartir contexto, exclusiones y cálculo del resumen con Tier List;
+  SQL agrega runas canónicas e inventario deduplicado. Matchups usan solo el
+  rival de línea explícito, mismo rol, equipos positivos distintos y resultados
+  opuestos. Mostrar tasas observadas <50 %, ordenadas por Wilson superior
+  ascendente con tamaño de muestra y desempates estables. Sin mínimo obligatorio.
+- Razón: evitar mezclar posiciones, anotaciones de runas, objetos duplicados,
+  aliados u oponentes inventados; un límite superior bajo ofrece evidencia más
+  conservadora de dificultad que ordenar una derrota aislada por Win Rate bruto.
+- Consecuencias: muestras y coberturas por sección pueden ser distintas. No se
+  atribuye causalidad ni se afirman counters universales. Vistas existentes no
+  aportan todas las dimensiones/validaciones; se reutiliza un prefijo SQL común,
+  sin DDL. Catálogos ausentes se degradan a IDs observados. No habilita ingesta,
+  Riot API ni exposición pública.
+- Evidencia: [Champion Insights](features/ECHO_CHAMPION_INSIGHTS_01/README.md).
