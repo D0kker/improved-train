@@ -1,3 +1,13 @@
+## ECHO-TIER-LIST-02 — preparación para 8082 (2026-12-10)
+
+Autorización explícita del PO para publicar en 8082, sin merge a main ni cambios
+8080/8081/8083. Se añade ApplyMigrationsOnStartup (default true) y se usará false
+al recrear la API sobre el esquema existente; no hay DDL autorizado. El build
+web admite API_BASE_URL como argumento para fijar build-intel-api:8080 en los
+rewrites de Next, evitando la ambigüedad del alias api de la red compartida.
+Se conservan secretos runtime, flags de captura, redes y volúmenes del entorno.
+Despliegue y verificaciones pendientes de terminar.
+
 ## ECHO-TIER-LIST-01 — acceso privado LAN corregido (2026-12-10)
 
 El preview también escucha explícitamente en `192.168.100.50:18095` para

@@ -53,13 +53,16 @@ internal static class BuildRuntimeRegistration
             services.AddSingleton<PostgreSqlBuildRepository>();
             services.AddSingleton<IBuildSnapshotRepository>(sp => sp.GetRequiredService<PostgreSqlBuildRepository>());
             services.AddSingleton<IBuildCaptureJobStore>(sp => sp.GetRequiredService<PostgreSqlBuildRepository>());
-            services.AddSingleton<PostgreSqlBuildMigrationService>();
-            services.AddHostedService<PostgreSqlMigrationHostedService>();
+            if (configuration.GetValue("BuildIntelligence:PostgreSql:ApplyMigrationsOnStartup", true))
+            {
+                services.AddSingleton<PostgreSqlBuildMigrationService>();
+                services.AddHostedService<PostgreSqlMigrationHostedService>();
+                var migrationService = services.Last(descriptor => descriptor.ServiceType == typeof(IHostedService)
+                    && descriptor.ImplementationType == typeof(PostgreSqlMigrationHostedService));
+                services.Remove(migrationService);
+                services.Insert(0, migrationService);
+            }
             services.AddHostedService<PostgreSqlRetentionWorker>();
-            var migrationService = services.Last(descriptor => descriptor.ServiceType == typeof(IHostedService)
-                && descriptor.ImplementationType == typeof(PostgreSqlMigrationHostedService));
-            services.Remove(migrationService);
-            services.Insert(0, migrationService);
             services.AddHealthChecks().AddCheck<PostgreSqlReadiness>("build-postgresql", tags: ["ready"]);
             services.AddSingleton<IHistoricalBuildDataSource, DisabledHistoricalBuildDataSource>();
         }

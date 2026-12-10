@@ -195,3 +195,15 @@ SELECT jsonb_build_object(
     'role',role,'games',games,'wins',wins)) FROM grouped),'[]'))::text
 
 ```
+
+## Despliegue privado 8082
+
+Por autorización posterior del PO se prepara el despliegue en 8082, sin merge.
+`BuildIntelligence:PostgreSql:ApplyMigrationsOnStartup=false` evita registrar el
+servicio de migraciones al recrear la API contra el esquema existente. El valor
+por defecto sigue siendo true para mantener compatibilidad. Las pruebas verifican
+ambos modos sin conectar ni escribir a PostgreSQL.
+El build web usa `--build-arg API_BASE_URL=http://build-intel-api:8080` para fijar
+el destino correcto de los rewrites; no es un secreto. La API conserva su pool,
+configuración y persistencia existentes. No se modifica la base ni se amplía
+la autorización de ingesta. Los puertos 8080/8081/8083 quedan fuera del despliegue.

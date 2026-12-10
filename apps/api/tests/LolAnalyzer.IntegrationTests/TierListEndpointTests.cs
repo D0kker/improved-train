@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace LolAnalyzer.IntegrationTests;
@@ -79,6 +80,24 @@ public sealed class TierListEndpointTests
         Assert.Contains(roles, x => x.Role == "JUNGLE" && x.Games == 4 && x.Tier == "A");
         Assert.Equal(4, report.Summary.DistinctMatches);
         Assert.Equal("D", Assert.Single(report.Champions, x => x.Wins == 0).Tier);
+    }
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ExistingSchemaCanStartWithoutMigrationService(bool applyMigrations)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["BuildIntelligence:Persistence:Provider"] = "PostgreSql",
+            ["BuildIntelligence:PostgreSql:ConnectionString"] = "Host=127.0.0.1;Port=1;Username=fixture;Database=fixture",
+            ["BuildIntelligence:PostgreSql:ApplyMigrationsOnStartup"] = applyMigrations.ToString(),
+            ["BuildIntelligence:AutoCapture:Enabled"] = "false"
+        }).Build();
+        var services = new ServiceCollection();
+        var registration = typeof(Program).Assembly.GetType("LolAnalyzer.Api.BuildRuntimeRegistration")!;
+        registration.GetMethod("AddBuildRuntime")!.Invoke(null, [services, configuration, true]);
+        Assert.Equal(applyMigrations ? 1 : 0, services.Count(x => x.ImplementationType?.Name == "PostgreSqlMigrationHostedService"));
+        Assert.Single(services, x => x.ImplementationType?.Name == "PostgreSqlRetentionWorker");
     }
     private sealed class Factory(string mode = "ok") : WebApplicationFactory<Program>
     {
