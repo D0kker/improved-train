@@ -24,9 +24,23 @@ Prueba sintética del endpoint: 10 participantes, 100 eventos, 122 filas de
 partida y deduplicación desde diez identidades; limpieza verificada por lectura
 consistente. Reinicio controlado conservó el volumen. Ingesta real desactivada
 (`SyntheticDataOnly=true`, `RealDataAuthorized=false`); #114 continúa pendiente.
-URL manual: `http://192.168.100.50:8082`. Manifiestos y rollback sin secretos en
+URL anterior: `http://192.168.100.50:8082` (retirada al limitar el bind).
+Manifiestos y rollback sin secretos en
 `/home/dokker/.local/state/project-echo-main-refresh/8082-build-intel-*.json`;
 renovación temporal con `renew-8082-datatester.sh` en el mismo directorio.
+
+Revisión de activación privada (2026-12-10): el puerto publicado de web está
+limitado a `127.0.0.1:8082`; Tailscale Serve publica `:8443` solamente en el
+tailnet y Funnel también informa `tailnet only`. URL privada:
+`https://worker-1.tail05c828.ts.net:8443`. El Developer API Policy enumera
+como casos de clave personal mostrar estadísticas propias y herramientas de
+entrenamiento con historial propio; la política general exige que todos los
+productos se registren/auditen y que los cambios de funcionalidad también se
+auditen. #114 sigue abierto, sin comentarios ni evidencia del estado de registro
+o auditoría de Build Intelligence. No se consultó Riot ni se activó ingesta real;
+flags conservan `SyntheticDataOnly=true` y `RealDataAuthorized=false` hasta
+confirmar en Developer Portal la aplicación auditada, el cambio de captura y la
+asociación/vigencia de la clave actual.
 
 ## BUILD-INTEL — integración de código a main (2026-12-09)
 
