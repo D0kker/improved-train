@@ -132,4 +132,3 @@ except KeyboardInterrupt:
     print('\nStopped. Checkpoint retained.', flush=True)
 except (HTTPError, URLError, TimeoutError, KeyError, ValueError, TypeError) as e:
     raise SystemExit(f'Stopped: {type(e).__name__}: {e}')
-
