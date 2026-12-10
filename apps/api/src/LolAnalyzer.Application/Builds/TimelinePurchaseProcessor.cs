@@ -44,11 +44,13 @@ public static class TimelinePurchaseProcessor
 
     private static string Undo(PurchaseTimelineEvent item, List<int> inventory, ref bool partial, out int? related)
     {
-        related = item.BeforeItemId;
-        var after = item.AfterItemId ?? item.ItemId;
-        if (after.HasValue && !inventory.Remove(after.Value)) partial = true;
-        if (item.BeforeItemId is > 0) inventory.Add(item.BeforeItemId.Value);
-        else partial = true;
+        // Match-V5 beforeId is removed when undoing a purchase; afterId is
+        // restored when undoing a sale. Zero means no item on that side.
+        related = item.AfterItemId;
+        var removed = item.BeforeItemId ?? item.ItemId;
+        if (removed is > 0 && !inventory.Remove(removed.Value)) partial = true;
+        if (item.AfterItemId is > 0) inventory.Add(item.AfterItemId.Value);
+        if (removed is not > 0 && item.AfterItemId is not > 0) partial = true;
         return "UNDONE";
     }
 

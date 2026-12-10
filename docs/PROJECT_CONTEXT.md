@@ -1,3 +1,19 @@
+## Build Intelligence — captura automática del detalle (2026-12-09)
+
+Rama local `feature/build-intel-auto-capture`, desde `origin/main` actualizado
+`83a3e0f`, en `/data/projects/improved-train-auto-capture`. Detalle GET/POST
+encola solo la partida seleccionada; búsqueda/recientes no capturan. Spool
+normalizado durable privado y BackgroundService reutilizan F5A, con recuperación,
+cola acotada, cupo UTC100, supresión y borrado por PUUID. Campos extendidos y
+controles: [informe](BUILD_INTELLIGENCE_AUTO_CAPTURE.md), decisión D-052.
+Release y pruebas focalizadas aprobadas: 65 unitarias, 46 integraciones,
+controles Local y end-to-end Development. Respuesta sintética 582,7 ms frente
+al baseline síncrono de 14,36 s; persistencia de 44,47 s fuera de la respuesta. Diez
+participantes y 122 filas verificadas; limpieza de 136 claves propias confirmada.
+Coste orientativo piloto de 100/día: USD 1,38–1,43/mes, con límites en el informe. Sin cambios frontend,
+8080–8083, despliegue, IAM o infraestructura AWS. Defaults reales apagados;
+#114 y autorización PO siguen pendientes. Commit exclusivamente local; no push.
+
 ## BUILD-INTEL — integración de código a main (2026-12-09)
 
 La rama `feature/build-intel-dynamodb` incorporó el `origin/main` que contiene

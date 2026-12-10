@@ -24,10 +24,34 @@ internal static class BuildRuntimeRegistration
                 timeout: TimeSpan.FromSeconds(12));
         }
 
+        var capture = configuration.GetSection(BuildCaptureQueueOptions.SectionName).Get<BuildCaptureQueueOptions>() ?? new();
+        capture.Validate(development);
+        services.AddSingleton<BuildCaptureMetrics>();
+        if (capture.Enabled)
+        {
+            if (!persistence.Enabled) throw new InvalidOperationException("Automatic capture requires build persistence.");
+            persistence.DailyQuotaEnabled = true;
+            persistence.EnablePuuidIndex = true;
+            services.AddSingleton(capture);
+            services.AddSingleton<DurableBuildCaptureQueue>();
+            services.AddSingleton<BuildCapturePrivacyService>();
+            services.AddSingleton<IBuildCaptureDispatcher>(sp => sp.GetRequiredService<DurableBuildCaptureQueue>());
+            services.AddHostedService<BuildCaptureWorker>();
+        }
+
         if (persistence.Enabled)
         {
             services.AddSingleton<IDynamoDbStore, AmazonDynamoDbStore>();
-            services.AddSingleton<DynamoDbBuildRepository>();
+            services.AddSingleton<DynamoDbBuildRepository>(sp =>
+            {
+                var captureMetrics = sp.GetRequiredService<BuildCaptureMetrics>();
+                persistence.Observer = telemetry =>
+                {
+                    captureMetrics.Record($"storage_{telemetry.Operation}_{telemetry.Outcome}");
+                    captureMetrics.RecordCapacity(telemetry.ReadUnits, telemetry.WriteUnits);
+                };
+                return new DynamoDbBuildRepository(sp.GetRequiredService<IDynamoDbStore>(), persistence);
+            });
             services.AddSingleton<IBuildSnapshotRepository>(sp => sp.GetRequiredService<DynamoDbBuildRepository>());
             services.AddSingleton<IHistoricalBuildDataSource, DynamoDbHistoricalBuildDataSource>();
         }

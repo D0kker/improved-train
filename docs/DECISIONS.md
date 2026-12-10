@@ -472,3 +472,13 @@ Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos n
   pero exige limpieza manual para evitar recursos facturables. Las estimaciones
   de WRU/RRU son de planificación local y deberán validarse con CloudWatch tras
   una aprobación independiente.
+
+
+## D-052 — Captura de detalle desacoplada con spool local durable
+
+- Fecha: 2026-12-09.
+- Estado: aceptada para implementación y pruebas sintéticas; activación real pendiente #114/PO.
+- Razón: la persistencia F5A añadía ~14,36 s y se disparaba también en recientes. Se necesita confirmar trabajo antes de responder sin introducir infraestructura AWS.
+- Decisión: únicamente el objetivo de detalle/análisis encola una proyección normalizada en volumen privado persistente; un BackgroundService con concurrencia uno, cola acotada, backoff, TTL y recuperación reutiliza normalizador/repositorio F5A. Cuota UTC y supresión se coordinan mediante transacciones en la misma tabla; índice inverso se materializa en particiones de esa tabla, sin GSI nuevo.
+- Consecuencias: requiere conservar el volumen y una sola instancia privada. Saturación se observa y una consulta posterior puede reintentar admisión; trabajos confirmados sobreviven al reinicio. Coste por partida aumenta por transacciones e índice de privacidad. Borrado completo de partidas evita referencias cruzadas, pero datos legacy sin índice requieren inventario independiente. No habilita ingesta real, backfill, API histórica ni despliegue.
+- Evidencia: [captura automática](BUILD_INTELLIGENCE_AUTO_CAPTURE.md).

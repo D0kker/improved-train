@@ -2,6 +2,10 @@ namespace LolAnalyzer.Application.Builds;
 
 public interface IBuildSnapshotRepository
 {
+    Task<bool> TryAdmitAsync(string matchId, CancellationToken cancellationToken) => Task.FromResult(true);
+    Task<BuildDeletionResult> DeleteByPuuidAsync(string puuid, CancellationToken cancellationToken) =>
+        Task.FromResult(new BuildDeletionResult(0, 0, false));
+
     Task<BuildPersistenceResult> SaveAsync(MatchBuildSnapshot snapshot, CancellationToken cancellationToken);
 
     Task<BuildCompletionStatus?> GetCompletionStatusAsync(string platformRegion, string matchId, CancellationToken cancellationToken) =>
@@ -21,3 +25,9 @@ public sealed record BuildPersistenceResult(
 {
     public bool IsPartial => Failed > 0;
 }
+
+// Verified covers rows registered by the inverse PUUID index. Legacy data
+// predating that index requires a separately inventoried migration or purge.
+public sealed record BuildDeletionResult(int MatchesDeleted, int RecordsDeleted, bool Verified, bool LegacyCoverageComplete = false);
+
+public sealed class BuildParticipantSuppressedException() : InvalidOperationException("Capture is suppressed by a deletion request.");

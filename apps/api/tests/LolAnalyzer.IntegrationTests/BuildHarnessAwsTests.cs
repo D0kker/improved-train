@@ -47,9 +47,7 @@ public sealed class BuildHarnessAwsTests(ITestOutputHelper output)
         }
         if (selectedCase == "f5a")
         {
-            await BuildF5aAwsScenario.RunAsync(connection.Client, table, manifestDirectory,
-                text => output.WriteLine(text), timeout.Token);
-            return;
+            throw new InvalidOperationException("The synchronous F5A trigger was replaced. Use BuildAutoCaptureAwsTests with BUILD_INTEL_AUTO_CAPTURE_AWS_OPT_IN instead.");
         }
         if (!string.IsNullOrEmpty(selectedCase) && selectedCase != "scenario")
             throw new InvalidOperationException("Unknown synthetic scenario.");

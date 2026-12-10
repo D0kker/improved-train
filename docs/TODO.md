@@ -1,3 +1,12 @@
+## Build Intelligence — captura automática (2026-12-09)
+
+- [x] Conectar GET detalle y POST análisis exclusivamente al objetivo, sin captura de listas.
+- [x] Cola durable acotada, worker, recuperación, reintentos y aislamiento de fallos históricos.
+- [x] Extender campos evaluados, cupo atómico100/día e índice/borrado por PUUID sin Scan.
+- [x] Validar Release, pruebas focalizadas, DynamoDB Local y Development sintético con limpieza; costos/evidencia en [informe](BUILD_INTELLIGENCE_AUTO_CAPTURE.md).
+- [ ] Resolver #114, retención/atribución/registro, autorización PO y operación del volumen privado antes de activar datos reales.
+- [ ] Inventariar registros legacy sin índice PUUID para cobertura de borrado completa; no se realiza un Scan ni migración implícita.
+
 ## BUILD-INTEL — integración a main
 
 - [x] Incorporar `origin/main` sin perder Echo UI; conservar la captura integral
