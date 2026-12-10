@@ -1,3 +1,16 @@
+## Tier List — etiquetas de cola y puntaje visual (2026-12-10)
+
+Mejora UX sobre PR #159: se reutiliza queueLabel para selector y contexto,
+con IDs numéricos conservados. Nombres ES/EN/PT-BR y fallback Cola/Queue/Fila ID.
+El valor Wilson se presenta como Puntaje de tier / Tier score / Pontuação de tier,
+con descripción accesible y la misma tipografía del Win Rate; solo cambia su
+color a --echo-gold. Sin cambios en API, SQL, estadísticas ni dependencias.
+Validación frontend, lint, tipos y build; Chromium en seis resoluciones confirma
+20 px y peso equivalente para ambas métricas, dorado rgb(232,197,106), sin
+overflow/solapamientos y controles de 44 px. Evidencia en el informe de la función.
+Preview aislado LAN en 18095; 8080–8083 no se modifican. Esta mejora visual aún
+no se ha desplegado en 8082: allí sigue la revisión 5db681f registrada debajo.
+
 ## ECHO-TIER-LIST-02 — publicado en 8082 (2026-12-10)
 
 Por autorización explícita posterior del PO se publicaron API y web de

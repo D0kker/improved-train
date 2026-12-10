@@ -57,9 +57,9 @@ export function queueLabel(queueId: number | null, locale = "es-PA"): string {
         : "Cola no disponible";
   const names: Record<number, Record<string, string>> = {
     400: {
-      es: "Normal reclutamiento",
+      es: "Draft normal",
       en: "Normal Draft",
-      "pt-br": "Escolha às cegas normal",
+      "pt-br": "Normal alternada",
     },
     420: {
       es: "Clasificatoria Solo/Dúo",
@@ -77,7 +77,7 @@ export function queueLabel(queueId: number | null, locale = "es-PA"): string {
       "pt-br": "Ranqueada Flexível",
     },
     450: { es: "ARAM", en: "ARAM", "pt-br": "ARAM" },
-    490: { es: "Partida rápida", en: "Quickplay", "pt-br": "Jogo rápido" },
+    490: { es: "Juego rápido", en: "Quickplay", "pt-br": "Jogo rápido" },
   };
   const languageKey =
     language === "pt-br" ? "pt-br" : language.startsWith("en") ? "en" : "es";

@@ -2,7 +2,9 @@ import type { Locale } from "./locales";
 
 const es = {
   tierList: {
-    wilsonShort: "Wilson 95%",
+    tierScore: "Puntaje de tier",
+    tierScoreHelp:
+      "Límite inferior de Wilson al 95 % usado para asignar el tier; no predice resultados futuros.",
     unfiltered: "Incluye campeones sin victorias.",
     badFilters: "Filtros inválidos; revisa los parámetros de la URL.",
     title: "Champion Tier List",
@@ -10,7 +12,6 @@ const es = {
       "Descubre el rendimiento histórico de los campeones con estadísticas y confianza calculadas por Echo Intelligence.",
     position: "Posición",
     search: "Buscar campeón",
-    wilson: "Wilson inferior 95 %",
     winRate: "Win Rate",
     patch: "Parche",
     queue: "Cola",
@@ -18,7 +19,7 @@ const es = {
     analyzed: "Combinaciones campeón–posición",
     matches: "Partidas registradas",
     unknownPatch: "Parche desconocido",
-    context: "Datos históricos · Parche {patch} · Cola {queue}",
+    context: "Datos históricos · Parche {patch} · {queue}",
     asOf: "Actualizado: {date}",
     hidden: "{count} entradas ocultas sin victorias; ranking visible filtrado.",
     noData: "Sin observaciones",
@@ -466,7 +467,9 @@ const es = {
 
 const en = {
   tierList: {
-    wilsonShort: "Wilson 95%",
+    tierScore: "Tier score",
+    tierScoreHelp:
+      "Wilson 95% lower bound used to assign the tier; it does not predict future results.",
     unfiltered: "Includes champions without wins.",
     badFilters: "Invalid filters; check the URL parameters.",
     title: "Champion Tier List",
@@ -474,7 +477,6 @@ const en = {
       "Explore historical champion performance with statistics and confidence calculated by Echo Intelligence.",
     position: "Position",
     search: "Search champion",
-    wilson: "Wilson lower 95%",
     winRate: "Win Rate",
     patch: "Patch",
     queue: "Queue",
@@ -482,7 +484,7 @@ const en = {
     analyzed: "Champion–role entries",
     matches: "Recorded matches",
     unknownPatch: "Unknown patch",
-    context: "Historical data · Patch {patch} · Queue {queue}",
+    context: "Historical data · Patch {patch} · {queue}",
     asOf: "Updated: {date}",
     hidden: "{count} zero-win entries hidden; visible ranking is filtered.",
     noData: "No observations",
@@ -917,7 +919,9 @@ const en = {
 
 const ptBR = {
   tierList: {
-    wilsonShort: "Wilson 95%",
+    tierScore: "Pontuação de tier",
+    tierScoreHelp:
+      "Limite inferior de Wilson de 95% usado para atribuir o tier; não prevê resultados futuros.",
     unfiltered: "Inclui campeões sem vitórias.",
     badFilters: "Filtros inválidos; confira os parâmetros da URL.",
     title: "Champion Tier List",
@@ -925,7 +929,6 @@ const ptBR = {
       "Descubra o desempenho histórico dos campeões com estatísticas e confiança calculadas pelo Echo Intelligence.",
     position: "Posição",
     search: "Buscar campeão",
-    wilson: "Wilson inferior 95%",
     winRate: "Win Rate",
     patch: "Patch",
     queue: "Fila",
@@ -933,7 +936,7 @@ const ptBR = {
     analyzed: "Combinações campeão–posição",
     matches: "Partidas registradas",
     unknownPatch: "Patch desconhecido",
-    context: "Dados históricos · Patch {patch} · Fila {queue}",
+    context: "Dados históricos · Patch {patch} · {queue}",
     asOf: "Atualizado: {date}",
     hidden: "{count} entradas sem vitórias ocultas; ranking visível filtrado.",
     noData: "Sem observações",

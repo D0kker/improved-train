@@ -221,3 +221,28 @@ no deben imprimirse ni guardarse credenciales para ejecutarlos.
 
 Chromium confirmó el despliegue en las seis resoluciones sin overflow ni
 solapamientos y con controles de 44 px: [matriz de 8082](captures/deployed-8082-results.json).
+
+## Mejora UX — nombres de cola y puntaje de tier
+
+La UI reutiliza el helper compartido `queueLabel` en opciones y contexto:
+Draft normal, Clasificatoria Solo/Dúo, Clasificatoria Flexible, ARAM y Juego
+rápido, con equivalentes EN/PT-BR y fallback Cola/Queue/Fila seguido del ID.
+Se corrige además la traducción portuguesa de Draft para distinguirla de Blind
+Pick. Los valores enviados al backend y sincronizados con URL siguen siendo IDs.
+
+El porcentaje `wilsonLower95` se presenta como **Puntaje de tier** (Tier score /
+Pontuação de tier), con texto accesible que explica que asigna el tier y no
+predice resultados. Comparte estructura strong, tamaño 1.25rem y peso del Win
+Rate; usa exclusivamente el token dorado `--echo-gold`. El Win Rate conserva
+su color y comportamiento. No hay cambios estadísticos, SQL, API o dependencias.
+
+Validación: suite frontend 141 pruebas; nombres de las cinco colas, fallback,
+cambio de filtro por ID y nuevo label comprobados en ES/EN/PT-BR. Lint, tipos,
+build y Prettier aprobados. Chromium comprueba seis resoluciones: ambas métricas
+20 px y peso igual, puntaje dorado rgb(232,197,106), sin overflow/solapamientos y
+controles de al menos 44 px. [Desktop](captures-ux/tier-list-1672.png),
+[móvil](captures-ux/tier-list-390.png), [medidas](captures-ux/results.json).
+
+Preview de esta mejora: `http://192.168.100.50:18095/tier-list`.
+No se publica esta iteración en 8080–8083 ni se hace merge. El despliegue 8082
+mencionado arriba conserva su versión anterior, 5db681f.

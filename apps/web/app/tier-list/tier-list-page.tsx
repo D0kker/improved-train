@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { SiteHeader } from "@/src/site-header";
 import { ChampionIcon } from "@/src/champion-icon";
+import { queueLabel } from "@/src/format";
 import {
   Badge,
   Button,
@@ -196,7 +197,7 @@ export function TierListPage({
                     >
                       {data.context.availableQueues.map((q) => (
                         <option key={q} value={q}>
-                          {q}
+                          {queueLabel(q, locale)}
                         </option>
                       ))}
                     </select>
@@ -274,7 +275,7 @@ export function TierListPage({
                 <p className="tier-context">
                   {t("context", {
                     patch: data.context.patch ?? t("unknownPatch"),
-                    queue: data.context.queueId ?? "?",
+                    queue: queueLabel(data.context.queueId, locale),
                   })}{" "}
                   ·{" "}
                   {t("asOf", {
@@ -361,12 +362,13 @@ export function TierListPage({
                                   {percent(c.winRate)}
                                   <small>{t("winRate")}</small>
                                 </strong>
-                                <span className="tier-wilson">
+                                <strong className="tier-wilson">
                                   {percent(c.wilsonLower95)}
-                                  <small title={t("wilson")}>
-                                    {t("wilsonShort")}
-                                  </small>
-                                </span>
+                                  <small>{t("tierScore")}</small>
+                                  <span className="sr-only">
+                                    {t("tierScoreHelp")}
+                                  </span>
+                                </strong>
                               </li>
                             ))}
                           </ul>

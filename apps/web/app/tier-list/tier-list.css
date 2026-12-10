@@ -105,9 +105,15 @@
 .tier-name {
   overflow-wrap: anywhere;
 }
-.tier-winrate {
+.tier-winrate,
+.tier-wilson {
   font-size: 1.25rem;
+}
+.tier-winrate {
   color: var(--accent);
+}
+.tier-wilson {
+  color: var(--echo-gold);
 }
 .tier-emblem {
   display: inline-grid;
@@ -221,7 +227,6 @@
   .tier-wilson {
     grid-column: 4;
     grid-row: 2;
-    font-size: 0.8rem;
   }
   .tier-section {
     padding: 12px;

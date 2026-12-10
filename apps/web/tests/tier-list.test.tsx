@@ -46,9 +46,9 @@ const fixture: TierReport = {
     },
   ],
 };
-function view() {
+function view(locale: "es" | "en" | "pt-BR" = "es") {
   return render(
-    <NextIntlClientProvider locale="es" messages={messages.es}>
+    <NextIntlClientProvider locale={locale} messages={messages[locale]}>
       <TierListPage />
     </NextIntlClientProvider>,
   );
@@ -138,3 +138,99 @@ test("ALL displays separate champion roles and trusts backend tier", async () =>
   assert.ok(screen.getByText("Jungla", { selector: "small" }));
   assert.ok(screen.getByText("Top", { selector: "small" }));
 });
+
+for (const [locale, scoreLabel, draftLabel, fallbackLabel] of [
+  ["es", "Puntaje de tier", "Draft normal", "Cola 9999"],
+  ["en", "Tier score", "Normal Draft", "Queue 9999"],
+  ["pt-BR", "Pontuação de tier", "Normal alternada", "Fila 9999"],
+] as const) {
+  test(`queue names preserve numeric filters and tier score is clear in ${locale}`, async () => {
+    const requests: string[] = [];
+    globalThis.fetch = async (input) => {
+      const url = new URL(String(input), "http://localhost");
+      requests.push(url.search);
+      return new Response(
+        JSON.stringify({
+          ...fixture,
+          context: {
+            ...fixture.context,
+            queueId: Number(url.searchParams.get("queueId") ?? 400),
+            availableQueues: [400, 420, 440, 450, 490, 9999],
+          },
+        }),
+      );
+    };
+    const queueCaption =
+      locale === "es" ? "Cola" : locale === "en" ? "Queue" : "Fila";
+    const user = userEvent.setup();
+    view(locale);
+    await screen.findByText("Annie");
+    const queueSelect = screen.getByLabelText(
+      queueCaption,
+    ) as HTMLSelectElement;
+    assert.equal(queueSelect.options[0].textContent, draftLabel);
+    assert.equal(queueSelect.value, "400");
+    const expectedNames =
+      locale === "es"
+        ? [
+            "Draft normal",
+            "Clasificatoria Solo/Dúo",
+            "Clasificatoria Flexible",
+            "ARAM",
+            "Juego rápido",
+            "Cola 9999",
+          ]
+        : locale === "en"
+          ? [
+              "Normal Draft",
+              "Ranked Solo/Duo",
+              "Ranked Flex",
+              "ARAM",
+              "Quickplay",
+              "Queue 9999",
+            ]
+          : [
+              "Normal alternada",
+              "Ranqueada Solo/Duo",
+              "Ranqueada Flexível",
+              "ARAM",
+              "Jogo rápido",
+              "Fila 9999",
+            ];
+    assert.deepEqual(
+      [...queueSelect.options].map((option) => option.textContent),
+      expectedNames,
+    );
+    assert.equal(queueSelect.options[5].textContent, fallbackLabel);
+    assert.ok(
+      document
+        .querySelector(".tier-context")
+        ?.textContent?.includes(draftLabel),
+    );
+    assert.equal(document.querySelector(".tier-wilson")?.tagName, "STRONG");
+    assert.ok(screen.getByText(scoreLabel));
+    assert.ok(
+      document.querySelector(".tier-wilson .sr-only")?.textContent?.length,
+    );
+    assert.equal(screen.queryByText("Wilson 95%"), null);
+    await user.selectOptions(queueSelect, "420");
+    await waitFor(() => assert.ok(requests.at(-1)?.includes("queueId=420")));
+    await screen.findByText("Annie");
+    const label =
+      locale === "es"
+        ? "Clasificatoria Solo/Dúo"
+        : locale === "en"
+          ? "Ranked Solo/Duo"
+          : "Ranqueada Solo/Duo";
+    assert.ok(
+      document.querySelector(".tier-context")?.textContent?.includes(label),
+    );
+    await user.selectOptions(screen.getByLabelText(queueCaption), "9999");
+    await screen.findByText("Annie");
+    assert.ok(
+      document
+        .querySelector(".tier-context")
+        ?.textContent?.includes(fallbackLabel),
+    );
+  });
+}

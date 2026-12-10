@@ -67,7 +67,26 @@ try {
           return r.width < 44 || r.height < 44;
         })
         .map((e) => e.outerHTML.slice(0, 100));
+      const winRate = getComputedStyle(document.querySelector(".tier-winrate"));
+      const score = getComputedStyle(document.querySelector(".tier-wilson"));
+      const gold = document.createElement("span");
+      gold.style.color = getComputedStyle(document.documentElement)
+        .getPropertyValue("--echo-gold")
+        .trim();
       return {
+        scoreTypographyMatches:
+          score.fontSize === winRate.fontSize &&
+          score.fontWeight === winRate.fontWeight,
+        scoreIsGold: score.color === gold.style.color,
+        scoreColor: score.color,
+        scoreFontSize: score.fontSize,
+        queueNamesVisible: ![
+          ...document.querySelectorAll(".tier-controls option"),
+        ].some(
+          (option) =>
+            /^\d+$/.test(option.textContent) &&
+            option.closest("select").value === "420",
+        ),
         overflow: document.documentElement.scrollWidth > innerWidth,
         overlaps,
         small,
@@ -82,7 +101,10 @@ try {
       metrics.overflow ||
       metrics.overlaps.length ||
       metrics.small.length ||
-      metrics.sections !== 6
+      metrics.sections !== 6 ||
+      !metrics.scoreTypographyMatches ||
+      !metrics.scoreIsGold ||
+      !metrics.queueNamesVisible
     )
       throw new Error(JSON.stringify({ width, ...metrics }));
     await page.screenshot({
