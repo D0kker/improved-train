@@ -526,3 +526,13 @@ Revisar el PR T03.5 y validar los flujos reales de jugador/partida mediante uso 
 ## Historia y decisiones
 
 El contexto anterior se conserva íntegro en [archivo hasta T03](archive/PROJECT_CONTEXT_THROUGH_T03.md). Especificación y sprints anteriores describen decisiones históricas, no requisitos de persistencia actuales. D-042 reemplaza para el runtime las decisiones previas de almacenamiento/jobs; se mantienen los algoritmos, seguridad y cumplimiento. Publicación abierta y monetización continúan pendientes del go/no-go correspondiente.
+
+## BUILD INTEL — PostgreSQL local 8082 (2026-12-10)
+
+- Trabajo preservado en worktree independiente `/data/projects/improved-train-build-intel-postgresql-local`, rama `feature/build-intel-postgresql-local`, partiendo de `origin/main` `83a3e0f`; hereda commits locales de `feature/build-intel-auto-capture` sin modificar aquel worktree.
+- Build Intelligence selecciona `BuildIntelligence:Persistence:Provider=PostgreSql`. Ese camino registra Npgsql, migraciones SQL versionadas, readiness PostgreSQL y repositorio relacional/JSONB; no construye cliente AWS ni ejecuta STS. DynamoDB continúa opcional.
+- Instancia dedicada PostgreSQL 18.7 con volumen `build-intel-postgres-8082`, red Docker interna `build-intel-postgres-private`, sin puerto host. Cola de ficheros existente permanece en `echo-task113-build-intel-queue`.
+- Captura real queda explícitamente apagada (`SyntheticDataOnly=true`, `RealDataAuthorized=false`); backfill y API histórica siguen apagados. PostgreSQL no constituye autorización Riot.
+- Archivos Compose y consultas/backup: `infrastructure/deploy/build-intel-8082/`. Secretos locales solo bajo `/run/user/1000/build-intel-postgres` (tmpfs, permisos restrictivos); secretos Riot existentes permanecen en su runtime path sin copiarse.
+- La implementación registra partidas, equipos, participantes, timeline, frames, admisiones y ledger de trabajos; PK global Match ID, PK de participante por match/participant y eventos por source order estable. Relaciones se derivan por equipo; PUUID permanece en tabla de jugadores para borrado verificable.
+- Estado pendiente de validación/despliegue: ejecutar Release y suites, prueba sintética QA con PostgreSQL local, levantar API únicamente en 8082, verificar web/LAN, independencia AWS y preservar rollback. No publicar ni integrar a main.

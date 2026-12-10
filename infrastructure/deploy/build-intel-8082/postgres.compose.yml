@@ -1,0 +1,38 @@
+name: build-intel-postgres-8082
+services:
+  postgres:
+    image: postgres:18.7-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: improved_train
+      POSTGRES_USER: build_intel_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/owner_password
+      PGDATA: /var/lib/postgresql/18/docker
+    secrets:
+      - owner_password
+      - app_password
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./init-app-user.sh:/docker-entrypoint-initdb.d/10-app-user.sh:ro
+    networks:
+      db_private:
+        aliases: [build-intel-postgres]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U build_intel_owner -d improved_train"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    security_opt: [no-new-privileges:true]
+volumes:
+  postgres_data:
+    name: build-intel-postgres-8082
+networks:
+  db_private:
+    name: build-intel-postgres-private
+    internal: true
+    driver: bridge
+secrets:
+  owner_password:
+    file: ${BUILD_INTEL_SECRET_DIR:?tmpfs secret directory required}/owner-password
+  app_password:
+    file: ${BUILD_INTEL_SECRET_DIR:?tmpfs secret directory required}/app-password

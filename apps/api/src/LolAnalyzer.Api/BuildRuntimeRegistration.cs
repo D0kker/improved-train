@@ -10,11 +10,17 @@ internal static class BuildRuntimeRegistration
 {
     public static void AddBuildRuntime(this IServiceCollection services, IConfiguration configuration, bool development)
     {
+        var provider = configuration["BuildIntelligence:Persistence:Provider"] ??
+            (configuration.GetValue<bool>("BuildIntelligence:DynamoDb:Enabled") || configuration.GetValue<bool>("BuildIntelligence:Runtime:ProbeEnabled") ? "DynamoDb" : "Disabled");
         var persistence = configuration.GetSection(DynamoDbBuildRepositoryOptions.SectionName)
             .Get<DynamoDbBuildRepositoryOptions>() ?? new();
         var runtime = configuration.GetSection(BuildRuntimeOptions.SectionName).Get<BuildRuntimeOptions>() ?? new();
 
-        if (persistence.Enabled || runtime.ProbeEnabled)
+        var postgresSelected = provider.Equals("PostgreSql", StringComparison.OrdinalIgnoreCase);
+        var dynamoSelected = provider.Equals("DynamoDb", StringComparison.OrdinalIgnoreCase);
+        if (!postgresSelected && !dynamoSelected && !provider.Equals("Disabled", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Unknown Build Intelligence persistence provider.");
+        if (dynamoSelected && (persistence.Enabled || runtime.ProbeEnabled))
         {
             runtime.Validate(persistence.TableName, development);
             services.AddSingleton(persistence);
@@ -29,9 +35,8 @@ internal static class BuildRuntimeRegistration
         services.AddSingleton<BuildCaptureMetrics>();
         if (capture.Enabled)
         {
-            if (!persistence.Enabled) throw new InvalidOperationException("Automatic capture requires build persistence.");
-            persistence.DailyQuotaEnabled = true;
-            persistence.EnablePuuidIndex = true;
+            if (!postgresSelected && (!dynamoSelected || !persistence.Enabled)) throw new InvalidOperationException("Automatic capture requires an enabled persistence provider.");
+            if (dynamoSelected) { persistence.DailyQuotaEnabled = true; persistence.EnablePuuidIndex = true; }
             services.AddSingleton(capture);
             services.AddSingleton<DurableBuildCaptureQueue>();
             services.AddSingleton<BuildCapturePrivacyService>();
@@ -39,7 +44,26 @@ internal static class BuildRuntimeRegistration
             services.AddHostedService<BuildCaptureWorker>();
         }
 
-        if (persistence.Enabled)
+        if (postgresSelected)
+        {
+            var postgres = configuration.GetSection(PostgreSqlBuildOptions.SectionName).Get<PostgreSqlBuildOptions>() ?? new();
+            postgres.Validate();
+            services.AddSingleton(postgres);
+            services.AddSingleton(_ => PostgreSqlBuildRuntime.CreateDataSource(postgres));
+            services.AddSingleton<PostgreSqlBuildRepository>();
+            services.AddSingleton<IBuildSnapshotRepository>(sp => sp.GetRequiredService<PostgreSqlBuildRepository>());
+            services.AddSingleton<IBuildCaptureJobStore>(sp => sp.GetRequiredService<PostgreSqlBuildRepository>());
+            services.AddSingleton<PostgreSqlBuildMigrationService>();
+            services.AddHostedService<PostgreSqlMigrationHostedService>();
+            services.AddHostedService<PostgreSqlRetentionWorker>();
+            var migrationService = services.Last(descriptor => descriptor.ServiceType == typeof(IHostedService)
+                && descriptor.ImplementationType == typeof(PostgreSqlMigrationHostedService));
+            services.Remove(migrationService);
+            services.Insert(0, migrationService);
+            services.AddHealthChecks().AddCheck<PostgreSqlReadiness>("build-postgresql", tags: ["ready"]);
+            services.AddSingleton<IHistoricalBuildDataSource, DisabledHistoricalBuildDataSource>();
+        }
+        else if (dynamoSelected && persistence.Enabled)
         {
             services.AddSingleton<IDynamoDbStore, AmazonDynamoDbStore>();
             services.AddSingleton<DynamoDbBuildRepository>(sp =>
@@ -55,8 +79,23 @@ internal static class BuildRuntimeRegistration
             services.AddSingleton<IBuildSnapshotRepository>(sp => sp.GetRequiredService<DynamoDbBuildRepository>());
             services.AddSingleton<IHistoricalBuildDataSource, DynamoDbHistoricalBuildDataSource>();
         }
-        else
+        else if (!postgresSelected)
             services.AddSingleton<IHistoricalBuildDataSource, DisabledHistoricalBuildDataSource>();
+    }
+
+    private sealed class PostgreSqlReadiness(Npgsql.NpgsqlDataSource dataSource) : IHealthCheck
+    {
+        public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken)
+        {
+            try { await using var c = await dataSource.OpenConnectionAsync(cancellationToken); await using var cmd = new Npgsql.NpgsqlCommand("SELECT 1", c); await cmd.ExecuteScalarAsync(cancellationToken); return HealthCheckResult.Healthy(); }
+            catch { return HealthCheckResult.Unhealthy("Build Intelligence PostgreSQL is unavailable."); }
+        }
+    }
+
+    private sealed class PostgreSqlMigrationHostedService(PostgreSqlBuildMigrationService migrations) : IHostedService
+    {
+        public Task StartAsync(CancellationToken cancellationToken) => migrations.InitializeAsync(cancellationToken);
+        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class BuildRuntimeReadiness(

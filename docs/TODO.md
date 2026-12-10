@@ -507,3 +507,13 @@ Las secciones siguientes conservan hitos históricos. Sus referencias a EF, Redi
 
 - [x] Encabezado con altura intrínseca y grupos responsive; Spectator con PUUID directo y pruebas simuladas.
 - [ ] Revisión del PO de capturas y Draft; confirmar partida real y plataforma cuando la credencial permita Account-V1 (403 actual).
+
+## BUILD-INTEL — PostgreSQL local 8082 (2026-12-10)
+
+- [x] Crear rama nueva sobre `origin/main` y conservar los commits locales de captura automática.
+- [x] Añadir proveedor Npgsql, migraciones versionadas, esquema relacional/JSONB, cuota serializada, idempotencia, recuperación de cola y retención local.
+- [x] Configurar PostgreSQL 18.7 en red interna con volumen persistente, credenciales temporales fuera de Git y scripts de backup/restore.
+- [x] Añadir y ejecutar pruebas PostgreSQL sintéticas: diez participantes, runas, inventario, timeline, deduplicación, relaciones y reanudación de cola.
+- [x] Mantener DynamoDB, AWS/STS, ingesta Riot real, backfill y API histórica pública fuera del runtime activo.
+- [ ] Desplegar API únicamente en 8082 con imagen etiquetada por commit; verificar API/web, DB, montaje de cola y ambientes restantes.
+- [ ] Actualizar #155 con evidencia final y registrar el commit local.

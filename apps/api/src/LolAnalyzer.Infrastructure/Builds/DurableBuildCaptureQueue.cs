@@ -38,10 +38,12 @@ public sealed class DurableBuildCaptureQueue : IBuildCaptureDispatcher, IDisposa
     private readonly BuildCaptureMetrics metrics;
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly FileStream ownership;
-    public DurableBuildCaptureQueue(BuildCaptureQueueOptions options, BuildCaptureMetrics metrics)
+    private readonly IBuildCaptureJobStore? jobStore;
+    public DurableBuildCaptureQueue(BuildCaptureQueueOptions options, BuildCaptureMetrics metrics, IBuildCaptureJobStore? jobStore = null)
     {
         this.options = options;
         this.metrics = metrics;
+        this.jobStore = jobStore;
         System.IO.Directory.CreateDirectory(options.Directory);
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(options.Directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         ownership = new FileStream(Path.Combine(options.Directory, ".lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
@@ -90,6 +92,7 @@ public sealed class DurableBuildCaptureQueue : IBuildCaptureDispatcher, IDisposa
             var snapshot = MatchBuildNormalizer.Normalize(match with { RawJson = "" }, platformRegion, null);
             var job = new CaptureJob(snapshot, DateTimeOffset.UtcNow, 0, DateTimeOffset.UtcNow);
             await WriteAsync(path, job, cancellationToken).ConfigureAwait(false);
+            await RecordJobAsync(match.RiotMatchId, "queued", 0, cancellationToken).ConfigureAwait(false);
             metrics.Record("enqueued");
             RefreshPending();
         }
@@ -133,6 +136,7 @@ public sealed class DurableBuildCaptureQueue : IBuildCaptureDispatcher, IDisposa
         }
         finally { gate.Release(); }
         if (job is null || path is null) return false;
+        await RecordJobAsync(job.Snapshot.MatchId, "processing", job.Attempts, token).ConfigureAwait(false);
         var started = Stopwatch.GetTimestamp();
         bool complete;
         DateTimeOffset? deferredUntil = null;
@@ -144,14 +148,22 @@ public sealed class DurableBuildCaptureQueue : IBuildCaptureDispatcher, IDisposa
         try
         {
             if (!File.Exists(path)) return true; // An explicit privacy purge may remove an active job.
-            if (complete) File.Delete(path);
+            if (complete)
+            {
+                await RecordJobAsync(job.Snapshot.MatchId, "complete", job.Attempts, token).ConfigureAwait(false);
+                File.Delete(path);
+            }
             else if (deferredUntil.HasValue)
+            {
+                await RecordJobAsync(job.Snapshot.MatchId, "queued", job.Attempts, token).ConfigureAwait(false);
                 await WriteAsync(path, job with { NextAttemptAt = deferredUntil.Value }, token).ConfigureAwait(false);
+            }
             else
             {
                 metrics.Record("retry");
                 var attempts = job.Attempts + 1;
                 if (attempts >= options.MaxAttempts) metrics.Record("parked_job");
+                await RecordJobAsync(job.Snapshot.MatchId, attempts >= options.MaxAttempts ? "parked" : "queued", attempts, token).ConfigureAwait(false);
                 await WriteAsync(path, job with
                 {
                     Attempts = attempts,
@@ -162,6 +174,13 @@ public sealed class DurableBuildCaptureQueue : IBuildCaptureDispatcher, IDisposa
         }
         finally { gate.Release(); metrics.Duration("capture", Stopwatch.GetElapsedTime(started)); }
         return true;
+    }
+
+    private async Task RecordJobAsync(string matchId, string state, int attempts, CancellationToken token)
+    {
+        if (jobStore is null) return;
+        try { await jobStore.RecordAsync(matchId, state, attempts, token).ConfigureAwait(false); }
+        catch (Exception) when (!token.IsCancellationRequested) { metrics.Record("job_ledger_error"); }
     }
 
     // Call through BuildCapturePrivacyService so DynamoDB suppression is committed first.

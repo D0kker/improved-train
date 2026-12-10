@@ -482,3 +482,11 @@ Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos n
 - Decisión: únicamente el objetivo de detalle/análisis encola una proyección normalizada en volumen privado persistente; un BackgroundService con concurrencia uno, cola acotada, backoff, TTL y recuperación reutiliza normalizador/repositorio F5A. Cuota UTC y supresión se coordinan mediante transacciones en la misma tabla; índice inverso se materializa en particiones de esa tabla, sin GSI nuevo.
 - Consecuencias: requiere conservar el volumen y una sola instancia privada. Saturación se observa y una consulta posterior puede reintentar admisión; trabajos confirmados sobreviven al reinicio. Coste por partida aumenta por transacciones e índice de privacidad. Borrado completo de partidas evita referencias cruzadas, pero datos legacy sin índice requieren inventario independiente. No habilita ingesta real, backfill, API histórica ni despliegue.
 - Evidencia: [captura automática](BUILD_INTELLIGENCE_AUTO_CAPTURE.md).
+
+## D-053 — PostgreSQL local como proveedor activo de Build Intelligence
+
+- Fecha: 2026-12-10.
+- Estado: aprobada por PO para trabajo local y validación exclusiva en 8082; no implica permiso Riot para datos reales.
+- Decisión: aplazar DynamoDB activo; usar PostgreSQL 18.7 local con Npgsql, migraciones SQL versionadas, relaciones normalizadas más JSONB evaluado y proveedor seleccionado por configuración. La captura conserva el spool durable ya desplegado y añade un ledger relacional de estado de trabajos. DynamoDB queda como proveedor opcional sin inicializar AWS/STS al elegir PostgreSQL.
+- Razón: desarrollar e inspeccionar el producto sin dependencia de autenticación ni conectividad AWS, minimizando infraestructura y preservando opción futura de DynamoDB.
+- Consecuencias: volumen de DB y volumen de cola necesitan respaldo coordinado; PG está en red Docker interna sin puerto host. La ingestión real sigue cerrada hasta verificar los requisitos de cumplimiento y autorización Riot. TTL se aplica con expiración por partida y worker local.

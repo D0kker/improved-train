@@ -1,0 +1,71 @@
+name: echo-task113-sandbox
+services:
+  api:
+    image: ${BUILD_INTEL_IMAGE:?commit-tagged image required}
+    restart: unless-stopped
+    environment:
+      RIOT_API_KEY: ${DEPLOY_RIOT_API_KEY:?runtime Riot secret required}
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      RIOT_PLATFORM_REGION: la1
+      RIOT_REGIONAL_ROUTING: americas
+      RIOT_REQUEST_TIMEOUT_SECONDS: "10"
+      RIOT_REQUEST_CONCURRENCY: "3"
+      RIOT_MAX_RETRY_ATTEMPTS: "2"
+      RIOT_BASE_RETRY_DELAY_MILLISECONDS: "250"
+      RIOT_MAX_RETRY_DELAY_SECONDS: "120"
+      API_CONCURRENCY_LIMIT: "8"
+      API_QUEUE_LIMIT: "16"
+      OnDemandAnalysis__RequestTimeoutSeconds: "180"
+      OnDemandAnalysis__RequestConcurrency: "3"
+      BuildIntelligence__Persistence__Provider: PostgreSql
+      BuildIntelligence__PostgreSql__ConnectionString: Host=build-intel-postgres;Port=5432;Database=improved_train;Username=build_intel_app;Pooling=true;Maximum Pool Size=20;Timeout=5;Command Timeout=15
+      BuildIntelligence__PostgreSql__PasswordFile: /run/build-intel-secrets/app-password
+      BuildIntelligence__PostgreSql__DailyNewMatchLimit: "100"
+      BuildIntelligence__PostgreSql__RetentionDays: "30"
+      BuildIntelligence__DynamoDb__Enabled: "false"
+      BuildIntelligence__Runtime__Mode: Disabled
+      BuildIntelligence__Runtime__ProbeEnabled: "false"
+      BuildIntelligence__Api__Enabled: "false"
+      BuildIntelligence__AutoCapture__Enabled: "true"
+      BuildIntelligence__AutoCapture__RealDataAuthorized: "false"
+      BuildIntelligence__AutoCapture__SyntheticDataOnly: "true"
+      BuildIntelligence__AutoCapture__Directory: /var/lib/build-intel/queue
+      BuildIntelligence__AutoCapture__Capacity: "100"
+      BuildIntelligence__AutoCapture__MaxAttempts: "4"
+      BuildIntelligence__AutoCapture__RetentionDays: "1"
+      BuildIntelligence__AutoCapture__RetrySeconds: "30"
+    volumes:
+      - queue:/var/lib/build-intel
+      - type: bind
+        source: ${BUILD_INTEL_SECRET_DIR:?tmpfs secret directory required}/app-password
+        target: /run/build-intel-secrets/app-password
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      task113:
+        aliases: [api]
+      ux02:
+        aliases: [build-intel-api]
+      postgres_private: {}
+    healthcheck:
+      test: [CMD-SHELL, "wget -q --spider http://127.0.0.1:8080/health/ready"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 12
+networks:
+  task113:
+    external: true
+    name: echo-task113-sandbox_default
+  ux02:
+    external: true
+    name: echo-match-ux-02-sandbox_default
+  postgres_private:
+    external: true
+    name: build-intel-postgres-private
+volumes:
+  queue:
+    external: true
+    name: echo-task113-build-intel-queue
