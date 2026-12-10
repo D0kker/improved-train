@@ -519,3 +519,11 @@ Las secciones siguientes conservan hitos históricos. Sus referencias a EF, Redi
 - [x] Dejar fixture sintética PostgreSQL para inspección; verificar escritura, deduplicación, recuperación y backup.
 - [x] Actualizar #155 con evidencia final y registrar el commit local; sin push ni merge.
 - [ ] Mantener captura real apagada hasta revisar requisitos de uso Riot y contar con autorización expresa.
+
+## Build Intelligence PostgreSQL — Timeline 8082 (2026-12-10)
+
+- [x] Verificar Detail/Timeline desde .NET en contenedor con secreto activo.
+- [x] Corregir eventos de sistema participantId=0 y límite de cuerpo Timeline.
+- [x] Recuperar 13 timelines reales, sin duplicados; cola pendiente cero.
+- [x] Preservar frames/posición y consultar ledger con undo, recetas e inventario.
+- [x] Validar migración 005, pruebas aisladas y despliegue exclusivo 8082.

@@ -646,3 +646,20 @@ Recuperación real: corrección de participantId=0 completa diez timelines de
 implementa streaming acotado a 8 MiB solo para Timeline, timeout de cuerpo y
 pruebas de aceptación/rechazo del tamaño; Detail conserva 1 MiB. Se reactivan
 únicamente los tres objetivos incompletos tras desplegar esta corrección.
+
+### Evidencia final Timeline (2026-12-10)
+
+API 8082 desplegada en de6a2be, saludable. Trece partidas reales, 130 participantes,
+13 timelines completos, 12304 eventos con identidad única y 3860 frames. La
+referencia del PO contiene diez participantes, 1039 eventos y 380 frames.
+Cola sin pendientes; ledger 13 complete. Repetir detalle conservó 12304 eventos
+y produjo duplicate_complete sin volver a descargar timeline. Vista build_order:
+5572 filas, 84 compras con undo observado y 5481 eventos vinculados al catálogo.
+Consultas purchase-ledger.sql ejecutadas correctamente sin volcar datos personales.
+Catálogo 1726 definiciones de dos parches; datos legacy sin anotación de undo
+permanecen desconocidos. 211 unitarias pasan (2 omitidas), 91 integraciones pasan
+(7 omitidas), Release build aprobado. Fixtures de integración retirados después
+de probar; ninguna fixture en DB activa. Se eliminó únicamente la clave vieja
+del archivo tmpfs de despliegue, evitando fallback accidental; recrear API con
+recreate-api.py que conserva el secreto y la imagen activos en memoria. No hay
+renovación necesaria ni bloqueo de Riot observado desde el contenedor.
