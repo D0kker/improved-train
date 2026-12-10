@@ -549,3 +549,10 @@ Las secciones siguientes conservan hitos históricos. Sus referencias a EF, Redi
 - [x] Recuperar 13 timelines reales, sin duplicados; cola pendiente cero.
 - [x] Preservar frames/posición y consultar ledger con undo, recetas e inventario.
 - [x] Validar migración 005, pruebas aisladas y despliegue exclusivo 8082.
+
+## DATA-SEEDER-02
+
+- [x] Modalidad PostgreSQL sin cuota diaria y cuota positiva configurable.
+- [x] Pruebas aisladas de concurrencia, 105 admisiones, idempotencia y cancelación.
+- [x] Confirmación del titular sobre autorización para investigación privada.
+- [x] Activación y recuperación selectiva de 93 diferidos en 8082, salud y crecimiento de tablas verificados; reconsulta serial de 39 IDs en marcha.

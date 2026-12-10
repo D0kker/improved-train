@@ -543,3 +543,16 @@ Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos n
   sin DDL. Catálogos ausentes se degradan a IDs observados. No habilita ingesta,
   Riot API ni exposición pública.
 - Evidencia: [Champion Insights](features/ECHO_CHAMPION_INSIGHTS_01/README.md).
+
+## 2026-12-10 — Cuota diaria de persistencia PostgreSQL opcional
+
+- Estado: aceptada para DATA-SEEDER-02 por petición del PO, exclusivamente 8082.
+- Decisión: 0 desactiva la cuota diaria de admisión de Match ID; enteros positivos
+  conservan una cuota configurable, sin un máximo artificial de 100. El valor
+  predeterminado sigue siendo 100. Retención y límites Riot son independientes.
+- Razón: permitir recopilación privada dentro del alcance confirmado por el
+  titular, manteniendo el ledger idempotente y la posibilidad de volver a limitar.
+- Consecuencias: no se elimina `capture_admissions`; el modo limitado cuenta las
+  admisiones del día aun si se registraron en modo sin cuota. No se modifican
+  DynamoDB, rate limits, capacidad, privacidad ni esquema. La confirmación del PO
+  sobre su registro Riot no equivale a una auditoría independiente del portal.

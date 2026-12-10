@@ -21,7 +21,7 @@ services:
       BuildIntelligence__Persistence__Provider: PostgreSql
       BuildIntelligence__PostgreSql__ConnectionString: Host=build-intel-postgres;Port=5432;Database=improved_train;Username=build_intel_app;Pooling=true;Maximum Pool Size=20;Timeout=5;Command Timeout=15
       BuildIntelligence__PostgreSql__PasswordFile: /run/build-intel-secrets/app-password
-      BuildIntelligence__PostgreSql__DailyNewMatchLimit: "100"
+      BuildIntelligence__PostgreSql__DailyNewMatchLimit: "0"
       BuildIntelligence__PostgreSql__RetentionDays: "30"
       BuildIntelligence__DynamoDb__Enabled: "false"
       BuildIntelligence__Runtime__Mode: Disabled

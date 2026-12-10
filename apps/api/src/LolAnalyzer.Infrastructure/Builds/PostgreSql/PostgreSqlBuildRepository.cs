@@ -12,11 +12,12 @@ public sealed class PostgreSqlBuildOptions
     public const string SectionName = "BuildIntelligence:PostgreSql";
     public string ConnectionString { get; set; } = "";
     public string? PasswordFile { get; set; }
+    // Zero disables only the persistence quota; Riot request limits remain independent.
     public int DailyNewMatchLimit { get; set; } = 100;
     public int? RetentionDays { get; set; } = 30;
     public void Validate()
     {
-        if (string.IsNullOrWhiteSpace(ConnectionString) || DailyNewMatchLimit is < 1 or > 100 || RetentionDays is < 1 or > 30)
+        if (string.IsNullOrWhiteSpace(ConnectionString) || DailyNewMatchLimit < 0 || RetentionDays is < 1 or > 30)
             throw new InvalidOperationException("PostgreSQL Build Intelligence configuration is invalid.");
     }
 }
@@ -51,12 +52,15 @@ public sealed class PostgreSqlBuildRepository(NpgsqlDataSource dataSource, Postg
             admission.Parameters.AddWithValue("id", matchId);
             if (await admission.ExecuteNonQueryAsync(cancellationToken) == 0) { await tx.CommitAsync(cancellationToken); return true; }
         }
-        await using var count = new NpgsqlCommand("SELECT count(*) FROM build_intelligence.capture_admissions WHERE quota_day=(now() AT TIME ZONE 'UTC')::date", c, tx);
-        if (Convert.ToInt64(await count.ExecuteScalarAsync(cancellationToken), System.Globalization.CultureInfo.InvariantCulture) > options.DailyNewMatchLimit)
+        if (options.DailyNewMatchLimit > 0)
         {
-            await using var undo = new NpgsqlCommand("DELETE FROM build_intelligence.capture_admissions WHERE match_id=@id", c, tx);
-            undo.Parameters.AddWithValue("id", matchId); await undo.ExecuteNonQueryAsync(cancellationToken);
-            await tx.CommitAsync(cancellationToken); return false;
+            await using var count = new NpgsqlCommand("SELECT count(*) FROM build_intelligence.capture_admissions WHERE quota_day=(now() AT TIME ZONE 'UTC')::date", c, tx);
+            if (Convert.ToInt64(await count.ExecuteScalarAsync(cancellationToken), System.Globalization.CultureInfo.InvariantCulture) > options.DailyNewMatchLimit)
+            {
+                // Roll back only this attempted reservation; existing admissions remain intact.
+                await tx.RollbackAsync(cancellationToken);
+                return false;
+            }
         }
         await tx.CommitAsync(cancellationToken); return true;
     }
