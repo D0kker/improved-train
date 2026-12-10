@@ -1,12 +1,25 @@
-## ECHO-TIER-LIST-02 — preparación para 8082 (2026-12-10)
+## ECHO-TIER-LIST-02 — publicado en 8082 (2026-12-10)
 
-Autorización explícita del PO para publicar en 8082, sin merge a main ni cambios
-8080/8081/8083. Se añade ApplyMigrationsOnStartup (default true) y se usará false
-al recrear la API sobre el esquema existente; no hay DDL autorizado. El build
-web admite API_BASE_URL como argumento para fijar build-intel-api:8080 en los
-rewrites de Next, evitando la ambigüedad del alias api de la red compartida.
-Se conservan secretos runtime, flags de captura, redes y volúmenes del entorno.
-Despliegue y verificaciones pendientes de terminar.
+Por autorización explícita posterior del PO se publicaron API y web de
+`5db681fa495f59ef531f36609441cd3165ce6632`, imágenes
+`echo-tier-list-api:5db681f` y `echo-tier-list-web:5db681f` (linux/amd64).
+URL: `http://192.168.100.50:8082/tier-list`.
+Contenedores `echo-task113-sandbox-api-1` y
+`echo-match-ux-04-sandbox-web-1` saludables. Se conservaron los proyectos,
+secretos runtime, flags de ingesta, volúmenes y redes existentes.
+ApplyMigrationsOnStartup=false: no se ejecutan migraciones al arrancar;
+versiones de esquema 1–5 verificadas sin cambios. La web se compiló con
+API_BASE_URL=http://build-intel-api:8080 para los rewrites correctos.
+
+Chromium en 8082: seis resoluciones, sin overflow/solapamientos y controles de 44 px.
+Página y API Tier List HTTP 200; contrato real verifica Wilson, posiciones
+separadas y ausencia de campos retirados. El despliegue comparó IDs, imágenes y
+StartedAt de todos los otros contenedores: idénticos antes/después. 8080, 8081
+y 8083 siguen HTTP 200. No hubo merge a main. Configuraciones Compose y
+rollback sin secretos: `/home/dokker/.local/state/echo-tier-list-8082/`.
+Las imágenes anteriores permanecen disponibles. El despliegue no amplía
+la autorización de ingesta ni ejecuta búsquedas de jugadores de prueba.
+
 
 ## ECHO-TIER-LIST-01 — acceso privado LAN corregido (2026-12-10)
 

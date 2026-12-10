@@ -198,7 +198,10 @@ SELECT jsonb_build_object(
 
 ## Despliegue privado 8082
 
-Por autorización posterior del PO se prepara el despliegue en 8082, sin merge.
+Por autorización posterior del PO se publicó en 8082, sin merge:
+**http://192.168.100.50:8082/tier-list**. API y web saludables desde
+`5db681fa495f59ef531f36609441cd3165ce6632`, imágenes
+`echo-tier-list-api:5db681f` y `echo-tier-list-web:5db681f`.
 `BuildIntelligence:PostgreSql:ApplyMigrationsOnStartup=false` evita registrar el
 servicio de migraciones al recrear la API contra el esquema existente. El valor
 por defecto sigue siendo true para mantener compatibilidad. Las pruebas verifican
@@ -207,3 +210,14 @@ El build web usa `--build-arg API_BASE_URL=http://build-intel-api:8080` para fij
 el destino correcto de los rewrites; no es un secreto. La API conserva su pool,
 configuración y persistencia existentes. No se modifica la base ni se amplía
 la autorización de ingesta. Los puertos 8080/8081/8083 quedan fuera del despliegue.
+
+La página y el endpoint proxied responden HTTP 200 con el contrato Wilson
+actual. Las versiones del esquema permanecen 1–5. Se verificaron IDs, imágenes
+y fechas de arranque de todos los demás contenedores sin cambios; 8080/8081/8083
+conservan HTTP 200. Las imágenes anteriores y manifiestos de rollback se
+conservan en `/home/dokker/.local/state/echo-tier-list-8082/`, sin secretos.
+Los manifiestos requieren los valores runtime existentes al recrear servicios;
+no deben imprimirse ni guardarse credenciales para ejecutarlos.
+
+Chromium confirmó el despliegue en las seis resoluciones sin overflow ni
+solapamientos y con controles de 44 px: [matriz de 8082](captures/deployed-8082-results.json).
