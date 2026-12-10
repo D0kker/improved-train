@@ -15,6 +15,21 @@ namespace LolAnalyzer.UnitTests;
 public sealed class RiotApiClientTests
 {
     private static readonly int[] ExpectedInventory = [1001, 0, 2003, 0, 0, 0, 3340];
+    [Theory]
+    [InlineData(1100000, true)]
+    [InlineData(8388609, false)]
+    public async Task TimelineUsesSeparateBoundedBodyBudget(int bytes, bool accepted)
+    {
+        using var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        { Content = new StringContent(new string(' ', bytes)) });
+        using var http = new HttpClient(handler) { MaxResponseContentBufferSize = 1024 * 1024 };
+        var client = CreateRiotClient(http, new RiotOptions { ApiKey = "unit-test-key" });
+        if (accepted)
+            Assert.Equal(bytes, (await client.GetMatchTimelineAsync("LA1_TEST", TestContext.Current.CancellationToken))!.Length);
+        else
+            await Assert.ThrowsAsync<HttpRequestException>(() => client.GetMatchTimelineAsync("LA1_TEST", TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public async Task HistoricalListsUseEndTimeSecondsAndRegionalCacheKeys()
     {

@@ -640,3 +640,9 @@ jugador (SQL NULL), sin invalidar el timeline ni atribuirlos a uno de los diez.
 No se requiere renovar la clave para esta recuperación. Reactivación dirigida
 mediante recover-pending-timelines.py, tras validar acceso dentro del contenedor;
 solo partidas incompletas ya almacenadas, sin barrer historiales Riot.
+
+Recuperación real: corrección de participantId=0 completa diez timelines de
+13. Tres descargas fallaban por presupuesto global de cuerpo de 1 MiB. Se
+implementa streaming acotado a 8 MiB solo para Timeline, timeout de cuerpo y
+pruebas de aceptación/rechazo del tamaño; Detail conserva 1 MiB. Se reactivan
+únicamente los tres objetivos incompletos tras desplegar esta corrección.

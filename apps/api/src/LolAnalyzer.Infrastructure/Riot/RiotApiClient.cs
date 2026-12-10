@@ -355,7 +355,7 @@ public sealed class RiotApiClient(
                     var started = Stopwatch.GetTimestamp();
                     try
                     {
-                        response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);
+                        response = await httpClient.SendAsync(request, endpoint == "match_timeline" ? HttpCompletionOption.ResponseHeadersRead : HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);
                     }
                     catch (Exception error) when (error is HttpRequestException or OperationCanceledException)
                     {
@@ -472,7 +472,24 @@ public sealed class RiotApiClient(
         using var response = await SendGetAsync(path, "match_timeline", cancellationToken).ConfigureAwait(false);
         if (response.StatusCode == HttpStatusCode.NotFound) return null;
         if (!response.IsSuccessStatusCode) throw new RiotApiException(response.StatusCode);
-        return await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        // Timelines legitimately exceed the 1 MiB detail-response budget.
+        // Bound the streamed body separately, including a body-read timeout.
+        const int maxTimelineBytes = 8 * 1024 * 1024;
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        budget.CancelAfter(TimeSpan.FromSeconds(options.RequestTimeoutSeconds));
+        if (response.Content.Headers.ContentLength > maxTimelineBytes)
+            throw new HttpRequestException("Riot timeline exceeds the configured size budget.");
+        await using var stream = await response.Content.ReadAsStreamAsync(budget.Token).ConfigureAwait(false);
+        using var body = new MemoryStream();
+        var chunk = new byte[16384];
+        int read;
+        while ((read = await stream.ReadAsync(chunk, budget.Token).ConfigureAwait(false)) != 0)
+        {
+            if (body.Length + read > maxTimelineBytes)
+                throw new HttpRequestException("Riot timeline exceeds the configured size budget.");
+            body.Write(chunk, 0, read);
+        }
+        return System.Text.Encoding.UTF8.GetString(body.GetBuffer().AsSpan(0, (int)body.Length));
     }
 
     private static RiotMatchParticipantData ParseParticipant(JsonElement participant) => new(
