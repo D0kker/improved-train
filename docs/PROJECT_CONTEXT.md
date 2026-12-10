@@ -599,3 +599,13 @@ Se corrigió a build-intel-api:8080 y reinició solo web. Lookup vuelve a 200.
 Imagen local preservada build-intel-web:7ce86be-proxyfix, manifiesto operativo
 8082-build-intel-web.json actualizado, copia previa 8082-web-before-proxyfix.json.
 En próxima compilación web fijar API_BASE_URL durante build, no solo runtime.
+
+Limpieza sintética autorizada (2026-12-10): revisadas nueve tablas en las cuatro
+bases locales. Base activa sin fixtures; fingerprints completos de sus nueve
+tablas y de la copia restore_test iguales antes/después del borrado. Se borraron
+cuatro fixtures de improved_train_test con cascadas y jugadores exclusivos;
+quedó vacía salvo cuatro migraciones. Se eliminó improved_train_fixtures tras
+verificar cinco partidas exclusivamente QA, ninguna sesión/dependencia adicional.
+No se modificaron backups ni copia restore_test (contiene ocho partidas reales).
+Once vistas ejecutadas correctamente y ningún job sintético en spool. La captura
+real permanece activa y puede incrementar los conteos durante la verificación.
