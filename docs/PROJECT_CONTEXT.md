@@ -663,3 +663,18 @@ de probar; ninguna fixture en DB activa. Se eliminó únicamente la clave vieja
 del archivo tmpfs de despliegue, evitando fallback accidental; recrear API con
 recreate-api.py que conserva el secreto y la imagen activos en memoria. No hay
 renovación necesaria ni bloqueo de Riot observado desde el contenedor.
+
+## Integración autorizada a main — 2026-12-10
+
+PO autoriza push/PR/merge, sujeto a checks. Revisión desde origin/main 83a3e0f
+sin conflictos; commits de captura anteriores están preservados por equivalencia.
+Se incorporan migraciones 001/002 y consultas inspect.sql antes ignoradas por
+la regla global *.sql; whitelist limitada evita repetir esa omisión. Migrador
+serializa arranques concurrentes con advisory lock. CI utiliza PostgreSQL nuevo
+exclusivo _test, prueba migraciones 001–005 y construye API/web ARM64. Captura
+real sigue apagada en appsettings por defecto; flags de 8082 son opt-in del
+sandbox privado. No se recrean sus contenedores ni se tocan volúmenes/datos reales.
+Auditoría npm detectó vulnerabilidades transitivas: lockfile actualizado dentro
+de rangos existentes, sin cambios de UI ni dependencias directas. Auditoría .NET
+sin vulnerabilidades. Pruebas frontend 134, backend 211 unitarias/91 integración,
+Release y formato pasan; auditoría/CI final se enlazará en PR e historia #155.

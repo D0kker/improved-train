@@ -44,3 +44,7 @@ data/
 # Codex local artifacts; project config and repo skills remain versioned
 .codex-log/
 .tools/
+
+# Versioned Build Intelligence schema and operational queries
+!apps/api/src/LolAnalyzer.Infrastructure/Builds/PostgreSql/Migrations/*.sql
+!infrastructure/deploy/build-intel-8082/*.sql

@@ -104,8 +104,11 @@ public sealed class BuildRuntimeIdentityTests
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
         var options = new BuildRuntimeOptions
         {
-            Mode = BuildRuntimeMode.DataTesterTemporary, AccountId = Account,
-            Region = BuildRuntimeOptions.DevelopmentRegion, RoleName = role, CredentialsFilePath = path
+            Mode = BuildRuntimeMode.DataTesterTemporary,
+            AccountId = Account,
+            Region = BuildRuntimeOptions.DevelopmentRegion,
+            RoleName = role,
+            CredentialsFilePath = path
         };
         try
         {
@@ -127,8 +130,10 @@ public sealed class BuildRuntimeIdentityTests
             var temp = path + ".tmp";
             File.WriteAllText(temp, JsonSerializer.Serialize(new
             {
-                AccessKeyId = "synthetic-access", SecretAccessKey = "synthetic-secret",
-                SessionToken = token, Expiration = DateTimeOffset.UtcNow.AddHours(1)
+                AccessKeyId = "synthetic-access",
+                SecretAccessKey = "synthetic-secret",
+                SessionToken = token,
+                Expiration = DateTimeOffset.UtcNow.AddHours(1)
             }));
             File.Move(temp, path, true);
         }

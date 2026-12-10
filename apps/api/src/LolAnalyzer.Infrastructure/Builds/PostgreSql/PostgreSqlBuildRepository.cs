@@ -79,11 +79,11 @@ public sealed class PostgreSqlBuildRepository(NpgsqlDataSource dataSource, Postg
         }
         await using (var cmd = new NpgsqlCommand("INSERT INTO build_intelligence.matches(match_id,platform_region,schema_version,detail_complete,timeline_complete,captured_at,expires_at,snapshot) VALUES(@id,@region,@schema,@detail,@timeline,@captured,@expires,@snapshot::jsonb) ON CONFLICT(match_id) DO UPDATE SET platform_region=excluded.platform_region,schema_version=excluded.schema_version,detail_complete=excluded.detail_complete,timeline_complete=excluded.timeline_complete,captured_at=excluded.captured_at,expires_at=excluded.expires_at,snapshot=excluded.snapshot", c, tx))
         {
-        cmd.Parameters.AddWithValue("id", snapshot.MatchId); cmd.Parameters.AddWithValue("region", snapshot.PlatformRegion); cmd.Parameters.AddWithValue("schema", snapshot.SchemaVersion);
-        cmd.Parameters.AddWithValue("detail", detailComplete); cmd.Parameters.AddWithValue("timeline", timelineComplete); cmd.Parameters.AddWithValue("captured", captured);
-        cmd.Parameters.AddWithValue("expires", (object?)expires ?? DBNull.Value);
-        var metadata = snapshot with { IsDetailComplete = detailComplete, IsTimelineComplete = timelineComplete, Participants = [], Timeline = [], Teams = [], SupplementalTimeline = [], ParticipantFrames = [] };
-        cmd.Parameters.AddWithValue("snapshot", JsonSerializer.Serialize(metadata, JsonOptions)); await cmd.ExecuteNonQueryAsync(cancellationToken);
+            cmd.Parameters.AddWithValue("id", snapshot.MatchId); cmd.Parameters.AddWithValue("region", snapshot.PlatformRegion); cmd.Parameters.AddWithValue("schema", snapshot.SchemaVersion);
+            cmd.Parameters.AddWithValue("detail", detailComplete); cmd.Parameters.AddWithValue("timeline", timelineComplete); cmd.Parameters.AddWithValue("captured", captured);
+            cmd.Parameters.AddWithValue("expires", (object?)expires ?? DBNull.Value);
+            var metadata = snapshot with { IsDetailComplete = detailComplete, IsTimelineComplete = timelineComplete, Participants = [], Timeline = [], Teams = [], SupplementalTimeline = [], ParticipantFrames = [] };
+            cmd.Parameters.AddWithValue("snapshot", JsonSerializer.Serialize(metadata, JsonOptions)); await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
         foreach (var team in snapshot.Teams)
         {
@@ -168,9 +168,14 @@ public sealed class PostgreSqlBuildRepository(NpgsqlDataSource dataSource, Postg
                         reader.IsDBNull(8) ? null : JsonSerializer.Deserialize<RuneSnapshot>(reader.GetString(8), JsonOptions),
                         reader.IsDBNull(9) ? null : JsonSerializer.Deserialize<IReadOnlyList<int?>>(reader.GetString(9), JsonOptions), details.RoleBoundItemId)
                     {
-                        GameName = reader.IsDBNull(10) ? null : reader.GetString(10), TagLine = reader.IsDBNull(11) ? null : reader.GetString(11),
-                        Lane = details.Lane, OriginalRole = details.OriginalRole, Performance = details.Performance,
-                        ChampionName = details.ChampionName, TeamPosition = details.TeamPosition, IndividualPosition = details.IndividualPosition
+                        GameName = reader.IsDBNull(10) ? null : reader.GetString(10),
+                        TagLine = reader.IsDBNull(11) ? null : reader.GetString(11),
+                        Lane = details.Lane,
+                        OriginalRole = details.OriginalRole,
+                        Performance = details.Performance,
+                        ChampionName = details.ChampionName,
+                        TeamPosition = details.TeamPosition,
+                        IndividualPosition = details.IndividualPosition
                     };
                     rows.Add((participant, participant.TeamId, reader.IsDBNull(6) ? null : reader.GetInt32(6)));
                 }

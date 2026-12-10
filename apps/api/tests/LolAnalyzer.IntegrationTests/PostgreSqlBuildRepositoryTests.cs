@@ -32,7 +32,8 @@ public sealed class PostgreSqlBuildRepositoryTests
             "synthetic-puuid-" + i, i, i <= 5 ? 100 : 200, 100 + i, (i % 5) switch { 1 => "TOP", 2 => "JUNGLE", 3 => "MIDDLE", 4 => "BOTTOM", _ => "UTILITY" },
             "synthetic", i <= 5, i, 2, i + 1, 150, 12000 + i, 21000 + i, 30 + i, 4, 14,
             new RuneSnapshot("Precision", "Inspiration", [8005, 8009], [5008, 5002, 5001]) { Keystone = 8005 },
-            [1055, 3006, 3031, 0, 0, 0, 3363], 3363) { ChampionName = "Synthetic Champion", TeamPosition = (i % 5) switch { 1 => "TOP", 2 => "JUNGLE", 3 => "MIDDLE", 4 => "BOTTOM", _ => "UTILITY" } }).ToArray();
+            [1055, 3006, 3031, 0, 0, 0, 3363], 3363)
+        { ChampionName = "Synthetic Champion", TeamPosition = (i % 5) switch { 1 => "TOP", 2 => "JUNGLE", 3 => "MIDDLE", 4 => "BOTTOM", _ => "UTILITY" } }).ToArray();
         var snapshot = new MatchBuildSnapshot("v1", id, "la1", "16.24.1", "16.24", "16.24", 420,
             DateTimeOffset.UtcNow, 1800, participants,
             [new PurchaseTimelineEvent(300_000, 1, "ITEM_PURCHASED", 1055, null, false, null, 1)], true)
@@ -87,7 +88,9 @@ public sealed class PostgreSqlBuildRepositoryTests
             DateTimeOffset.UtcNow, 1800, "16.24.1", "", players)
         {
             Teams = [new RiotMatchTeamData(100, true, new Dictionary<string, RiotObjectiveData>()), new RiotMatchTeamData(200, false, new Dictionary<string, RiotObjectiveData>())],
-            GameMode = "CLASSIC", GameType = "MATCHED_GAME", MapId = 11
+            GameMode = "CLASSIC",
+            GameType = "MATCHED_GAME",
+            MapId = 11
         };
         var directory = Path.Combine(Path.GetTempPath(), "build-intel-pg-queue-" + Guid.NewGuid().ToString("N"));
         var queueOptions = new BuildCaptureQueueOptions { Enabled = true, SyntheticDataOnly = true, Directory = directory, Capacity = 10, MaxAttempts = 3, RetentionDays = 1, RetrySeconds = 1 };
