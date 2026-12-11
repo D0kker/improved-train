@@ -177,7 +177,7 @@
   }
 }
 .champion-equipment,
-.equipment-opening {
+.equipment-accessories {
   display: grid;
   gap: 16px;
   min-width: 0;
@@ -187,8 +187,8 @@
   font-size: 1.3rem;
   font-weight: 700;
 }
-.equipment-opening {
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+.equipment-accessories {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: start;
 }
 .equipment-panel .ui-section-header p {
@@ -219,10 +219,10 @@
 }
 .equipment-metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
   align-items: start;
-  margin-top: 14px;
+  margin-top: 8px;
   min-width: 0;
 }
 .equipment-metrics > * {
@@ -235,9 +235,6 @@
 .equipment-metrics .tier-winrate {
   color: var(--accent);
 }
-.equipment-metrics .tier-wilson {
-  color: var(--echo-gold);
-}
 .equipment-metrics small {
   display: block;
   color: var(--muted);
@@ -246,33 +243,42 @@
   line-height: 1.5;
   margin-top: 4px;
 }
-.equipment-sample {
-  font-size: 0.85rem;
-}
 .equipment-stage {
   color: var(--muted);
   font-size: 0.72rem;
   margin: 8px 0 0;
 }
-.equipment-final-list,
-.equipment-boots-list,
-.equipment-trinket-list {
+.equipment-starting-list,
+.equipment-list {
   display: grid;
-  gap: 0 24px;
-}
-.equipment-final-list,
-.equipment-boots-list {
+  gap: 12px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+.equipment-core-list,
 .equipment-trinket-list {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.equipment-list > li {
-  min-width: 0;
+.equipment-situational-list {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
-.equipment-metrics.equipment-metrics-compact {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-top: 8px;
+.equipment-panel :is(.equipment-starting-list, .equipment-list) > li {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 8px 0 0;
+  border-bottom: 0;
+}
+.equipment-panel
+  :is(.equipment-starting-list, .equipment-list)
+  > li
+  > .equipment-metrics {
+  margin-top: auto;
+  padding-top: 8px;
+}
+.equipment-trinket-list .equipment-identity {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 4px;
 }
 .equipment-final-group {
   border: 1px solid var(--border);
@@ -286,26 +292,28 @@
   margin: 0;
   font-size: 1rem;
 }
-.equipment-boots-list > li,
-.equipment-trinket-list > li {
-  border-bottom: 0;
-}
-.equipment-list > li:last-child {
-  padding-bottom: 14px;
+.equipment-core-note {
+  margin: 2px 0 6px;
+  color: var(--muted);
+  font-size: 0.8rem;
 }
 @media (max-width: 1100px) {
-  .equipment-opening {
+  .equipment-accessories {
     grid-template-columns: 1fr;
+  }
+  .equipment-situational-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (max-width: 600px) {
+  .equipment-starting-list,
   .equipment-final-list,
   .equipment-trinket-list {
     grid-template-columns: 1fr;
   }
-  .equipment-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 16px;
+  .equipment-trinket-list .equipment-identity {
+    flex-direction: row;
+    align-items: center;
   }
   .equipment-starting-items > .equipment-identity {
     flex-basis: 120px;

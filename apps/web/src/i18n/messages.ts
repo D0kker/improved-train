@@ -12,6 +12,7 @@ const es = {
     trinkets: "Trinkets",
     finalItems: "Objetos finales más usados",
     coreBuild: "Objetos principales",
+    coreBuildDescription: "Los tres objetos con mayor frecuencia individual.",
     situationalItems: "Objetos situacionales",
     startingDescription:
       "Combinaciones reconstruidas al segundo {seconds}, sin trinkets. Conserva las cantidades y descuenta compras deshechas y objetos retirados.",
@@ -559,6 +560,8 @@ const en = {
     trinkets: "Trinkets",
     finalItems: "Most used final items",
     coreBuild: "Core build",
+    coreBuildDescription:
+      "The three items with the highest individual appearance rates.",
     situationalItems: "Situational items",
     startingDescription:
       "Combinations reconstructed at {seconds} seconds, excluding trinkets. Preserves quantities and accounts for undone purchases and removed items.",
@@ -1092,6 +1095,7 @@ const ptBR = {
     trinkets: "Trinkets",
     finalItems: "Itens finais mais usados",
     coreBuild: "Itens principais",
+    coreBuildDescription: "Os três itens com maior frequência individual.",
     situationalItems: "Itens situacionais",
     startingDescription:
       "Combinações reconstruídas aos {seconds} segundos, sem trinkets. Preserva quantidades e considera compras desfeitas e itens removidos.",
