@@ -26,17 +26,20 @@ participants=[
 for name in ['patch','region','queue','synthetic','expired','partial','QA-test']:
     participants.append([name,1,100,1,'JUNGLE',True,None,None,'[1001]','One'])
 fixture='WITH match_values(match_id,raw,platform_region,is_synthetic,detail_complete,expired) AS (VALUES '+values(matches)+'''),
-fixture_matches AS (SELECT match_id,raw::jsonb AS snapshot,platform_region,is_synthetic,detail_complete,CASE WHEN expired THEN now()-interval '1 day' ELSE NULL END AS expires_at FROM match_values),
+fixture_matches AS (SELECT match_id,raw::jsonb AS snapshot,platform_region,is_synthetic,detail_complete,true AS timeline_complete,CASE WHEN expired THEN now()-interval '1 day' ELSE NULL END AS expires_at FROM match_values),
 participant_values(match_id,participant_id,team_id,champion_id,role,won,lane_opponent_participant_id,runes_raw,inventory_raw,champion_name) AS (VALUES '''+values(participants)+'''),
 fixture_participants AS (SELECT match_id,participant_id,team_id,champion_id,role,won,lane_opponent_participant_id,runes_raw::jsonb AS runes,inventory_raw::jsonb AS inventory,jsonb_build_object('championName',champion_name) AS performance FROM participant_values),
-fixture_catalog(patch,item_id,item_kind) AS (VALUES ('16.24',1001,'standalone'),('16.24',2001,'terminal_recipe_item'),('16.24',3001,'component_or_upgradeable')),
+catalog_values(patch,item_id,item_kind) AS (VALUES ('16.24',1001,'standalone'),('16.24',2001,'terminal_recipe_item'),('16.24',3001,'component_or_upgradeable')),
+fixture_catalog AS (SELECT *, 'Synthetic item'::text AS item_name,'16.24.1'::text AS data_version,'[]'::jsonb AS component_ids FROM catalog_values),
+fixture_events AS (SELECT NULL::text AS match_id,0::integer AS participant_id,0::bigint AS event_id,0::bigint AS timestamp_ms,''::text AS event_type,NULL::integer AS item_id,NULL::integer AS before_item_id,NULL::integer AS after_item_id,'{}'::jsonb AS details WHERE false),
+fixture_frames AS (SELECT NULL::text AS match_id,0::integer AS participant_id,0::bigint AS timestamp_ms WHERE false),
 '''
 prefix=(root/'apps/api/src/LolAnalyzer.Infrastructure/Champions/ChampionObservationSql.cs').read_text().split('"""')[1]
 container=sys.argv[1] if len(sys.argv)>1 else 'build-intel-postgres-8082-postgres-1'
 def query(source,role='JUNGLE',champion=1,patch="'16.24'",queue='400',region="'la1'",corpus=fixture):
     suffix=(root/f'apps/api/src/LolAnalyzer.Infrastructure/Champions/{source}.cs').read_text().split('"""')[1]
-    sql=(prefix+suffix).replace('WITH contexts',corpus+'contexts',1).replace('build_intelligence.matches','fixture_matches').replace('build_intelligence.participants','fixture_participants').replace('build_intelligence.item_catalog','fixture_catalog')
-    for key,val in [('champion',str(champion)),('role',literal(role)),('patch',patch),('queue',queue),('region',region)]:sql=sql.replace('@'+key,val)
+    sql=(prefix+suffix).replace('WITH contexts',corpus+'contexts',1).replace('build_intelligence.matches','fixture_matches').replace('build_intelligence.participants','fixture_participants').replace('build_intelligence.item_catalog','fixture_catalog').replace('build_intelligence.timeline_events','fixture_events').replace('build_intelligence.participant_frames','fixture_frames')
+    for key,val in [('window','120000'),('champion',str(champion)),('role',literal(role)),('patch',patch),('queue',queue),('region',region)]:sql=sql.replace('@'+key,val)
     result=subprocess.run(['docker','exec','-i',container,'sh','-c','psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA'],input='BEGIN READ ONLY;\n'+sql+';\nROLLBACK;',text=True,capture_output=True)
     if result.returncode:raise RuntimeError(result.stderr)
     return json.loads(next(line for line in result.stdout.splitlines() if line.startswith('{')))

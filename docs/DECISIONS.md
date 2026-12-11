@@ -543,3 +543,15 @@ Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos n
   sin DDL. Catálogos ausentes se degradan a IDs observados. No habilita ingesta,
   Riot API ni exposición pública.
 - Evidencia: [Champion Insights](features/ECHO_CHAMPION_INSIGHTS_01/README.md).
+
+## 2026-12-11 — Fuentes y cobertura de equipamiento en Champion Insights
+
+- Estado: implementada para revisión del PO en ECHO-CHAMPION-ITEMS-02.
+- Decisión: inicio reconstruido a120s configurable; botas por compra verificable;
+  trinkets por uso observado y finales por inventario válido. Cada fuente tiene
+  denominador independiente. Se reutilizan reconstrucción y Wilson compartidos.
+- Razón: no confundir compras, equipamiento gratuito, popularidad y rendimiento.
+- Consecuencias: clasificación por catálogo del parche; grafo de botas y recetas
+  terminales conservadores. Se excluyen taxonomías ambiguas y se informa la
+  cobertura, sin inventar objetos ni nuevas llamadas Riot. Sin cambios de esquema.
+  Ver [decisiones detalladas](features/ECHO_CHAMPION_ITEMS_02/DECISIONS.md).

@@ -2,6 +2,39 @@ import type { Locale } from "./locales";
 
 const es = {
   insights: {
+    equipmentTitle: "Objetos y equipamiento",
+    equipmentEventsMissing:
+      "No hay eventos suficientes y verificables para esta sección.",
+    equipmentPartialError:
+      "No se pudo completar esta sección. Las demás conservan sus datos.",
+    startingBuilds: "Inicio de partida",
+    boots: "Botas",
+    trinkets: "Trinkets",
+    finalItems: "Objetos finales más usados",
+    coreBuild: "Objetos principales",
+    situationalItems: "Objetos situacionales",
+    startingDescription:
+      "Combinaciones reconstruidas al segundo {seconds}, sin trinkets. Conserva las cantidades y descuenta compras deshechas y objetos retirados.",
+    bootsDescription:
+      "Compras verificadas de botas completas, una vez por tipo y partida. Una partida puede contribuir a varios tipos; no incluye botas básicas ni entregas automáticas.",
+    trinketsDescription:
+      "Uso observado en eventos o inventario final, incluidos trinkets gratuitos. Una partida puede contar para varios tipos; los porcentajes no tienen que sumar 100%.",
+    finalItemsDescription:
+      "Presencia en el inventario final válido, una vez por objeto y partida. Solo recetas finales verificables en el catálogo; excluye botas, trinkets, componentes, consumibles y objetos iniciales.",
+    equipmentCoverage:
+      "{eligible} de {total} observaciones elegibles · {uncovered} sin cobertura",
+    equipmentNoData: "Sin datos",
+    equipmentNoObservations:
+      "Sin observaciones verificables en este contexto. No se inventan datos faltantes.",
+    equipmentCatalogMissing:
+      "El catálogo del parche no permite clasificar estos objetos. Las demás secciones conservan sus datos.",
+    equipmentTimelineMissing:
+      "Timeline insuficiente para reconstruir una combinación inicial verificable dentro de la ventana.",
+    equipmentUsage: "% de uso",
+    equipmentPurchase: "% de compra verificada",
+    equipmentAppearance: "% de aparición",
+    equipmentBootUpgrade: "Mejora de botas",
+
     observations: "{count} observaciones del campeón",
     back: "Volver a Tier List",
     games: "{count} partidas",
@@ -516,6 +549,39 @@ const es = {
 
 const en = {
   insights: {
+    equipmentTitle: "Items and equipment",
+    equipmentEventsMissing:
+      "There are not enough verifiable events for this section.",
+    equipmentPartialError:
+      "This section could not be completed. Other sections retain their data.",
+    startingBuilds: "Starting items",
+    boots: "Boots",
+    trinkets: "Trinkets",
+    finalItems: "Most used final items",
+    coreBuild: "Core build",
+    situationalItems: "Situational items",
+    startingDescription:
+      "Combinations reconstructed at {seconds} seconds, excluding trinkets. Preserves quantities and accounts for undone purchases and removed items.",
+    bootsDescription:
+      "Verified purchases of completed boots, once per type and game. One game may count for several types; basic boots and automatic grants are excluded.",
+    trinketsDescription:
+      "Usage observed in events or final inventory, including free trinkets. One game may count for several types; percentages need not sum to 100%.",
+    finalItemsDescription:
+      "Presence in valid final inventory, once per item and game. Only final recipes verified in the catalog; excludes boots, trinkets, components, consumables and starting items.",
+    equipmentCoverage:
+      "{eligible} of {total} eligible observations · {uncovered} without coverage",
+    equipmentNoData: "No data",
+    equipmentNoObservations:
+      "No verifiable observations in this context. Missing data is not fabricated.",
+    equipmentCatalogMissing:
+      "The patch catalog cannot classify these items. Other sections retain their data.",
+    equipmentTimelineMissing:
+      "Insufficient timeline evidence to reconstruct a verifiable starting combination within the window.",
+    equipmentUsage: "Usage %",
+    equipmentPurchase: "Verified purchase %",
+    equipmentAppearance: "Appearance %",
+    equipmentBootUpgrade: "Boot upgrade",
+
     observations: "{count} champion observations",
     back: "Back to Tier List",
     games: "{count} games",
@@ -1016,6 +1082,39 @@ const en = {
 
 const ptBR = {
   insights: {
+    equipmentTitle: "Itens e equipamentos",
+    equipmentEventsMissing:
+      "Não há eventos suficientes e verificáveis para esta seção.",
+    equipmentPartialError:
+      "Não foi possível completar esta seção. As outras mantêm seus dados.",
+    startingBuilds: "Início de partida",
+    boots: "Botas",
+    trinkets: "Trinkets",
+    finalItems: "Itens finais mais usados",
+    coreBuild: "Itens principais",
+    situationalItems: "Itens situacionais",
+    startingDescription:
+      "Combinações reconstruídas aos {seconds} segundos, sem trinkets. Preserva quantidades e considera compras desfeitas e itens removidos.",
+    bootsDescription:
+      "Compras verificadas de botas completas, uma vez por tipo e partida. Uma partida pode contar para vários tipos; botas básicas e entregas automáticas são excluídas.",
+    trinketsDescription:
+      "Uso observado em eventos ou inventário final, incluindo trinkets gratuitos. Uma partida pode contar para vários tipos; os percentuais não precisam somar 100%.",
+    finalItemsDescription:
+      "Presença no inventário final válido, uma vez por item e partida. Somente receitas finais verificadas no catálogo; exclui botas, trinkets, componentes, consumíveis e itens iniciais.",
+    equipmentCoverage:
+      "{eligible} de {total} observações elegíveis · {uncovered} sem cobertura",
+    equipmentNoData: "Sem dados",
+    equipmentNoObservations:
+      "Sem observações verificáveis neste contexto. Dados ausentes não são inventados.",
+    equipmentCatalogMissing:
+      "O catálogo do patch não permite classificar estes itens. As outras seções mantêm seus dados.",
+    equipmentTimelineMissing:
+      "Timeline insuficiente para reconstruir uma combinação inicial verificável dentro da janela.",
+    equipmentUsage: "% de uso",
+    equipmentPurchase: "% de compra verificada",
+    equipmentAppearance: "% de aparição",
+    equipmentBootUpgrade: "Melhoria de botas",
+
     observations: "{count} observações do campeão",
     back: "Voltar à Tier List",
     games: "{count} partidas",

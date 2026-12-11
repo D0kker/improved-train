@@ -1,3 +1,4 @@
+import { ChampionEquipment } from "../src/champion-equipment";
 import "./dom-environment.ts";
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
@@ -74,6 +75,105 @@ const report: InsightsReport = {
       complete: true,
     },
     entries: [{ itemId: 1001, kind: "completed", results }],
+  },
+  startingWindowSeconds: 120,
+  startingBuilds: {
+    status: "available",
+    observationType: "initial_inventory_at_window_end",
+    coverage: {
+      totalObservations: 2,
+      eligibleObservations: 1,
+      uncoveredObservations: 1,
+      groups: 1,
+      shownEntries: 1,
+    },
+    entries: [
+      {
+        key: "1055:1,2003:2",
+        items: [
+          {
+            itemId: 1055,
+            name: "Starter",
+            dataVersion: "16.24.1",
+            quantity: 1,
+          },
+          { itemId: 2003, name: "Potion", dataVersion: "16.24.1", quantity: 2 },
+        ],
+        frequencyPercent: 100,
+        results,
+      },
+    ],
+  },
+  boots: {
+    status: "available",
+    observationType: "verified_purchase",
+    coverage: {
+      totalObservations: 2,
+      eligibleObservations: 2,
+      uncoveredObservations: 0,
+      groups: 1,
+      shownEntries: 1,
+    },
+    entries: [
+      {
+        itemId: 3006,
+        name: "Boots",
+        dataVersion: "16.24.1",
+        stage: "standard",
+        frequencyPercent: 100,
+        results,
+      },
+    ],
+  },
+  trinkets: {
+    status: "available",
+    observationType: "observed_usage",
+    coverage: {
+      totalObservations: 2,
+      eligibleObservations: 2,
+      uncoveredObservations: 0,
+      groups: 3,
+      shownEntries: 3,
+    },
+    entries: [3340, 3363, 3364].map((itemId, i) => ({
+      itemId,
+      name: "Trinket",
+      dataVersion: "16.24.1",
+      stage: "trinket",
+      frequencyPercent: i === 0 ? 100 : 0,
+      results:
+        i === 0
+          ? results
+          : {
+              games: 0,
+              wins: 0,
+              losses: 0,
+              winRate: 0,
+              wilsonLower95: 0,
+              wilsonUpper95: 0,
+            },
+    })),
+  },
+  finalItems: {
+    status: "available",
+    observationType: "final_inventory",
+    coverage: {
+      totalObservations: 2,
+      eligibleObservations: 2,
+      uncoveredObservations: 0,
+      groups: 1,
+      shownEntries: 1,
+    },
+    entries: [
+      {
+        itemId: 3031,
+        name: "Final",
+        dataVersion: "16.24.1",
+        stage: "completed",
+        frequencyPercent: 100,
+        results,
+      },
+    ],
   },
   matchups: {
     status: "available",
@@ -198,7 +298,7 @@ for (const [locale, heading, back] of [
         JSON.stringify(
           String(input).includes("item-catalog")
             ? {
-                "1001": {
+                "3031": {
                   name: "Catalog item",
                   sprite: "item0.png",
                   x: 0,
@@ -223,7 +323,7 @@ for (const [locale, heading, back] of [
         url.includes("role=JUNGLE&patch=16.24&queueId=400&region=la1"),
       ),
     );
-    assert.equal(document.querySelectorAll(".insights-panel").length, 3);
+    assert.equal(document.querySelectorAll(".insights-panel").length, 6);
     assert.ok(document.querySelector('.insights-item-icon[role="img"]'));
     assert.equal(screen.queryByText("PROVISIONAL"), null);
   });
@@ -270,4 +370,276 @@ test("database errors and retry do not substitute data or fabricated opponents",
   assert.equal(document.querySelectorAll(".insights-list li").length, 0);
   await user.click(screen.getByRole("button", { name: "Reintentar" }));
   await waitFor(() => assert.equal(attempt, 2));
+});
+
+test("equipment has four ordered groups, preserves quantities and displays backend frequencies", async () => {
+  const finalItems = Array.from({ length: 8 }, (_, i) => ({
+    ...report.finalItems.entries[0],
+    itemId: 4000 + i,
+    frequencyPercent: 12.34,
+  }));
+  const expanded = {
+    ...report,
+    startingBuilds: {
+      ...report.startingBuilds,
+      entries: [
+        report.startingBuilds.entries[0],
+        {
+          ...report.startingBuilds.entries[0],
+          key: "other",
+          items: [
+            {
+              itemId: 2003,
+              name: "Potion",
+              dataVersion: "16.24.1",
+              quantity: 1,
+            },
+          ],
+        },
+      ],
+    },
+    boots: {
+      ...report.boots,
+      entries: [
+        report.boots.entries[0],
+        { ...report.boots.entries[0], itemId: 3111, stage: "upgrade" },
+      ],
+    },
+    finalItems: { ...report.finalItems, entries: finalItems },
+  };
+  globalThis.fetch = async (input) =>
+    new Response(
+      JSON.stringify(String(input).includes("item-catalog") ? {} : expanded),
+    );
+  view();
+  await screen.findByText("Annie");
+  const block = document.querySelector(".champion-equipment")!;
+  assert.deepEqual(
+    [...block.querySelectorAll(".ui-section-header h2")].map(
+      (e) => e.textContent,
+    ),
+    ["Inicio de partida", "Botas", "Trinkets", "Objetos finales más usados"],
+  );
+  assert.equal(
+    block.querySelectorAll(".equipment-starting-list > li").length,
+    2,
+  );
+  assert.equal(
+    block.querySelectorAll(
+      ".equipment-opening > .equipment-panel:last-child .equipment-list > li",
+    ).length,
+    2,
+  );
+  assert.equal(
+    block.querySelectorAll(".equipment-trinket-list > li").length,
+    3,
+  );
+  assert.equal(block.querySelectorAll(".equipment-final-list > li").length, 8);
+  assert.deepEqual(
+    [...block.querySelectorAll(".equipment-final-group")].map((group) => [
+      group.querySelector("h3")?.textContent,
+      group.querySelectorAll("li").length,
+    ]),
+    [
+      ["Objetos principales", 3],
+      ["Objetos situacionales", 5],
+    ],
+  );
+  const compact = block.querySelectorAll(".equipment-metrics-compact");
+  assert.equal(compact.length, 7);
+  for (const metrics of compact) {
+    assert.equal(
+      metrics.querySelectorAll(".equipment-sample, .tier-wilson").length,
+      0,
+    );
+    assert.ok(metrics.querySelector(".tier-winrate"));
+  }
+  assert.ok(screen.getByText("×2"));
+  assert.equal(
+    block.querySelectorAll(".equipment-final-list .equipment-frequency")[0]
+      .textContent,
+    "12,34%% de aparición",
+  );
+  assert.ok(
+    screen.getByText("1 de 2 observaciones elegibles · 1 sin cobertura"),
+  );
+  assert.equal(
+    screen.queryByRole("heading", { name: "Objetos con mejores resultados" }),
+    null,
+  );
+});
+
+test("initial coverage failure leaves boots, trinkets and final inventory visible", async () => {
+  globalThis.fetch = async (input) =>
+    new Response(
+      JSON.stringify(
+        String(input).includes("item-catalog")
+          ? {}
+          : {
+              ...report,
+              startingBuilds: {
+                ...report.startingBuilds,
+                status: "insufficient_timeline",
+                entries: [],
+                coverage: {
+                  ...report.startingBuilds.coverage,
+                  eligibleObservations: 0,
+                  uncoveredObservations: 2,
+                  groups: 0,
+                  shownEntries: 0,
+                },
+              },
+            },
+      ),
+    );
+  view();
+  await screen.findByText(
+    "Timeline insuficiente para reconstruir una combinación inicial verificable dentro de la ventana.",
+  );
+  assert.equal(
+    document.querySelectorAll(".equipment-starting-list > li").length,
+    0,
+  );
+  assert.equal(
+    document.querySelectorAll(".equipment-trinket-list > li").length,
+    3,
+  );
+  assert.equal(
+    document.querySelectorAll(".equipment-final-list > li").length,
+    1,
+  );
+});
+
+test("zero-observation trinkets remain visible without invented rates", async () => {
+  globalThis.fetch = async (input) =>
+    new Response(
+      JSON.stringify(
+        String(input).includes("item-catalog")
+          ? {}
+          : {
+              ...report,
+              trinkets: {
+                ...report.trinkets,
+                status: "empty",
+                coverage: {
+                  ...report.trinkets.coverage,
+                  eligibleObservations: 0,
+                  uncoveredObservations: 2,
+                },
+                entries: report.trinkets.entries.map((x) => ({
+                  ...x,
+                  frequencyPercent: 0,
+                  results: {
+                    games: 0,
+                    wins: 0,
+                    losses: 0,
+                    winRate: 0,
+                    wilsonLower95: 0,
+                    wilsonUpper95: 0,
+                  },
+                })),
+              },
+            },
+      ),
+    );
+  view();
+  await screen.findByText("Annie");
+  const entries = [
+    ...document.querySelectorAll(".equipment-trinket-list > li"),
+  ];
+  assert.equal(entries.length, 3);
+  for (const entry of entries) {
+    assert.ok(
+      entry.querySelector(".equipment-frequency")?.textContent?.startsWith("—"),
+    );
+    assert.ok(
+      entry.querySelector(".tier-winrate")?.textContent?.startsWith("—"),
+    );
+    assert.equal(entry.querySelector(".tier-wilson, .equipment-sample"), null);
+    assert.match(entry.textContent!, /Sin datos/);
+  }
+});
+
+test("a section error does not hide valid equipment statistics elsewhere", async () => {
+  globalThis.fetch = async (input) =>
+    new Response(
+      JSON.stringify(
+        String(input).includes("item-catalog")
+          ? {}
+          : {
+              ...report,
+              boots: { ...report.boots, status: "partial_error", entries: [] },
+            },
+      ),
+    );
+  view();
+  await screen.findByText(
+    "No se pudo completar esta sección. Las demás conservan sus datos.",
+  );
+  assert.equal(
+    document.querySelectorAll(".equipment-final-list > li").length,
+    1,
+  );
+  assert.equal(
+    document.querySelectorAll(".equipment-starting-list > li").length,
+    1,
+  );
+  assert.equal(
+    document.querySelectorAll(".equipment-trinket-list > li").length,
+    3,
+  );
+});
+
+test("invalid catalog version never silently substitutes another patch", async () => {
+  const requests: string[] = [];
+  globalThis.fetch = async (input) => {
+    requests.push(String(input));
+    return new Response("{}");
+  };
+  const invalid = {
+    ...report,
+    startingBuilds: {
+      ...report.startingBuilds,
+      entries: report.startingBuilds.entries.map((entry) => ({
+        ...entry,
+        items: entry.items.map((item) => ({ ...item, dataVersion: "bad" })),
+      })),
+    },
+    boots: {
+      ...report.boots,
+      entries: report.boots.entries.map((item) => ({
+        ...item,
+        dataVersion: "bad",
+      })),
+    },
+    trinkets: {
+      ...report.trinkets,
+      entries: report.trinkets.entries.map((item) => ({
+        ...item,
+        dataVersion: "bad",
+      })),
+    },
+    finalItems: {
+      ...report.finalItems,
+      entries: report.finalItems.entries.map((item) => ({
+        ...item,
+        dataVersion: "bad",
+      })),
+    },
+  };
+  render(
+    <NextIntlClientProvider locale="es" messages={messages.es}>
+      <ChampionEquipment report={invalid} loading={false} />
+    </NextIntlClientProvider>,
+  );
+  await screen.findByText("Objeto #3031");
+  assert.equal(requests.length, 0);
+  assert.equal(
+    document.querySelectorAll('.champion-equipment [role="img"]').length,
+    0,
+  );
+  assert.equal(
+    document.querySelectorAll(".equipment-final-list > li").length,
+    1,
+  );
 });

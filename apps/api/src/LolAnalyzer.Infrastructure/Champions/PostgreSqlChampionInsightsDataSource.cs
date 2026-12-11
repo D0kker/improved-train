@@ -5,12 +5,14 @@ using NpgsqlTypes;
 
 namespace LolAnalyzer.Infrastructure.Champions;
 
-public sealed class PostgreSqlChampionInsightsDataSource(NpgsqlDataSource dataSource) : IChampionInsightsDataSource
+public sealed class PostgreSqlChampionInsightsDataSource(NpgsqlDataSource dataSource, int startingWindowSeconds = 120) : IChampionInsightsDataSource
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     public const string Sql = ChampionObservationSql.Prefix + """
         , selected AS MATERIALIZED (
-          SELECT * FROM observations WHERE champion_id=@champion AND normalized_role=@role
+          SELECT o.*,m.timeline_complete AS equipment_timeline_complete
+          FROM observations o JOIN build_intelligence.matches m USING(match_id)
+          WHERE champion_id=@champion AND normalized_role=@role
         ), rune_rows AS MATERIALIZED (
           SELECT a.won, jsonb_build_object(
             'primaryStyle',CASE WHEN runes->>'primaryStyle' ~ '^[1-9][0-9]{0,4}$' THEN (runes->>'primaryStyle')::int END,
@@ -44,11 +46,56 @@ public sealed class PostgreSqlChampionInsightsDataSource(NpgsqlDataSource dataSo
           SELECT champion_id,COALESCE(max(champion_name),'#'||champion_id::text) AS champion_name,role,
             count(*)::int AS games,count(*) FILTER(WHERE won)::int AS wins FROM matchup_rows GROUP BY champion_id,role
         )
+        , equipment_catalog AS MATERIALIZED (
+          SELECT c.* FROM build_intelligence.item_catalog c WHERE c.patch=(SELECT patch FROM selected_context)
+        ), equipment_frames AS (
+          SELECT a.match_id,a.participant_id,min(f.timestamp_ms)=0 AND max(f.timestamp_ms)>=@window AS initial_covered
+          FROM selected a JOIN build_intelligence.participant_frames f USING(match_id,participant_id)
+          GROUP BY a.match_id,a.participant_id
+        ), equipment_events AS MATERIALIZED (
+          SELECT e.* FROM selected a JOIN build_intelligence.timeline_events e USING(match_id,participant_id)
+          WHERE e.event_type IN ('ITEM_PURCHASED','ITEM_SOLD','ITEM_UNDO','ITEM_DESTROYED','ITEM_TRANSFORM','ITEM_UPGRADE')
+        ), equipment_event_groups AS (
+          SELECT e.match_id,e.participant_id,
+            COALESCE(jsonb_agg(jsonb_build_object(
+              'timestampMilliseconds',e.timestamp_ms,'eventId',e.event_id,'eventType',e.event_type,
+              'itemId',e.item_id,'beforeItemId',e.before_item_id,'afterItemId',e.after_item_id,
+              'isPartial',COALESCE(e.details->>'isPartial','true')<>'false') ORDER BY e.timestamp_ms,e.event_id)
+              FILTER(WHERE e.timestamp_ms BETWEEN 0 AND @window),'[]') AS initial_events,
+            bool_and(CASE WHEN e.event_type='ITEM_PURCHASED'
+              THEN e.details ? 'revertedBySourceOrder' AND COALESCE(e.details->>'isPartial','true')='false'
+              ELSE true END) AS purchases_verified,
+            COALESCE(jsonb_agg(DISTINCT e.item_id) FILTER(WHERE e.event_type='ITEM_PURCHASED' AND e.item_id>0
+              AND e.details ? 'revertedBySourceOrder' AND e.details->>'revertedBySourceOrder' IS NULL
+              AND COALESCE(e.details->>'isPartial','true')='false'),'[]') AS purchased_ids,
+            COALESCE(jsonb_agg(DISTINCT e.item_id) FILTER(WHERE e.item_id>0
+              AND COALESCE(e.details->>'isPartial','true')='false' AND
+              (e.event_type IN ('ITEM_SOLD','ITEM_DESTROYED','ITEM_TRANSFORM','ITEM_UPGRADE') OR
+                (e.event_type='ITEM_PURCHASED' AND e.details ? 'revertedBySourceOrder' AND e.details->>'revertedBySourceOrder' IS NULL))),'[]') AS observed_ids,
+            COALESCE(jsonb_agg(DISTINCT e.before_item_id) FILTER(WHERE e.before_item_id>0
+              AND e.event_type IN ('ITEM_TRANSFORM','ITEM_UPGRADE') AND COALESCE(e.details->>'isPartial','true')='false'),'[]') AS observed_before_ids,
+            COALESCE(jsonb_agg(DISTINCT e.after_item_id) FILTER(WHERE e.after_item_id>0
+              AND e.event_type IN ('ITEM_TRANSFORM','ITEM_UPGRADE') AND COALESCE(e.details->>'isPartial','true')='false'),'[]') AS observed_after_ids
+          FROM equipment_events e GROUP BY e.match_id,e.participant_id
+        )
         SELECT jsonb_build_object(
           'championId',@champion,'championName',COALESCE((SELECT max(champion_name) FROM selected),'#'||@champion::text),'role',@role,
           'games',(SELECT count(*) FROM selected),'wins',(SELECT count(*) FROM selected WHERE won),
           'distinctMatches',(SELECT count(DISTINCT match_id) FROM selected),
           'patch',(SELECT patch FROM selected_context),'queueId',(SELECT queue_id FROM selected_context),'region',@region,
+          'equipment',jsonb_build_object(
+            'startingWindowSeconds',@window/1000,
+            'catalog',COALESCE((SELECT jsonb_agg(jsonb_build_object('itemId',c.item_id,'name',c.item_name,
+              'dataVersion',c.data_version,'kind',c.item_kind,'componentIds',COALESCE((SELECT jsonb_agg(value::int)
+                FROM jsonb_array_elements_text(CASE WHEN jsonb_typeof(c.component_ids)='array' THEN c.component_ids ELSE '[]' END) x(value)
+                WHERE value ~ '^[1-9][0-9]{0,4}$'),'[]')) ORDER BY c.item_id) FROM equipment_catalog c),'[]'),
+            'observations',COALESCE((SELECT jsonb_agg(jsonb_build_object('won',a.won,
+              'timelineComplete',a.equipment_timeline_complete,'hasInitialFrames',COALESCE(f.initial_covered,false),
+              'purchaseHistoryVerified',COALESCE(e.purchases_verified,true),'inventory',a.inventory,
+              'initialEvents',COALESCE(e.initial_events,'[]'),'purchasedItemIds',COALESCE(e.purchased_ids,'[]'),
+              'observedItemIds',COALESCE(e.observed_ids,'[]')||COALESCE(e.observed_before_ids,'[]')||COALESCE(e.observed_after_ids,'[]')))
+              FROM selected a LEFT JOIN equipment_frames f USING(match_id,participant_id)
+              LEFT JOIN equipment_event_groups e USING(match_id,participant_id)),'[]')),
           'runeObservations',(SELECT count(*) FROM rune_rows),
           'itemObservations',(SELECT count(DISTINCT (match_id,participant_id)) FROM item_rows),
           'matchupObservations',(SELECT count(*) FROM matchup_rows),
@@ -59,8 +106,10 @@ public sealed class PostgreSqlChampionInsightsDataSource(NpgsqlDataSource dataSo
         """;
     public async Task<ChampionInsightsData> ReadAsync(ChampionInsightsQuery query, CancellationToken cancellationToken)
     {
+        if (startingWindowSeconds is < 1 or > 600) throw new InvalidOperationException("Starting window must be between 1 and 600 seconds.");
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var command = new NpgsqlCommand(Sql, connection) { CommandTimeout = 10 };
+        command.Parameters.AddWithValue("window", startingWindowSeconds * 1000);
         command.Parameters.AddWithValue("champion", query.ChampionId);
         command.Parameters.AddWithValue("role", query.Role);
         command.Parameters.AddWithValue("patch", NpgsqlDbType.Text, (object?)query.Patch ?? DBNull.Value);

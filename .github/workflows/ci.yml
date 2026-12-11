@@ -10,6 +10,7 @@ on:
         feature/t03-5-stateless-api,
         feature/t04-10-competitive-dashboard,
         feature/echo-tier-list-01,
+        feature/echo-champion-insights-01,
       ]
 
 permissions:
@@ -60,6 +61,7 @@ jobs:
         run: |
           python3 scripts/tier-list/verify-sql.py ${{ job.services.postgres.id }}
           python3 scripts/champion-insights/verify-sql.py ${{ job.services.postgres.id }}
+          python3 scripts/champion-insights/verify-equipment-sql.py ${{ job.services.postgres.id }}
       - run: dotnet restore LolAnalyzer.slnx
       - run: dotnet list LolAnalyzer.slnx package --vulnerable --include-transitive
       - run: dotnet build LolAnalyzer.slnx --configuration Release --no-restore
