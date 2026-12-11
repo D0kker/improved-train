@@ -24,7 +24,7 @@
             AND m.queue_id IS NOT DISTINCT FROM s.queue_id AND (@region IS NULL OR m.region=@region)
 
         )
-        
+
         , selected AS MATERIALIZED (
           SELECT o.*,m.timeline_complete AS equipment_timeline_complete
           FROM observations o JOIN build_intelligence.matches m USING(match_id)
