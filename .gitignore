@@ -48,3 +48,6 @@ data/
 # Versioned Build Intelligence schema and operational queries
 !apps/api/src/LolAnalyzer.Infrastructure/Builds/PostgreSql/Migrations/*.sql
 !infrastructure/deploy/build-intel-8082/*.sql
+
+# Reviewed read-only Champion Insights equipment query
+!docs/features/ECHO_CHAMPION_ITEMS_02/query.sql

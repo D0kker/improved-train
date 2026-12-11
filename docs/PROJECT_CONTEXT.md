@@ -761,3 +761,13 @@ Revisión validada `8ef1701` de #160 desplegada en API/web de 8082, incluyendo
 Tier List #159. Backup PostgreSQL verificado, cola preservada, migraciones false,
 ambos servicios healthy y seis tamaños responsive aprobados. Otros contenedores
 y previews sin intervención. Informe y rollback: [DEPLOY_8082.md](features/ECHO_CHAMPION_INSIGHTS_01/DEPLOY_8082.md).
+
+## ECHO-CHAMPION-ITEMS-02 — 2026-12-11
+
+Nueva rama apilada sobre #160: objetos separados en inicio reconstruido0–120s,
+botas compradas, trinkets usados y objetos finales verificables. Misma estadística
+compartida, filtros y caché. Sin Riot, DDL ni cambios de captura. Ejemplo real
+Veigar MID420:70 observaciones,57 inicios y62 historiales de botas cubiertos.
+Preview independiente18135/API18136 solo lectura; entornos compartidos intactos.
+254 unitarias,133 integraciones,152 frontend y seis viewports aprobados.
+[Contrato, SQL, decisiones y capturas](features/ECHO_CHAMPION_ITEMS_02/README.md).

@@ -7,7 +7,10 @@ public sealed record ItemAggregate(int ItemId, string Kind, int Games, int Wins)
 public sealed record MatchupAggregate(int ChampionId, string ChampionName, string Role, int Games, int Wins);
 public sealed record ChampionInsightsData(int ChampionId, string ChampionName, string Role, int Games, int Wins, int DistinctMatches,
     string? Patch, int? QueueId, string? Region, int RuneObservations, int ItemObservations, int MatchupObservations,
-    IReadOnlyList<RuneAggregate> Runes, IReadOnlyList<ItemAggregate> Items, IReadOnlyList<MatchupAggregate> Matchups);
+    IReadOnlyList<RuneAggregate> Runes, IReadOnlyList<ItemAggregate> Items, IReadOnlyList<MatchupAggregate> Matchups)
+{
+    public EquipmentData? Equipment { get; init; }
+}
 public interface IChampionInsightsDataSource
 {
     Task<ChampionInsightsData> ReadAsync(ChampionInsightsQuery query, CancellationToken cancellationToken);
@@ -20,7 +23,14 @@ public sealed record MatchupInsight(int ChampionId, string ChampionName, string 
 public sealed record InsightsCoverage(int Observations, int TotalObservations, int Groups, bool Complete);
 public sealed record InsightsSection<T>(string Status, InsightsCoverage Coverage, IReadOnlyList<T> Entries);
 public sealed record ChampionInsightsReport(InsightsContext Context, TierChampion Summary, int DistinctMatches,
-    InsightsSection<RuneInsight> Runes, InsightsSection<ItemInsight> Items, InsightsSection<MatchupInsight> Matchups);
+    InsightsSection<RuneInsight> Runes, InsightsSection<ItemInsight> Items, InsightsSection<MatchupInsight> Matchups)
+{
+    public int StartingWindowSeconds { get; init; } = 120;
+    public EquipmentSection<StartingBuildInsight> StartingBuilds { get; init; } = null!;
+    public EquipmentSection<EquipmentItemInsight> Boots { get; init; } = null!;
+    public EquipmentSection<EquipmentItemInsight> Trinkets { get; init; } = null!;
+    public EquipmentSection<EquipmentItemInsight> FinalItems { get; init; } = null!;
+}
 
 public static class ChampionInsightsStatistics
 {
@@ -44,8 +54,16 @@ public static class ChampionInsightsStatistics
         var matchups = data.Matchups.Select(x => new MatchupInsight(x.ChampionId, x.ChampionName, x.Role, Results(x.Games, x.Wins), x.Games == 0 ? 0 : 100d * (x.Games - x.Wins) / x.Games))
             .Where(x => x.Results.WinRate < 50).OrderBy(x => x.Results.WilsonUpper95).ThenBy(x => x.Results.WinRate)
             .ThenByDescending(x => x.Results.Games).ThenBy(x => x.ChampionId).ThenBy(x => x.Role, StringComparer.Ordinal).Take(5).ToArray();
+        var equipment = ChampionEquipmentStatistics.Calculate(data.Equipment, data.Patch, data.Games);
         return new(new(data.ChampionId, data.Role, data.Patch, data.QueueId, data.Region, generatedAt), Champion(data.Games, data.Wins), data.DistinctMatches,
             Section(runes, data.RuneObservations, data.Runes.Count), Section(items, data.ItemObservations, data.Items.Count),
-            Section(matchups, data.MatchupObservations, data.Matchups.Count));
+            Section(matchups, data.MatchupObservations, data.Matchups.Count))
+        {
+            StartingWindowSeconds = equipment.StartingWindowSeconds,
+            StartingBuilds = equipment.StartingBuilds,
+            Boots = equipment.Boots,
+            Trinkets = equipment.Trinkets,
+            FinalItems = equipment.FinalItems
+        };
     }
 }

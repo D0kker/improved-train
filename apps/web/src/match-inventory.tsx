@@ -13,12 +13,15 @@ export type ItemCatalog = Record<string, Item>;
 
 const itemCatalogRequests = new Map<string, Promise<ItemCatalog>>();
 
-function requestItemCatalog(locale: string): Promise<ItemCatalog> {
-  const key = `schema=2:${locale}`;
+function requestItemCatalog(
+  locale: string,
+  version?: string,
+): Promise<ItemCatalog> {
+  const key = `schema=2:${locale}:${version ?? "default"}`;
   const pending = itemCatalogRequests.get(key);
   if (pending) return pending;
   const request = fetch(
-    `/api/assets/item-catalog?locale=${encodeURIComponent(locale)}&schema=2`,
+    `/api/assets/item-catalog?locale=${encodeURIComponent(locale)}&schema=2${version ? `&version=${encodeURIComponent(version)}` : ""}`,
   )
     .then((response) => {
       if (!response.ok) throw new Error("catalog unavailable");
@@ -32,7 +35,12 @@ function requestItemCatalog(locale: string): Promise<ItemCatalog> {
   return request;
 }
 
-export function useItemCatalog(locale: string, enabled: boolean) {
+export function useItemCatalog(
+  locale: string,
+  enabled: boolean,
+  version?: string,
+) {
+  const requestKey = `${locale}:${version ?? "default"}`;
   const [loaded, setLoaded] = useState<{
     locale: string;
     items: ItemCatalog;
@@ -40,18 +48,18 @@ export function useItemCatalog(locale: string, enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
     let active = true;
-    void requestItemCatalog(locale)
+    void requestItemCatalog(locale, version)
       .then((items) => {
-        if (active) setLoaded({ locale, items });
+        if (active) setLoaded({ locale: requestKey, items });
       })
       .catch(() => {
-        if (active) setLoaded({ locale, items: {} });
+        if (active) setLoaded({ locale: requestKey, items: {} });
       });
     return () => {
       active = false;
     };
-  }, [enabled, locale]);
-  return loaded?.locale === locale ? loaded.items : null;
+  }, [enabled, locale, version, requestKey]);
+  return loaded?.locale === requestKey ? loaded.items : null;
 }
 
 function Slot({

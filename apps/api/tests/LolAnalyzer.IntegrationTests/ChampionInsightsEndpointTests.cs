@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using LolAnalyzer.Application.Champions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -60,6 +61,34 @@ public sealed class ChampionInsightsEndpointTests
         if (mode == "empty")
         { var result = await response.Content.ReadFromJsonAsync<ChampionInsightsReport>(TestContext.Current.CancellationToken); Assert.Empty(result!.Items.Entries); Assert.Equal(0, result.Summary.Games); }
     }
+    [Fact]
+    public async Task EquipmentContractIsAdditiveIndependentAndCachedPerContext()
+    {
+        await using var factory = new Factory("equipment");
+        var client = factory.CreateClient();
+        var path = "/api/v1/champions/1/insights?role=MIDDLE&patch=16.24&queueId=420&region=la1";
+        var result = (await client.GetFromJsonAsync<ChampionInsightsReport>(path, TestContext.Current.CancellationToken))!;
+        Assert.Equal(120, result.StartingWindowSeconds);
+        Assert.Equal(1, result.StartingBuilds.Coverage.EligibleObservations);
+        Assert.Equal(2, result.StartingBuilds.Entries[0].Items.Single(x => x.ItemId == 2003).Quantity);
+        Assert.Equal(100, result.Boots.Entries[0].FrequencyPercent);
+        Assert.Equal(3, result.Trinkets.Entries.Count);
+        Assert.Equal(0, result.Trinkets.Entries.Single(x => x.ItemId == 3364).Results.Games);
+        Assert.Equal(3031, Assert.Single(result.FinalItems.Entries).ItemId);
+        Assert.Equal("verified_purchase", result.Boots.ObservationType);
+        Assert.Equal("final_inventory", result.FinalItems.ObservationType);
+        Assert.Equal(result.Summary.WilsonLower95, result.FinalItems.Entries[0].Results.WilsonLower95);
+        await client.GetAsync(path, TestContext.Current.CancellationToken);
+        Assert.Equal(1, factory.Source.Reads);
+        await client.GetAsync(path.Replace("region=la1", "region=na1", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+        await client.GetAsync(path.Replace("queueId=420", "queueId=400", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+        Assert.Equal(3, factory.Source.Reads);
+        var json = await client.GetStringAsync(path, TestContext.Current.CancellationToken);
+        Assert.DoesNotContain("initialEvents", json, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("purchasedItemIds", json, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("participantId", json, StringComparison.OrdinalIgnoreCase);
+    }
+
     private sealed class Factory(string mode = "ok") : WebApplicationFactory<Program>
     {
         public Source Source { get; } = new(mode);
@@ -73,7 +102,16 @@ public sealed class ChampionInsightsEndpointTests
             cancellationToken.ThrowIfCancellationRequested(); Reads++;
             if (mode == "connection") throw new Npgsql.NpgsqlException("controlled unavailable");
             if (mode == "timeout") throw new TimeoutException(); if (mode == "cancel") throw new OperationCanceledException();
-            return Task.FromResult(new ChampionInsightsData(query.ChampionId, "Annie", query.Role, mode == "empty" ? 0 : 1, mode == "empty" ? 0 : 1, mode == "empty" ? 0 : 1, query.Patch, query.QueueId, query.Region, 0, 0, 0, [], [], []));
+            var equipment = mode == "equipment" ? new EquipmentData([
+                new(1001, "Boots", "16.24.1", "component_or_upgradeable", []),
+                new(3006, "Boots complete", "16.24.1", "terminal_recipe_item", [1001]),
+                new(1055, "Starter", "16.24.1", "standalone", []), new(2003, "Potion", "16.24.1", "consumable", []),
+                new(3031, "Complete", "16.24.1", "terminal_recipe_item", [1036]),
+                new(3340, "Ward", "16.24.1", "trinket", []), new(3363, "Far", "16.24.1", "trinket", []), new(3364, "Lens", "16.24.1", "trinket", [])
+            ], [new(true, true, true, true, JsonSerializer.SerializeToElement(new[] { 3031, 3031, 3006, 3340, 0, 0, 0 }),
+                [new(1000, 1, "ITEM_PURCHASED", 1055, null, null, false), new(1000, 2, "ITEM_PURCHASED", 2003, null, null, false), new(1000, 3, "ITEM_PURCHASED", 2003, null, null, false)],
+                [3006], [])], 120) : null;
+            return Task.FromResult(new ChampionInsightsData(query.ChampionId, "Annie", query.Role, mode == "empty" ? 0 : 1, mode == "empty" ? 0 : 1, mode == "empty" ? 0 : 1, query.Patch, query.QueueId, query.Region, 0, 0, 0, [], [], []) { Equipment = equipment });
         }
     }
 }

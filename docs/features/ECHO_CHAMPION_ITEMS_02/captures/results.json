@@ -1,0 +1,182 @@
+[
+  {
+    "width": 1672,
+    "height": 941,
+    "overflow": false,
+    "overlap": false,
+    "small": [],
+    "titles": [
+      "Inicio de partida",
+      "Botas",
+      "Trinkets",
+      "Objetos finales más usados"
+    ],
+    "openingColumns": 2,
+    "rows": [
+      2,
+      2,
+      3,
+      8
+    ],
+    "icons": 17,
+    "quantities": [
+      "×2"
+    ],
+    "mint": "rgb(97, 226, 180)",
+    "gold": "rgb(232, 197, 106)",
+    "oldTitle": false,
+    "keyboardNavigation": true,
+    "backFilters": true,
+    "apiFrequencies": true
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "overflow": false,
+    "overlap": false,
+    "small": [],
+    "titles": [
+      "Inicio de partida",
+      "Botas",
+      "Trinkets",
+      "Objetos finales más usados"
+    ],
+    "openingColumns": 2,
+    "rows": [
+      2,
+      2,
+      3,
+      8
+    ],
+    "icons": 17,
+    "quantities": [
+      "×2"
+    ],
+    "mint": "rgb(97, 226, 180)",
+    "gold": "rgb(232, 197, 106)",
+    "oldTitle": false,
+    "keyboardNavigation": true,
+    "backFilters": true,
+    "apiFrequencies": true
+  },
+  {
+    "width": 1366,
+    "height": 768,
+    "overflow": false,
+    "overlap": false,
+    "small": [],
+    "titles": [
+      "Inicio de partida",
+      "Botas",
+      "Trinkets",
+      "Objetos finales más usados"
+    ],
+    "openingColumns": 2,
+    "rows": [
+      2,
+      2,
+      3,
+      8
+    ],
+    "icons": 17,
+    "quantities": [
+      "×2"
+    ],
+    "mint": "rgb(97, 226, 180)",
+    "gold": "rgb(232, 197, 106)",
+    "oldTitle": false,
+    "keyboardNavigation": true,
+    "backFilters": true,
+    "apiFrequencies": true
+  },
+  {
+    "width": 1024,
+    "height": 768,
+    "overflow": false,
+    "overlap": false,
+    "small": [],
+    "titles": [
+      "Inicio de partida",
+      "Botas",
+      "Trinkets",
+      "Objetos finales más usados"
+    ],
+    "openingColumns": 1,
+    "rows": [
+      2,
+      2,
+      3,
+      8
+    ],
+    "icons": 17,
+    "quantities": [
+      "×2"
+    ],
+    "mint": "rgb(97, 226, 180)",
+    "gold": "rgb(232, 197, 106)",
+    "oldTitle": false,
+    "keyboardNavigation": true,
+    "backFilters": true,
+    "apiFrequencies": true
+  },
+  {
+    "width": 768,
+    "height": 1024,
+    "overflow": false,
+    "overlap": false,
+    "small": [],
+    "titles": [
+      "Inicio de partida",
+      "Botas",
+      "Trinkets",
+      "Objetos finales más usados"
+    ],
+    "openingColumns": 1,
+    "rows": [
+      2,
+      2,
+      3,
+      8
+    ],
+    "icons": 17,
+    "quantities": [
+      "×2"
+    ],
+    "mint": "rgb(97, 226, 180)",
+    "gold": "rgb(232, 197, 106)",
+    "oldTitle": false,
+    "keyboardNavigation": true,
+    "backFilters": true,
+    "apiFrequencies": true
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "overflow": false,
+    "overlap": false,
+    "small": [],
+    "titles": [
+      "Inicio de partida",
+      "Botas",
+      "Trinkets",
+      "Objetos finales más usados"
+    ],
+    "openingColumns": 1,
+    "rows": [
+      2,
+      2,
+      3,
+      8
+    ],
+    "icons": 17,
+    "quantities": [
+      "×2"
+    ],
+    "mint": "rgb(97, 226, 180)",
+    "gold": "rgb(232, 197, 106)",
+    "oldTitle": false,
+    "keyboardNavigation": true,
+    "backFilters": true,
+    "apiFrequencies": true
+  }
+]

@@ -385,3 +385,60 @@ test("item catalog and sprite routes validate names and serve shared sprites", a
   );
   assert.match(urls.at(-1)!, /\/img\/sprite\/item0.png$/);
 });
+
+test("versioned item catalog and sprites use the exact validated patch asset version", async () => {
+  const requests: string[] = [];
+  globalThis.fetch = async (input) => {
+    requests.push(String(input));
+    if (String(input).endsWith("item.json"))
+      return new Response(JSON.stringify({ data: {} }));
+    return new Response(new Uint8Array([137, 80, 78, 71]), {
+      headers: { "content-type": "image/png" },
+    });
+  };
+  assert.equal(
+    (
+      await catalog(
+        new Request(
+          "http://localhost/api/assets/item-catalog?locale=es&version=16.24.1",
+        ),
+      )
+    ).status,
+    200,
+  );
+  assert.equal(
+    (
+      await sprite(
+        new Request(
+          "http://localhost/api/assets/item-sprites/item0.png?version=16.24.1",
+        ),
+        { params: Promise.resolve({ sprite: "item0.png" }) },
+      )
+    ).status,
+    200,
+  );
+  assert.ok(requests.every((x) => x.includes("/16.24.1/")));
+  const before = requests.length;
+  assert.equal(
+    (
+      await catalog(
+        new Request(
+          "http://localhost/api/assets/item-catalog?version=https://bad.example",
+        ),
+      )
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await sprite(
+        new Request(
+          "http://localhost/api/assets/item-sprites/item0.png?version=../bad",
+        ),
+        { params: Promise.resolve({ sprite: "item0.png" }) },
+      )
+    ).status,
+    400,
+  );
+  assert.equal(requests.length, before);
+});

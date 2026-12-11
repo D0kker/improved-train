@@ -549,3 +549,11 @@ Las secciones siguientes conservan hitos históricos. Sus referencias a EF, Redi
 - [x] Recuperar 13 timelines reales, sin duplicados; cola pendiente cero.
 - [x] Preservar frames/posición y consultar ledger con undo, recetas e inventario.
 - [x] Validar migración 005, pruebas aisladas y despliegue exclusivo 8082.
+
+## ECHO-CHAMPION-ITEMS-02
+
+- [x] Investigar corpus/catálogos y documentar reglas antes del SQL definitivo.
+- [x] Equipamiento2/2/3/8, denominadores separados, reconstrucción y cantidades.
+- [x] UI ES/EN/PT-BR, compatibilidad y pruebas backend/frontend/SQL.
+- [x] Preview solo lectura, EXPLAIN y seis resoluciones con capturas.
+- [ ] Revisión del Product Owner mediante PR Draft apilado; sin despliegue compartido.

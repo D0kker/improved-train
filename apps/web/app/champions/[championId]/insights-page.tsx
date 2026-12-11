@@ -4,7 +4,10 @@ import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { SiteHeader } from "@/src/site-header";
 import { ChampionIcon } from "@/src/champion-icon";
-import { useItemCatalog } from "@/src/match-inventory";
+import {
+  ChampionEquipment,
+  type ChampionEquipmentReport,
+} from "@/src/champion-equipment";
 import { queueLabel } from "@/src/format";
 import {
   Badge,
@@ -36,7 +39,7 @@ type Section<T> = {
   };
   entries: T[];
 };
-export type InsightsReport = {
+export type InsightsReport = ChampionEquipmentReport & {
   context: {
     championId: number;
     role: string;
@@ -162,7 +165,6 @@ export function ChampionInsightsPage({
   const report = current?.report;
   const error = current?.error;
   const loading = !report && !error;
-  const catalog = useItemCatalog(locale, !!report?.items.entries.length);
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
@@ -286,7 +288,7 @@ export function ChampionInsightsPage({
               </Card>
             )
           )}
-          <div className="insights-grid">
+          <div className="insights-runes-layout">
             <Card className="insights-panel">
               <SectionHeader title={t("runes")} />
               <SectionContent
@@ -331,68 +333,8 @@ export function ChampionInsightsPage({
                 </ol>
               </SectionContent>
             </Card>
-            <Card className="insights-panel">
-              <SectionHeader title={t("items")} />
-              <SectionContent
-                loading={loading}
-                error={error}
-                section={report?.items}
-                empty={t("noItems")}
-              >
-                {catalog && Object.keys(catalog).length === 0 && (
-                  <p role="status">{t("catalogUnavailable")}</p>
-                )}
-                <ol className="insights-list">
-                  {report?.items.entries.map((item) => {
-                    const asset = catalog?.[String(item.itemId)];
-                    const name =
-                      asset?.name ?? t("itemId", { id: item.itemId });
-                    const knownKind = asset?.isBoots
-                      ? "boots"
-                      : ((
-                          [
-                            "boots",
-                            "trinket",
-                            "completed",
-                            "component",
-                            "consumable",
-                            "standalone",
-                          ] as const
-                        ).find((x) => x === item.kind) ?? "unknown");
-                    return (
-                      <li key={item.itemId}>
-                        <div className="insights-item">
-                          {asset ? (
-                            <span
-                              role="img"
-                              aria-label={name}
-                              className="insights-item-icon"
-                              style={{
-                                backgroundImage: `url(/api/assets/item-sprites/${encodeURIComponent(asset.sprite)})`,
-                                backgroundPosition: `-${asset.x}px -${asset.y}px`,
-                              }}
-                            />
-                          ) : (
-                            <span
-                              className="insights-item-icon insights-item-fallback"
-                              aria-hidden="true"
-                            >
-                              ?
-                            </span>
-                          )}
-                          <strong>
-                            {name}
-                            <small>{t(`kinds.${knownKind}`)}</small>
-                          </strong>
-                        </div>
-                        <Metrics results={item.results} />
-                      </li>
-                    );
-                  })}
-                </ol>
-              </SectionContent>
-            </Card>
           </div>
+          <ChampionEquipment report={report} loading={loading} error={error} />
           <Card className="insights-panel">
             <SectionHeader
               title={t("matchups")}

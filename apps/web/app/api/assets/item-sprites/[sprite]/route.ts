@@ -1,13 +1,21 @@
 import { dataDragonVersion } from "@/src/data-dragon";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ sprite: string }> },
 ) {
   const { sprite } = await context.params;
   if (!/^item\d{1,2}\.png$/.test(sprite))
     return new Response(null, { status: 404 });
-  const version = dataDragonVersion(process.env.DATA_DRAGON_VERSION);
+  const requestedVersion = new URL(request.url).searchParams.get("version");
+  if (
+    requestedVersion !== null &&
+    !/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(requestedVersion)
+  )
+    return new Response(null, { status: 400 });
+  const version = dataDragonVersion(
+    requestedVersion ?? process.env.DATA_DRAGON_VERSION,
+  );
   try {
     const response = await fetch(
       `https://ddragon.leagueoflegends.com/cdn/${version}/img/sprite/${sprite}`,

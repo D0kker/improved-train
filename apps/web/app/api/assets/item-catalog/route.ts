@@ -16,7 +16,15 @@ export async function GET(request: Request) {
   const requested = new URL(request.url).searchParams.get("locale");
   const locale =
     requested === "en" ? "en_US" : requested === "pt-BR" ? "pt_BR" : "es_MX";
-  const version = dataDragonVersion(process.env.DATA_DRAGON_VERSION);
+  const requestedVersion = new URL(request.url).searchParams.get("version");
+  if (
+    requestedVersion !== null &&
+    !/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(requestedVersion)
+  )
+    return new Response(null, { status: 400 });
+  const version = dataDragonVersion(
+    requestedVersion ?? process.env.DATA_DRAGON_VERSION,
+  );
   try {
     const response = await fetch(
       `https://ddragon.leagueoflegends.com/cdn/${version}/data/${locale}/item.json`,

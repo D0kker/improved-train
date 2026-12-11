@@ -12,7 +12,7 @@ internal static partial class ChampionInsightsEndpoint
     {
         services.AddSingleton<ChampionInsightsCache>();
         services.AddSingleton<IChampionInsightsDataSource>(sp => sp.GetService<NpgsqlDataSource>() is { } pool
-            ? new PostgreSqlChampionInsightsDataSource(pool) : new UnavailableSource());
+            ? new PostgreSqlChampionInsightsDataSource(pool, sp.GetRequiredService<IConfiguration>().GetValue("ChampionInsights:StartingWindowSeconds", 120)) : new UnavailableSource());
     }
     public static void MapChampionInsights(this WebApplication app) => app.MapGet("/api/v1/champions/{championId:int}/insights", async Task<IResult> (
         int championId, HttpRequest request, IChampionInsightsDataSource source, ChampionInsightsCache cache, IConfiguration configuration, CancellationToken token) =>
