@@ -435,6 +435,25 @@ test("equipment has four ordered groups, preserves quantities and displays backe
     3,
   );
   assert.equal(block.querySelectorAll(".equipment-final-list > li").length, 8);
+  assert.deepEqual(
+    [...block.querySelectorAll(".equipment-final-group")].map((group) => [
+      group.querySelector("h3")?.textContent,
+      group.querySelectorAll("li").length,
+    ]),
+    [
+      ["Objetos principales", 3],
+      ["Objetos situacionales", 5],
+    ],
+  );
+  const compact = block.querySelectorAll(".equipment-metrics-compact");
+  assert.equal(compact.length, 7);
+  for (const metrics of compact) {
+    assert.equal(
+      metrics.querySelectorAll(".equipment-sample, .tier-wilson").length,
+      0,
+    );
+    assert.ok(metrics.querySelector(".tier-winrate"));
+  }
   assert.ok(screen.getByText("×2"));
   assert.equal(
     block.querySelectorAll(".equipment-final-list .equipment-frequency")[0]
@@ -536,10 +555,7 @@ test("zero-observation trinkets remain visible without invented rates", async ()
     assert.ok(
       entry.querySelector(".tier-winrate")?.textContent?.startsWith("—"),
     );
-    assert.ok(
-      entry.querySelector(".tier-wilson")?.textContent?.startsWith("—"),
-    );
-    assert.match(entry.textContent!, /0 partidas/);
+    assert.equal(entry.querySelector(".tier-wilson, .equipment-sample"), null);
     assert.match(entry.textContent!, /Sin datos/);
   }
 });

@@ -86,6 +86,15 @@ try {
         titles: panels.map((e) => e.querySelector("h2,h3").textContent),
         openingColumns: grid.gridTemplateColumns.split(" ").length,
         rows: panels.map((e) => e.querySelectorAll("ol > li").length),
+        finalGroups: [...document.querySelectorAll(".equipment-final-group")].map(
+          (group) => group.querySelectorAll("li").length,
+        ),
+        bootColumns: getComputedStyle(
+          document.querySelector(".equipment-boots-list"),
+        ).gridTemplateColumns.split(" ").length,
+        compactExtraMetrics: document.querySelectorAll(
+          ".equipment-metrics-compact :is(.equipment-sample, .tier-wilson)",
+        ).length,
         icons: document.querySelectorAll(".champion-equipment [role=img]")
           .length,
         quantities: [...document.querySelectorAll(".equipment-quantity")].map(
@@ -107,6 +116,9 @@ try {
       check.overlap ||
       check.small.length ||
       check.rows.join() != [2, 2, 3, 8].join() ||
+      check.finalGroups.join() !== "3,5" ||
+      check.bootColumns !== 2 ||
+      check.compactExtraMetrics ||
       check.icons < 15 ||
       check.oldTitle ||
       errors.length ||

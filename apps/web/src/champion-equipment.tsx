@@ -105,10 +105,12 @@ function EquipmentMetrics({
   entry,
   frequency,
   eligible,
+  detailed = false,
 }: {
   entry: { frequencyPercent: number; results: EquipmentResults };
   frequency: string;
   eligible: number;
+  detailed?: boolean;
 }) {
   const t = useTranslations("insights");
   const tier = useTranslations("tierList");
@@ -117,7 +119,9 @@ function EquipmentMetrics({
     `${n.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
   const hasResults = entry.results.games > 0;
   return (
-    <div className="equipment-metrics">
+    <div
+      className={`equipment-metrics${detailed ? "" : " equipment-metrics-compact"}`}
+    >
       <strong className="equipment-frequency">
         {eligible > 0 ? pct(entry.frequencyPercent) : "—"}
         <small>{frequency}</small>
@@ -126,21 +130,26 @@ function EquipmentMetrics({
         {hasResults ? pct(entry.results.winRate) : "—"}
         <small>{tier("winRate")}</small>
       </strong>
-      <span className="equipment-sample">
-        {t("games", { count: entry.results.games })}
-        <small>
-          {hasResults
-            ? t("record", {
-                wins: entry.results.wins,
-                losses: entry.results.losses,
-              })
-            : t("equipmentNoData")}
-        </small>
-      </span>
-      <strong className="tier-wilson">
-        {hasResults ? pct(entry.results.wilsonLower95) : "—"}
-        <small>{t("score")}</small>
-      </strong>
+      {!hasResults && !detailed && <small>{t("equipmentNoData")}</small>}
+      {detailed && (
+        <>
+          <span className="equipment-sample">
+            {t("games", { count: entry.results.games })}
+            <small>
+              {hasResults
+                ? t("record", {
+                    wins: entry.results.wins,
+                    losses: entry.results.losses,
+                  })
+                : t("equipmentNoData")}
+            </small>
+          </span>
+          <strong className="tier-wilson">
+            {hasResults ? pct(entry.results.wilsonLower95) : "—"}
+            <small>{t("score")}</small>
+          </strong>
+        </>
+      )}
     </div>
   );
 }
@@ -235,9 +244,11 @@ export function ChampionEquipment({
     section: EquipmentSection<EquipmentEntry> | undefined,
     frequency: string,
     className = "",
+    entries = section?.entries ?? [],
+    detailed = false,
   ) => (
     <ol className={`insights-list equipment-list ${className}`}>
-      {section?.entries.map((entry) => (
+      {entries.map((entry) => (
         <li key={entry.itemId}>
           <ItemIdentity item={entry} />
           {(entry.stage === "upgraded" || entry.stage === "upgrade") && (
@@ -247,6 +258,7 @@ export function ChampionEquipment({
             entry={entry}
             frequency={frequency}
             eligible={section?.coverage.eligibleObservations ?? 0}
+            detailed={detailed}
           />
         </li>
       ))}
@@ -300,7 +312,11 @@ export function ChampionEquipment({
           loading={loading}
           error={error}
         >
-          {itemList(report?.boots, t("equipmentPurchase"))}
+          {itemList(
+            report?.boots,
+            t("equipmentPurchase"),
+            "equipment-boots-list",
+          )}
         </EquipmentPanel>
       </div>
       <EquipmentPanel
@@ -325,10 +341,34 @@ export function ChampionEquipment({
         error={error}
         className="equipment-finals"
       >
-        {itemList(
-          report?.finalItems,
-          t("equipmentAppearance"),
-          "equipment-final-list",
+        {(
+          [
+            {
+              label: "coreBuild",
+              entries: report?.finalItems.entries.slice(0, 3),
+            },
+            {
+              label: "situationalItems",
+              entries: report?.finalItems.entries.slice(3, 8),
+            },
+          ] as const
+        ).map(({ label, entries }) =>
+          entries?.length ? (
+            <section
+              key={label}
+              className="equipment-final-group"
+              aria-labelledby={label}
+            >
+              <h3 id={label}>{t(label)}</h3>
+              {itemList(
+                report?.finalItems,
+                t("equipmentAppearance"),
+                "equipment-final-list",
+                entries,
+                true,
+              )}
+            </section>
+          ) : null,
         )}
       </EquipmentPanel>
     </section>

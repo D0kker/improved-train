@@ -11,6 +11,8 @@ const es = {
     boots: "Botas",
     trinkets: "Trinkets",
     finalItems: "Objetos finales más usados",
+    coreBuild: "Objetos principales",
+    situationalItems: "Objetos situacionales",
     startingDescription:
       "Combinaciones reconstruidas al segundo {seconds}, sin trinkets. Conserva las cantidades y descuenta compras deshechas y objetos retirados.",
     bootsDescription:
@@ -556,6 +558,8 @@ const en = {
     boots: "Boots",
     trinkets: "Trinkets",
     finalItems: "Most used final items",
+    coreBuild: "Core build",
+    situationalItems: "Situational items",
     startingDescription:
       "Combinations reconstructed at {seconds} seconds, excluding trinkets. Preserves quantities and accounts for undone purchases and removed items.",
     bootsDescription:
@@ -1087,6 +1091,8 @@ const ptBR = {
     boots: "Botas",
     trinkets: "Trinkets",
     finalItems: "Itens finais mais usados",
+    coreBuild: "Itens principais",
+    situationalItems: "Itens situacionais",
     startingDescription:
       "Combinações reconstruídas aos {seconds} segundos, sem trinkets. Preserva quantidades e considera compras desfeitas e itens removidos.",
     bootsDescription:
