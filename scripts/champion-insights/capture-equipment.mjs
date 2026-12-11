@@ -77,7 +77,7 @@ try {
         })
         .map((e) => e.textContent);
       const grid = getComputedStyle(
-        document.querySelector(".equipment-opening"),
+        document.querySelector(".equipment-accessories"),
       );
       return {
         overflow: document.documentElement.scrollWidth > innerWidth,
@@ -85,10 +85,19 @@ try {
         small,
         titles: panels.map((e) => e.querySelector("h2,h3").textContent),
         openingColumns: grid.gridTemplateColumns.split(" ").length,
+        startingColumns: getComputedStyle(
+          document.querySelector(".equipment-starting-list"),
+        ).gridTemplateColumns.split(" ").length,
+        coreColumns: getComputedStyle(
+          document.querySelector(".equipment-core-list"),
+        ).gridTemplateColumns.split(" ").length,
+        situationalColumns: getComputedStyle(
+          document.querySelector(".equipment-situational-list"),
+        ).gridTemplateColumns.split(" ").length,
         rows: panels.map((e) => e.querySelectorAll("ol > li").length),
-        finalGroups: [...document.querySelectorAll(".equipment-final-group")].map(
-          (group) => group.querySelectorAll("li").length,
-        ),
+        finalGroups: [
+          ...document.querySelectorAll(".equipment-final-group"),
+        ].map((group) => group.querySelectorAll("li").length),
         bootColumns: getComputedStyle(
           document.querySelector(".equipment-boots-list"),
         ).gridTemplateColumns.split(" ").length,
@@ -102,9 +111,6 @@ try {
         ),
         mint: getComputedStyle(
           document.querySelector(".equipment-metrics .tier-winrate"),
-        ).color,
-        gold: getComputedStyle(
-          document.querySelector(".equipment-metrics .tier-wilson"),
         ).color,
         oldTitle: document
           .querySelector("main")
@@ -123,7 +129,9 @@ try {
       check.oldTitle ||
       errors.length ||
       check.mint !== "rgb(97, 226, 180)" ||
-      check.gold !== "rgb(232, 197, 106)" ||
+      check.startingColumns !== (width > 600 ? 2 : 1) ||
+      check.coreColumns !== (width > 600 ? 3 : 1) ||
+      check.situationalColumns !== (width > 1100 ? 5 : width > 600 ? 3 : 1) ||
       (width > 1100 ? check.openingColumns !== 2 : check.openingColumns !== 1)
     )
       throw Error(JSON.stringify({ width, ...check, errors }));

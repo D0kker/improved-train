@@ -105,12 +105,10 @@ function EquipmentMetrics({
   entry,
   frequency,
   eligible,
-  detailed = false,
 }: {
   entry: { frequencyPercent: number; results: EquipmentResults };
   frequency: string;
   eligible: number;
-  detailed?: boolean;
 }) {
   const t = useTranslations("insights");
   const tier = useTranslations("tierList");
@@ -119,9 +117,7 @@ function EquipmentMetrics({
     `${n.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
   const hasResults = entry.results.games > 0;
   return (
-    <div
-      className={`equipment-metrics${detailed ? "" : " equipment-metrics-compact"}`}
-    >
+    <div className="equipment-metrics equipment-metrics-compact">
       <strong className="equipment-frequency">
         {eligible > 0 ? pct(entry.frequencyPercent) : "—"}
         <small>{frequency}</small>
@@ -130,26 +126,7 @@ function EquipmentMetrics({
         {hasResults ? pct(entry.results.winRate) : "—"}
         <small>{tier("winRate")}</small>
       </strong>
-      {!hasResults && !detailed && <small>{t("equipmentNoData")}</small>}
-      {detailed && (
-        <>
-          <span className="equipment-sample">
-            {t("games", { count: entry.results.games })}
-            <small>
-              {hasResults
-                ? t("record", {
-                    wins: entry.results.wins,
-                    losses: entry.results.losses,
-                  })
-                : t("equipmentNoData")}
-            </small>
-          </span>
-          <strong className="tier-wilson">
-            {hasResults ? pct(entry.results.wilsonLower95) : "—"}
-            <small>{t("score")}</small>
-          </strong>
-        </>
-      )}
+      {!hasResults && <small>{t("equipmentNoData")}</small>}
     </div>
   );
 }
@@ -245,7 +222,6 @@ export function ChampionEquipment({
     frequency: string,
     className = "",
     entries = section?.entries ?? [],
-    detailed = false,
   ) => (
     <ol className={`insights-list equipment-list ${className}`}>
       {entries.map((entry) => (
@@ -258,7 +234,6 @@ export function ChampionEquipment({
             entry={entry}
             frequency={frequency}
             eligible={section?.coverage.eligibleObservations ?? 0}
-            detailed={detailed}
           />
         </li>
       ))}
@@ -272,39 +247,39 @@ export function ChampionEquipment({
           {t("catalogUnavailable")}
         </p>
       )}
-      <div className="equipment-opening">
-        <EquipmentPanel
-          title={t("startingBuilds")}
-          description={t("startingDescription", {
-            seconds: report?.startingWindowSeconds ?? 120,
-          })}
-          section={report?.startingBuilds}
-          loading={loading}
-          error={error}
-        >
-          <ol className="insights-list equipment-starting-list">
-            {report?.startingBuilds.entries.map((entry) => (
-              <li key={entry.key}>
-                <div className="equipment-starting-items">
-                  {entry.items.map((item) => (
-                    <ItemIdentity
-                      key={item.itemId}
-                      item={item}
-                      quantity={item.quantity}
-                    />
-                  ))}
-                </div>
-                <EquipmentMetrics
-                  entry={entry}
-                  frequency={t("equipmentUsage")}
-                  eligible={
-                    report?.startingBuilds.coverage.eligibleObservations ?? 0
-                  }
-                />
-              </li>
-            ))}
-          </ol>
-        </EquipmentPanel>
+      <EquipmentPanel
+        title={t("startingBuilds")}
+        description={t("startingDescription", {
+          seconds: report?.startingWindowSeconds ?? 120,
+        })}
+        section={report?.startingBuilds}
+        loading={loading}
+        error={error}
+      >
+        <ol className="insights-list equipment-starting-list">
+          {report?.startingBuilds.entries.map((entry) => (
+            <li key={entry.key}>
+              <div className="equipment-starting-items">
+                {entry.items.map((item) => (
+                  <ItemIdentity
+                    key={item.itemId}
+                    item={item}
+                    quantity={item.quantity}
+                  />
+                ))}
+              </div>
+              <EquipmentMetrics
+                entry={entry}
+                frequency={t("equipmentUsage")}
+                eligible={
+                  report?.startingBuilds.coverage.eligibleObservations ?? 0
+                }
+              />
+            </li>
+          ))}
+        </ol>
+      </EquipmentPanel>
+      <div className="equipment-accessories">
         <EquipmentPanel
           title={t("boots")}
           description={t("bootsDescription")}
@@ -318,21 +293,21 @@ export function ChampionEquipment({
             "equipment-boots-list",
           )}
         </EquipmentPanel>
+        <EquipmentPanel
+          title={t("trinkets")}
+          description={t("trinketsDescription")}
+          section={report?.trinkets}
+          loading={loading}
+          error={error}
+          className="equipment-trinkets"
+        >
+          {itemList(
+            report?.trinkets,
+            t("equipmentUsage"),
+            "equipment-trinket-list",
+          )}
+        </EquipmentPanel>
       </div>
-      <EquipmentPanel
-        title={t("trinkets")}
-        description={t("trinketsDescription")}
-        section={report?.trinkets}
-        loading={loading}
-        error={error}
-        className="equipment-trinkets"
-      >
-        {itemList(
-          report?.trinkets,
-          t("equipmentUsage"),
-          "equipment-trinket-list",
-        )}
-      </EquipmentPanel>
       <EquipmentPanel
         title={t("finalItems")}
         description={t("finalItemsDescription")}
@@ -360,12 +335,16 @@ export function ChampionEquipment({
               aria-labelledby={label}
             >
               <h3 id={label}>{t(label)}</h3>
+              {label === "coreBuild" && (
+                <p className="equipment-core-note">
+                  {t("coreBuildDescription")}
+                </p>
+              )}
               {itemList(
                 report?.finalItems,
                 t("equipmentAppearance"),
-                "equipment-final-list",
+                `equipment-final-list equipment-${label === "coreBuild" ? "core" : "situational"}-list`,
                 entries,
-                true,
               )}
             </section>
           ) : null,

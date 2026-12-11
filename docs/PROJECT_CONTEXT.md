@@ -771,3 +771,11 @@ Veigar MID420:70 observaciones,57 inicios y62 historiales de botas cubiertos.
 Preview independiente18135/API18136 solo lectura; entornos compartidos intactos.
 254 unitarias,137 integraciones,153 frontend y seis viewports aprobados.
 [Contrato, SQL, decisiones y capturas](features/ECHO_CHAMPION_ITEMS_02/README.md).
+
+## ECHO-CHAMPION-ITEMS-03
+
+Inicio ocupa el ancho completo, con dos combinaciones en escritorio. Botas y
+trinkets comparten la siguiente fila. Los objetos principales y situacionales
+se presentan en grillas de tres y hasta cinco columnas, respectivamente.
+Cada opción muestra frecuencia y Win Rate, con cobertura por sección.
+El preview privado en 18138 usa la API de lectura existente en 18136.

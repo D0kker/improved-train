@@ -426,7 +426,7 @@ test("equipment has four ordered groups, preserves quantities and displays backe
   );
   assert.equal(
     block.querySelectorAll(
-      ".equipment-opening > .equipment-panel:last-child .equipment-list > li",
+      ".equipment-accessories > .equipment-panel:first-child .equipment-list > li",
     ).length,
     2,
   );
@@ -446,7 +446,7 @@ test("equipment has four ordered groups, preserves quantities and displays backe
     ],
   );
   const compact = block.querySelectorAll(".equipment-metrics-compact");
-  assert.equal(compact.length, 7);
+  assert.equal(compact.length, 15);
   for (const metrics of compact) {
     assert.equal(
       metrics.querySelectorAll(".equipment-sample, .tier-wilson").length,
