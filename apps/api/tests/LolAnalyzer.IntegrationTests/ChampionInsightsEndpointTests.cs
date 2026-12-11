@@ -96,6 +96,7 @@ public sealed class ChampionInsightsEndpointTests
     }
     public sealed class Source(string mode) : IChampionInsightsDataSource
     {
+        private static readonly int[] EquipmentInventory = [3031, 3031, 3006, 3340, 0, 0, 0];
         public int Reads { get; private set; }
         public Task<ChampionInsightsData> ReadAsync(ChampionInsightsQuery query, CancellationToken cancellationToken)
         {
@@ -108,7 +109,7 @@ public sealed class ChampionInsightsEndpointTests
                 new(1055, "Starter", "16.24.1", "standalone", []), new(2003, "Potion", "16.24.1", "consumable", []),
                 new(3031, "Complete", "16.24.1", "terminal_recipe_item", [1036]),
                 new(3340, "Ward", "16.24.1", "trinket", []), new(3363, "Far", "16.24.1", "trinket", []), new(3364, "Lens", "16.24.1", "trinket", [])
-            ], [new(true, true, true, true, JsonSerializer.SerializeToElement(new[] { 3031, 3031, 3006, 3340, 0, 0, 0 }),
+            ], [new(true, true, true, true, JsonSerializer.SerializeToElement(EquipmentInventory),
                 [new(1000, 1, "ITEM_PURCHASED", 1055, null, null, false), new(1000, 2, "ITEM_PURCHASED", 2003, null, null, false), new(1000, 3, "ITEM_PURCHASED", 2003, null, null, false)],
                 [3006], [])], 120) : null;
             return Task.FromResult(new ChampionInsightsData(query.ChampionId, "Annie", query.Role, mode == "empty" ? 0 : 1, mode == "empty" ? 0 : 1, mode == "empty" ? 0 : 1, query.Patch, query.QueueId, query.Region, 0, 0, 0, [], [], []) { Equipment = equipment });

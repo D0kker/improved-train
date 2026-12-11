@@ -769,5 +769,5 @@ botas compradas, trinkets usados y objetos finales verificables. Misma estadíst
 compartida, filtros y caché. Sin Riot, DDL ni cambios de captura. Ejemplo real
 Veigar MID420:70 observaciones,57 inicios y62 historiales de botas cubiertos.
 Preview independiente18135/API18136 solo lectura; entornos compartidos intactos.
-254 unitarias,133 integraciones,152 frontend y seis viewports aprobados.
+254 unitarias,137 integraciones,153 frontend y seis viewports aprobados.
 [Contrato, SQL, decisiones y capturas](features/ECHO_CHAMPION_ITEMS_02/README.md).

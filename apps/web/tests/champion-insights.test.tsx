@@ -1,3 +1,4 @@
+import { ChampionEquipment } from "../src/champion-equipment";
 import "./dom-environment.ts";
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
@@ -570,5 +571,59 @@ test("a section error does not hide valid equipment statistics elsewhere", async
   assert.equal(
     document.querySelectorAll(".equipment-trinket-list > li").length,
     3,
+  );
+});
+
+test("invalid catalog version never silently substitutes another patch", async () => {
+  const requests: string[] = [];
+  globalThis.fetch = async (input) => {
+    requests.push(String(input));
+    return new Response("{}");
+  };
+  const invalid = {
+    ...report,
+    startingBuilds: {
+      ...report.startingBuilds,
+      entries: report.startingBuilds.entries.map((entry) => ({
+        ...entry,
+        items: entry.items.map((item) => ({ ...item, dataVersion: "bad" })),
+      })),
+    },
+    boots: {
+      ...report.boots,
+      entries: report.boots.entries.map((item) => ({
+        ...item,
+        dataVersion: "bad",
+      })),
+    },
+    trinkets: {
+      ...report.trinkets,
+      entries: report.trinkets.entries.map((item) => ({
+        ...item,
+        dataVersion: "bad",
+      })),
+    },
+    finalItems: {
+      ...report.finalItems,
+      entries: report.finalItems.entries.map((item) => ({
+        ...item,
+        dataVersion: "bad",
+      })),
+    },
+  };
+  render(
+    <NextIntlClientProvider locale="es" messages={messages.es}>
+      <ChampionEquipment report={invalid} loading={false} />
+    </NextIntlClientProvider>,
+  );
+  await screen.findByText("Objeto #3031");
+  assert.equal(requests.length, 0);
+  assert.equal(
+    document.querySelectorAll('.champion-equipment [role="img"]').length,
+    0,
+  );
+  assert.equal(
+    document.querySelectorAll(".equipment-final-list > li").length,
+    1,
   );
 });

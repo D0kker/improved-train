@@ -104,8 +104,9 @@ justifica índices adicionales. Plan detallado en artefactos locales privados.
 
 ## Validación
 
-- .NET restore/build Release,254 unitarias y133 integraciones aprobadas.
-  Dos y diez harness opt-in omitidos; ninguna prueba llamó a Riot.
+- .NET restore/build Release,254 unitarias y137 integraciones aprobadas.
+  PostgreSQL efímero habilitado para la suite de integración.
+  Dos y siete harness opt-in omitidos; ninguna prueba llamó a Riot.
 - SQL exacto contra VALUES dentro de `BEGIN READ ONLY`: filtros y corpus,
   pociones, undo, ventana, botas cambiadas, trinkets, inventarios duplicados,
   ausencia de timeline y catálogo. Incluido en CI con PostgreSQL efímero.
@@ -113,7 +114,7 @@ justifica índices adicionales. Plan detallado en artefactos locales privados.
   ventana configurable, IDs desconocidos, inventarios malformados, denominadores,
   ceros, límites2/2/3/8, popularidad antes que WR y Wilson compartido.
 - Contrato HTTP, privacidad, caché por contexto y fallos/cancelación cubiertos.
-- Frontend152 pruebas, lint, type-check y build aprobados.
+- Frontend153 pruebas, lint, type-check y build aprobados.
 - Formato .NET y Prettier de archivos cambiados correctos. El check Prettier
   global detecta nueve archivos preexistentes no modificados (ver VALIDATION.md).
 - Seis viewports:1672×941,1440×900,1366×768,1024×768,768×1024,390×844;

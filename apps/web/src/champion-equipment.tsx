@@ -65,7 +65,7 @@ function ItemIdentity({
   const version = /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(item.dataVersion)
     ? item.dataVersion
     : undefined;
-  const catalog = useItemCatalog(locale, true, version);
+  const catalog = useItemCatalog(locale, !!version, version);
   const asset = catalog?.[String(item.itemId)];
   const name = asset?.name ?? t("itemId", { id: item.itemId });
   return (
@@ -221,11 +221,15 @@ export function ChampionEquipment({
 }) {
   const t = useTranslations("insights");
   const locale = useLocale();
-  const version =
+  const rawVersion =
     report?.startingBuilds.entries[0]?.items[0]?.dataVersion ??
     report?.finalItems.entries[0]?.dataVersion ??
     report?.boots.entries[0]?.dataVersion ??
     report?.trinkets.entries[0]?.dataVersion;
+  const version =
+    rawVersion && /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(rawVersion)
+      ? rawVersion
+      : undefined;
   const catalog = useItemCatalog(locale, !!version, version);
   const itemList = (
     section: EquipmentSection<EquipmentEntry> | undefined,
