@@ -1,0 +1,101 @@
+{
+  "viewports": [
+    {
+      "width": 1672,
+      "height": 941,
+      "bodyOverflow": false,
+      "abilitiesAligned": true,
+      "cardColumns": 3,
+      "equipmentPanels": 4,
+      "keys": [
+        "P",
+        "Q",
+        "W",
+        "E",
+        "R"
+      ],
+      "tooltips": "keyboard and hover"
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "bodyOverflow": false,
+      "abilitiesAligned": true,
+      "cardColumns": 3,
+      "equipmentPanels": 4,
+      "keys": [
+        "P",
+        "Q",
+        "W",
+        "E",
+        "R"
+      ],
+      "tooltips": "keyboard and hover"
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "bodyOverflow": false,
+      "abilitiesAligned": true,
+      "cardColumns": 3,
+      "equipmentPanels": 4,
+      "keys": [
+        "P",
+        "Q",
+        "W",
+        "E",
+        "R"
+      ],
+      "tooltips": "keyboard and hover"
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "bodyOverflow": false,
+      "abilitiesAligned": true,
+      "cardColumns": 1,
+      "equipmentPanels": 4,
+      "keys": [
+        "P",
+        "Q",
+        "W",
+        "E",
+        "R"
+      ],
+      "tooltips": "keyboard and hover"
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "bodyOverflow": false,
+      "abilitiesAligned": true,
+      "cardColumns": 1,
+      "equipmentPanels": 4,
+      "keys": [
+        "P",
+        "Q",
+        "W",
+        "E",
+        "R"
+      ],
+      "tooltips": "keyboard and hover"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "bodyOverflow": false,
+      "abilitiesAligned": true,
+      "cardColumns": 1,
+      "equipmentPanels": 4,
+      "keys": [
+        "P",
+        "Q",
+        "W",
+        "E",
+        "R"
+      ],
+      "tooltips": "touch"
+    }
+  ],
+  "catalogFailure": "passed"
+}

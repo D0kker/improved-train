@@ -176,6 +176,15 @@ revisión. El contenedor/API anterior permanece preservado para rollback.
 
 # Contexto vivo del proyecto
 
+## ECHO-CHAMPION-ABILITIES-RUNES-01 — 2026-12-11
+
+Rama `feature/echo-champion-abilities-runes` desde `deploy/echo-8082` (`9110594`).
+Habilidades y runas localizadas se resuelven por parche en Data Dragon y los
+fragmentos provienen del catálogo separado de cliente. Preview LAN de solo
+lectura en `192.168.100.50:18141`. Catálogos, fallbacks y validación en el
+[informe de la historia](features/ECHO_CHAMPION_ABILITIES_RUNES_01/README.md).
+
+
 ## F5B — activación real preparada, aún NO-GO (2026-12-09)
 
 Se contrastó la matriz de #114 con General Policies, League, Portal y API

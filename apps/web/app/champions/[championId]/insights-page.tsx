@@ -8,6 +8,17 @@ import {
   ChampionEquipment,
   type ChampionEquipmentReport,
 } from "@/src/champion-equipment";
+import {
+  ChampionAbilities,
+  ChampionRunes,
+  LoadoutTooltips,
+  useLoadoutResource,
+} from "@/src/champion-loadout-view";
+import type {
+  Ability,
+  RuneCatalog,
+  RuneConfiguration,
+} from "@/src/champion-loadout";
 import { queueLabel } from "@/src/format";
 import {
   Badge,
@@ -56,13 +67,7 @@ export type InsightsReport = ChampionEquipmentReport & {
   };
   distinctMatches: number;
   runes: Section<{
-    configuration: {
-      primaryStyle: number | null;
-      secondaryStyle: number | null;
-      keystone: number | null;
-      selections: number[];
-      statShards: (number | null)[];
-    };
+    configuration: RuneConfiguration;
     results: Results;
   }>;
   items: Section<{ itemId: number; kind: string; results: Results }>;
@@ -165,6 +170,15 @@ export function ChampionInsightsPage({
   const report = current?.report;
   const error = current?.error;
   const loading = !report && !error;
+  const abilities = useLoadoutResource<(Ability | null)[]>(
+    report?.context.patch,
+    locale,
+    report?.summary.championId,
+  );
+  const runeCatalog = useLoadoutResource<RuneCatalog>(
+    report?.context.patch,
+    locale,
+  );
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
@@ -204,7 +218,7 @@ export function ChampionInsightsPage({
   }
 
   return (
-    <>
+    <LoadoutTooltips key={`${requestKey}:${locale}`}>
       <SiteHeader />
       <main id="main-content" className="tier-page insights-page" tabIndex={-1}>
         <Container size="wide">
@@ -227,27 +241,30 @@ export function ChampionInsightsPage({
           ) : (
             report && (
               <Card className="insights-header">
-                <div className="insights-identity">
-                  <ChampionIcon
-                    championId={report.summary.championId}
-                    championName={report.summary.championName}
-                    size={64}
-                  />
-                  <div>
-                    <p className="eyebrow">Echo Champion Insights</p>
-                    <h1>{report.summary.championName}</h1>
-                    <p>
-                      {roleLabel(report.context.role)} ·{" "}
-                      {t("patch", {
-                        patch: report.context.patch ?? tier("unknownPatch"),
-                      })}{" "}
-                      · {queueLabel(report.context.queueId, locale)}
-                      {report.context.region
-                        ? ` · ${report.context.region}`
-                        : ""}
-                    </p>
+                <div className="insights-header-top">
+                  <div className="insights-identity">
+                    <ChampionIcon
+                      championId={report.summary.championId}
+                      championName={report.summary.championName}
+                      size={64}
+                    />
+                    <div>
+                      <p className="eyebrow">Echo Champion Insights</p>
+                      <h1>{report.summary.championName}</h1>
+                      <p>
+                        {roleLabel(report.context.role)} ·{" "}
+                        {t("patch", {
+                          patch: report.context.patch ?? tier("unknownPatch"),
+                        })}{" "}
+                        · {queueLabel(report.context.queueId, locale)}
+                        {report.context.region
+                          ? ` · ${report.context.region}`
+                          : ""}
+                      </p>
+                    </div>
+                    <Badge>{report.summary.tier}</Badge>
                   </div>
-                  <Badge>{report.summary.tier}</Badge>
+                  <ChampionAbilities abilities={abilities} />
                 </div>
                 <p className="insights-coverage">
                   {tier("asOf", {
@@ -297,36 +314,13 @@ export function ChampionInsightsPage({
                 section={report?.runes}
                 empty={t("noRunes")}
               >
-                <ol className="insights-list">
+                <ol className="insights-list rune-configurations">
                   {report?.runes.entries.map((r, index) => (
                     <li key={index}>
-                      <div className="insights-rune">
-                        <strong>
-                          {t("keystone", {
-                            id: r.configuration.keystone ?? "—",
-                          })}
-                        </strong>
-                        <p>
-                          {t("styles", {
-                            primary: r.configuration.primaryStyle ?? "—",
-                            secondary: r.configuration.secondaryStyle ?? "—",
-                          })}
-                        </p>
-                        <p>
-                          {t("selections", {
-                            ids: r.configuration.selections.join(" · "),
-                          })}
-                        </p>
-                        {!!r.configuration.statShards.length && (
-                          <p>
-                            {t("shards", {
-                              ids: r.configuration.statShards
-                                .map((x) => x ?? "—")
-                                .join(" · "),
-                            })}
-                          </p>
-                        )}
-                      </div>
+                      <ChampionRunes
+                        configuration={r.configuration}
+                        catalog={runeCatalog}
+                      />
                       <Metrics results={r.results} />
                     </li>
                   ))}
@@ -376,6 +370,6 @@ export function ChampionInsightsPage({
           <p className="insights-disclaimer">{t("association")}</p>
         </Container>
       </main>
-    </>
+    </LoadoutTooltips>
   );
 }

@@ -92,12 +92,6 @@
 .insights-result .tier-wilson {
   font-size: 1.1rem;
 }
-.insights-rune p {
-  color: var(--muted);
-  font-size: 0.8rem;
-  overflow-wrap: anywhere;
-  margin: 5px 0;
-}
 .insights-item {
   display: flex;
   align-items: center;
@@ -317,5 +311,169 @@
   }
   .equipment-starting-items > .equipment-identity {
     flex-basis: 120px;
+  }
+}
+
+.insights-header-top {
+  display: grid;
+  gap: 16px;
+}
+.insights-abilities {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+.loadout-icon {
+  display: inline-grid;
+  justify-items: center;
+  align-content: start;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--foreground, inherit);
+  cursor: pointer;
+  border-radius: 8px;
+}
+.loadout-icon:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.loadout-icon-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  background: var(--surface-raised);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.loadout-icon-art img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: contain;
+}
+.insights-abilities .loadout-icon {
+  width: 100%;
+}
+.insights-abilities .loadout-icon-art {
+  width: 46px;
+  height: 46px;
+}
+.loadout-icon-name {
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.loadout-icon-art kbd {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  min-width: 17px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-raised);
+  color: var(--accent);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.rune-configurations {
+  display: grid;
+  gap: 12px;
+}
+.rune-configurations > li,
+.rune-configurations > li:last-child {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.rune-heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 54px;
+}
+.rune-heading strong {
+  overflow-wrap: anywhere;
+}
+.rune-keystone .loadout-icon-art {
+  width: 44px;
+  height: 44px;
+  border-color: var(--accent);
+}
+.rune-trees,
+.rune-group > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.rune-group {
+  display: grid;
+  grid-template-columns: minmax(78px, 0.9fr) minmax(0, 1.6fr);
+  gap: 8px;
+  align-items: center;
+  min-height: 45px;
+  padding-block: 4px;
+  border-top: 1px solid var(--border);
+}
+.rune-group > span {
+  color: var(--muted);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.rune-primary .loadout-icon-art {
+  border-color: color-mix(in srgb, var(--accent), var(--border) 65%);
+}
+.rune-secondary .loadout-icon-art {
+  border-style: dashed;
+}
+.rune-shards .loadout-icon-art {
+  border-radius: 50%;
+}
+.loadout-tooltip-position {
+  position: fixed;
+  visibility: hidden;
+  z-index: 100;
+  width: max-content;
+  max-width: min(340px, calc(100vw - 16px));
+}
+.loadout-tooltip-position .loadout-tooltip {
+  display: grid;
+  gap: 5px;
+  position: static;
+  width: auto;
+  max-width: none;
+  max-height: min(300px, calc(100dvh - 16px));
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  padding: 10px 12px;
+}
+@media (min-width: 1024px) {
+  .insights-header-top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 450px);
+    align-items: center;
+  }
+  .insights-abilities {
+    padding: 0 0 0 12px;
+    border-top: 0;
+    border-left: 1px solid var(--border);
+  }
+}
+@media (min-width: 1150px) {
+  .rune-configurations {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
