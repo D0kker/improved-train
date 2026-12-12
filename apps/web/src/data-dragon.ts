@@ -14,11 +14,17 @@ export function championIconPath(championId: number): string | null {
     : null;
 }
 
+export const dataDragonOrigin = "https://ddragon.leagueoflegends.com";
+
+export function dataDragonLocale(locale: "es" | "en" | "pt-BR") {
+  return { es: "es_MX", en: "en_US", "pt-BR": "pt_BR" }[locale];
+}
+
 export function championCatalogUrl(
   version: string,
   locale: "es" | "en" | "pt-BR" = "en",
 ): string {
-  const language = { es: "es_MX", en: "en_US", "pt-BR": "pt_BR" }[locale];
+  const language = dataDragonLocale(locale);
   return `https://ddragon.leagueoflegends.com/cdn/${dataDragonVersion(version)}/data/${language}/champion.json`;
 }
 

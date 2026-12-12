@@ -1,0 +1,142 @@
+{
+  "catalog": {
+    "en": {
+      "5011": {
+        "name": "Health",
+        "description": "+65 Health",
+        "path": "perk-images/StatMods/StatModsHealthScalingIcon.png"
+      },
+      "5013": {
+        "name": "Tenacity and Slow Resist",
+        "description": "+15% Tenacity and Slow Resist",
+        "path": "perk-images/StatMods/StatModsTenacityIcon.png"
+      },
+      "5008": {
+        "name": "Adaptive Force",
+        "description": "+9 Adaptive Force",
+        "path": "perk-images/StatMods/StatModsAdaptiveForceIcon.png"
+      },
+      "5001": {
+        "name": "Health Scaling",
+        "description": "+10-180 Health (based on level)",
+        "path": "perk-images/StatMods/StatModsHealthPlusIcon.png"
+      },
+      "5007": {
+        "name": "Ability Haste",
+        "description": "+8 Ability Haste",
+        "path": "perk-images/StatMods/StatModsCDRScalingIcon.png"
+      },
+      "5005": {
+        "name": "Attack Speed",
+        "description": "+10% Attack Speed",
+        "path": "perk-images/StatMods/StatModsAttackSpeedIcon.png"
+      },
+      "5010": {
+        "name": "Move Speed",
+        "description": "+2.5% Move Speed",
+        "path": "perk-images/StatMods/StatModsMovementSpeedIcon.png"
+      }
+    },
+    "es": {
+      "5011": {
+        "name": "Vida",
+        "description": "+65 de Vida",
+        "path": "perk-images/StatMods/StatModsHealthScalingIcon.png"
+      },
+      "5013": {
+        "name": "Tenacidad y resistencia a ralentizaciones",
+        "description": "+15% de Tenacidad y Resistencia a Ralentizaciones",
+        "path": "perk-images/StatMods/StatModsTenacityIcon.png"
+      },
+      "5008": {
+        "name": "Fuerza Adaptable",
+        "description": "+9 de fuerza adaptable",
+        "path": "perk-images/StatMods/StatModsAdaptiveForceIcon.png"
+      },
+      "5001": {
+        "name": "Progresión de vida",
+        "description": "+10 a 180 de vida (según tu nivel)",
+        "path": "perk-images/StatMods/StatModsHealthPlusIcon.png"
+      },
+      "5007": {
+        "name": "Aceleración de Habilidad",
+        "description": "+8  de Aceleración de Habilidad",
+        "path": "perk-images/StatMods/StatModsCDRScalingIcon.png"
+      },
+      "5005": {
+        "name": "Velocidad de ataque",
+        "description": "+10% de Velocidad de Ataque",
+        "path": "perk-images/StatMods/StatModsAttackSpeedIcon.png"
+      },
+      "5010": {
+        "name": "Velocidad de Movimiento",
+        "description": "+2.5%  de Velocidad de Movimiento",
+        "path": "perk-images/StatMods/StatModsMovementSpeedIcon.png"
+      }
+    },
+    "pt-BR": {
+      "5011": {
+        "name": "Vida",
+        "description": "+65 de Vida",
+        "path": "perk-images/StatMods/StatModsHealthScalingIcon.png"
+      },
+      "5013": {
+        "name": "Tenacidade e Resistência a Lentidão",
+        "description": "+15% de Tenacidade e Resistência a Lentidão",
+        "path": "perk-images/StatMods/StatModsTenacityIcon.png"
+      },
+      "5008": {
+        "name": "Força Adaptativa",
+        "description": "+9 de Força Adaptativa",
+        "path": "perk-images/StatMods/StatModsAdaptiveForceIcon.png"
+      },
+      "5001": {
+        "name": "Escalamento de Vida",
+        "description": "+10-180 de Vida (com base no nível)",
+        "path": "perk-images/StatMods/StatModsHealthPlusIcon.png"
+      },
+      "5007": {
+        "name": "Aceleração de Habilidade",
+        "description": "+8  de Aceleração de Habilidade",
+        "path": "perk-images/StatMods/StatModsCDRScalingIcon.png"
+      },
+      "5005": {
+        "name": "Velocidade de Ataque",
+        "description": "+10% de Velocidade de Ataque",
+        "path": "perk-images/StatMods/StatModsAttackSpeedIcon.png"
+      },
+      "5010": {
+        "name": "Velocidade de Movimento",
+        "description": "+2.5% de Velocidade de Movimento",
+        "path": "perk-images/StatMods/StatModsMovementSpeedIcon.png"
+      }
+    }
+  },
+  "verifiedVersions": [
+    "16.24.1",
+    "16.23.1",
+    "16.22.1",
+    "16.21.1",
+    "16.20.1",
+    "16.19.1",
+    "16.17.1",
+    "16.16.1",
+    "16.13.1"
+  ],
+  "historical": {
+    "15.21.1": {
+      "en": {
+        "5013": "+10% Tenacity and Slow Resist",
+        "5010": "+2% Move Speed"
+      },
+      "es": {
+        "5013": "+10% de Tenacidad y Resistencia a Ralentizaciones",
+        "5010": "+2%  de Velocidad de Movimiento"
+      },
+      "pt-BR": {
+        "5013": "+10% de Tenacidade e Resistência a Lentidão",
+        "5010": "+2% de Velocidade de Movimento"
+      }
+    }
+  }
+}
