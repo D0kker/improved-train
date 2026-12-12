@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [main, feature/t03-6-resource-protection]
+    branches: [main, feature/t03-6-resource-protection, deploy/echo-8082]
   pull_request:
     branches:
       [
@@ -62,6 +62,8 @@ jobs:
           python3 scripts/tier-list/verify-sql.py ${{ job.services.postgres.id }}
           python3 scripts/champion-insights/verify-sql.py ${{ job.services.postgres.id }}
           python3 scripts/champion-insights/verify-equipment-sql.py ${{ job.services.postgres.id }}
+      - name: Seeder recovery tests (no Riot)
+        run: python3 -m unittest discover -s scripts -p "test_*.py"
       - run: dotnet restore LolAnalyzer.slnx
       - run: dotnet list LolAnalyzer.slnx package --vulnerable --include-transitive
       - run: dotnet build LolAnalyzer.slnx --configuration Release --no-restore
