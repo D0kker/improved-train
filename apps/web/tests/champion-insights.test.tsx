@@ -643,3 +643,51 @@ test("invalid catalog version never silently substitutes another patch", async (
     1,
   );
 });
+
+for (const locale of ["es", "en", "pt-BR"] as const) {
+  test(`rune metrics belong only to all three headers (${locale})`, async () => {
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          ...report,
+          runes: {
+            ...report.runes,
+            entries: Array.from({ length: 3 }, () => report.runes.entries[0]),
+          },
+        }),
+      );
+    view(locale);
+    await screen.findByText("Annie");
+    const cards = document.querySelectorAll(".rune-configurations > li");
+    assert.equal(cards.length, 3);
+    for (const card of cards) {
+      assert.equal(
+        card.querySelectorAll(".rune-heading .tier-winrate").length,
+        1,
+      );
+      assert.equal(
+        card.querySelectorAll(".rune-heading .tier-wilson").length,
+        1,
+      );
+      assert.match(
+        card.querySelector(".rune-heading .tier-winrate")!.textContent!,
+        /50[.,]00%/,
+      );
+      assert.match(
+        card.querySelector(".rune-heading .tier-wilson")!.textContent!,
+        /9[.,]45%/,
+      );
+      assert.equal(
+        card.querySelectorAll(".tier-winrate, .tier-wilson").length,
+        2,
+      );
+      assert.ok(
+        !card.querySelector(".rune-record")!.textContent!.includes("%"),
+      );
+      assert.match(
+        card.querySelector(".rune-record")!.textContent!,
+        /2.* · .*1.* · .*1/,
+      );
+    }
+  });
+}

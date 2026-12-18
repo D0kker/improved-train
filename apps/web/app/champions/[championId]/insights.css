@@ -392,14 +392,15 @@
 }
 .rune-configurations > li,
 .rune-configurations > li:last-child {
+  container-type: inline-size;
   min-width: 0;
-  padding: 12px;
+  padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 10px;
 }
 .rune-heading {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.5fr) auto;
   align-items: center;
   gap: 8px;
   min-height: 54px;
@@ -424,8 +425,8 @@
   grid-template-columns: minmax(78px, 0.9fr) minmax(0, 1.6fr);
   gap: 8px;
   align-items: center;
-  min-height: 45px;
-  padding-block: 4px;
+  min-height: 38px;
+  padding-block: 2px;
   border-top: 1px solid var(--border);
 }
 .rune-group > span {
@@ -475,5 +476,46 @@
 @media (min-width: 1150px) {
   .rune-configurations {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.rune-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.rune-metrics strong {
+  font-size: 1rem;
+  white-space: nowrap;
+}
+.rune-metrics small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.65rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.rune-record {
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+@container (max-width: 360px) {
+  .rune-heading {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 2px;
+    padding-bottom: 6px;
+  }
+  .rune-metrics {
+    grid-row: 2;
+    grid-column: 2 / 4;
+  }
+  .rune-trees {
+    grid-column: 3;
+    grid-row: 1;
   }
 }

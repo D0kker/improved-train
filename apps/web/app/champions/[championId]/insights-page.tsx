@@ -104,6 +104,25 @@ function Metrics({ results }: { results: Results }) {
     </div>
   );
 }
+function RuneMetrics({ results }: { results: Results }) {
+  const tier = useTranslations("tierList");
+  const t = useTranslations("insights");
+  const locale = useLocale();
+  const percent = (value: number) =>
+    `${value.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+  return (
+    <div className="rune-metrics">
+      <div className="tier-winrate">
+        <strong>{percent(results.winRate)}</strong>
+        <small>{tier("winRate")}</small>
+      </div>
+      <div className="tier-wilson">
+        <strong>{percent(results.wilsonLower95)}</strong>
+        <small>{t("score")}</small>
+      </div>
+    </div>
+  );
+}
 function SectionContent({
   section,
   children,
@@ -320,8 +339,15 @@ export function ChampionInsightsPage({
                       <ChampionRunes
                         configuration={r.configuration}
                         catalog={runeCatalog}
+                        metrics={<RuneMetrics results={r.results} />}
                       />
-                      <Metrics results={r.results} />
+                      <div className="rune-record">
+                        {t("games", { count: r.results.games })} ·{" "}
+                        {t("record", {
+                          wins: r.results.wins,
+                          losses: r.results.losses,
+                        })}
+                      </div>
                     </li>
                   ))}
                 </ol>

@@ -1,3 +1,19 @@
+## Cabecera compacta de runas — 2026-12-17
+
+En `feature/echo-champion-abilities-runes` (Draft PR #164), Win Rate y
+puntaje estadístico pasan a la cabecera de las tres configuraciones de runas.
+El pie conserva partidas, victorias y derrotas. Container queries adaptan las
+métricas al ancho de cada tarjeta. Cálculos, Equipment y Matchups no cambian.
+[Validación y capturas](features/ECHO_RUNE_HEADER/README.md).
+Preview frontend independiente en
+<http://192.168.100.50:18142/champions/99?role=UTILITY&patch=16.24&queueId=420>,
+con lecturas a través de 8080. 8080 conserva `aa03447`; API, PostgreSQL,
+crawler, intervalos y checkpoints no se modifican.
+Lint, tipos, 161 pruebas, build y diff-check pasan. Format-check global reporta
+nueve archivos preexistentes; los archivos editados cumplen Prettier.
+Publicación HTTPS autorizada explícitamente por el PO ante ausencia de claves
+SSH. Sin merge ni despliegue sobre ambientes compartidos.
+
 ## ECHO-CHAMPION-INSIGHTS-01 — rama aislada (2026-12-10)
 
 Rama feature/echo-champion-insights-01 desde Tier List 5fc667c; origin/main
