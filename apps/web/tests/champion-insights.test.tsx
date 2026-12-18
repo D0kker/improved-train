@@ -460,8 +460,13 @@ test("equipment has four ordered groups, preserves quantities and displays backe
       .textContent,
     "12,34%% de aparición",
   );
-  assert.ok(
-    screen.getByText("1 de 2 observaciones elegibles · 1 sin cobertura"),
+  assert.equal(
+    block.querySelectorAll(".equipment-panel .insights-coverage").length,
+    0,
+  );
+  assert.equal(
+    screen.queryByText("1 de 2 observaciones elegibles · 1 sin cobertura"),
+    null,
   );
   assert.equal(
     screen.queryByRole("heading", { name: "Objetos con mejores resultados" }),
@@ -689,5 +694,45 @@ for (const locale of ["es", "en", "pt-BR"] as const) {
         /2.* · .*1.* · .*1/,
       );
     }
+  });
+}
+
+for (const locale of ["es", "en", "pt-BR"] as const) {
+  test(`equipment retains labels and statistics without secondary copy (${locale})`, () => {
+    render(
+      <NextIntlClientProvider locale={locale} messages={messages[locale]}>
+        <ChampionEquipment report={report} loading={false} />
+      </NextIntlClientProvider>,
+    );
+    const block = document.querySelector(".champion-equipment")!;
+    assert.equal(block.querySelectorAll(".equipment-panel").length, 4);
+    assert.equal(
+      block.querySelectorAll(
+        ".ui-section-header p, .equipment-panel .insights-coverage, .equipment-core-note, .equipment-stage",
+      ).length,
+      0,
+    );
+    for (const panel of block.querySelectorAll(".equipment-panel"))
+      assert.equal(panel.querySelectorAll("p").length, 0);
+    assert.equal(
+      block.querySelectorAll(".equipment-metrics .tier-winrate").length,
+      6,
+    );
+    assert.ok(
+      block.textContent!.includes(messages[locale].insights.equipmentPurchase),
+    );
+    assert.ok(
+      block.textContent!.includes(messages[locale].insights.equipmentUsage),
+    );
+    assert.ok(
+      block.textContent!.includes(
+        messages[locale].insights.equipmentAppearance,
+      ),
+    );
+    assert.ok(block.textContent!.includes(messages[locale].tierList.winRate));
+    assert.match(
+      block.querySelector(".equipment-quantity")!.textContent!,
+      /×2/,
+    );
   });
 }
