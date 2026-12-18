@@ -11,6 +11,7 @@ on:
         feature/t04-10-competitive-dashboard,
         feature/echo-tier-list-01,
         feature/echo-champion-insights-01,
+        deploy/echo-8082,
       ]
 
 permissions:

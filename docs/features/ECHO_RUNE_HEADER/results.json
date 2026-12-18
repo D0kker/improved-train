@@ -1,0 +1,317 @@
+{
+  "viewports": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "bodyOverflow": false,
+      "abilitiesAligned": true,
+      "cardColumns": 3,
+      "equipmentPanels": 4,
+      "cards": [
+        {
+          "height": 221.671875,
+          "top": 508.4375,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        },
+        {
+          "height": 221.671875,
+          "top": 508.4375,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        },
+        {
+          "height": 221.671875,
+          "top": 508.4375,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        }
+      ],
+      "keys": [
+        "P",
+        "Q",
+        "W",
+        "E",
+        "R"
+      ],
+      "tooltips": "keyboard and hover"
+    },
+    {
+      "width": 360,
+      "height": 800,
+      "bodyOverflow": false,
+      "abilitiesAligned": true,
+      "cardColumns": 1,
+      "equipmentPanels": 4,
+      "cards": [
+        {
+          "height": 260.71875,
+          "top": 733.25,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        },
+        {
+          "height": 260.71875,
+          "top": 1005.96875,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        },
+        {
+          "height": 260.71875,
+          "top": 1278.6875,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        }
+      ],
+      "keys": [
+        "P",
+        "Q",
+        "W",
+        "E",
+        "R"
+      ],
+      "tooltips": "touch"
+    },
+    {
+      "width": 1672,
+      "height": 941,
+      "bodyOverflow": false,
+      "abilitiesAligned": true,
+      "cardColumns": 3,
+      "equipmentPanels": 4,
+      "cards": [
+        {
+          "height": 221.671875,
+          "top": 508.4375,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        },
+        {
+          "height": 221.671875,
+          "top": 508.4375,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        },
+        {
+          "height": 221.671875,
+          "top": 508.4375,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        }
+      ],
+      "keys": [
+        "P",
+        "Q",
+        "W",
+        "E",
+        "R"
+      ],
+      "tooltips": "keyboard and hover"
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "bodyOverflow": false,
+      "abilitiesAligned": true,
+      "cardColumns": 3,
+      "equipmentPanels": 4,
+      "cards": [
+        {
+          "height": 221.671875,
+          "top": 508.4375,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        },
+        {
+          "height": 221.671875,
+          "top": 508.4375,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        },
+        {
+          "height": 221.671875,
+          "top": 508.4375,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        }
+      ],
+      "keys": [
+        "P",
+        "Q",
+        "W",
+        "E",
+        "R"
+      ],
+      "tooltips": "keyboard and hover"
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "bodyOverflow": false,
+      "abilitiesAligned": true,
+      "cardColumns": 3,
+      "equipmentPanels": 4,
+      "cards": [
+        {
+          "height": 221.671875,
+          "top": 508.4375,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        },
+        {
+          "height": 221.671875,
+          "top": 508.4375,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        },
+        {
+          "height": 221.671875,
+          "top": 508.4375,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        }
+      ],
+      "keys": [
+        "P",
+        "Q",
+        "W",
+        "E",
+        "R"
+      ],
+      "tooltips": "keyboard and hover"
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "bodyOverflow": false,
+      "abilitiesAligned": true,
+      "cardColumns": 1,
+      "equipmentPanels": 4,
+      "cards": [
+        {
+          "height": 221.671875,
+          "top": 528.4375,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        },
+        {
+          "height": 221.671875,
+          "top": 762.109375,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        },
+        {
+          "height": 221.671875,
+          "top": 995.78125,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        }
+      ],
+      "keys": [
+        "P",
+        "Q",
+        "W",
+        "E",
+        "R"
+      ],
+      "tooltips": "keyboard and hover"
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "bodyOverflow": false,
+      "abilitiesAligned": true,
+      "cardColumns": 1,
+      "equipmentPanels": 4,
+      "cards": [
+        {
+          "height": 221.671875,
+          "top": 621.625,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        },
+        {
+          "height": 221.671875,
+          "top": 855.296875,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        },
+        {
+          "height": 221.671875,
+          "top": 1088.96875,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        }
+      ],
+      "keys": [
+        "P",
+        "Q",
+        "W",
+        "E",
+        "R"
+      ],
+      "tooltips": "keyboard and hover"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "bodyOverflow": false,
+      "abilitiesAligned": true,
+      "cardColumns": 1,
+      "equipmentPanels": 4,
+      "cards": [
+        {
+          "height": 260.71875,
+          "top": 733.25,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        },
+        {
+          "height": 260.71875,
+          "top": 1005.96875,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        },
+        {
+          "height": 260.71875,
+          "top": 1278.6875,
+          "metrics": 2,
+          "footerPercent": false,
+          "overflow": false
+        }
+      ],
+      "keys": [
+        "P",
+        "Q",
+        "W",
+        "E",
+        "R"
+      ],
+      "tooltips": "touch"
+    }
+  ],
+  "catalogFailure": "passed"
+}
