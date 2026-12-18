@@ -133,7 +133,6 @@ function EquipmentMetrics({
 
 function EquipmentPanel<T>({
   title,
-  description,
   section,
   children,
   loading,
@@ -141,7 +140,6 @@ function EquipmentPanel<T>({
   className,
 }: {
   title: string;
-  description: string;
   section?: EquipmentSection<T>;
   children: React.ReactNode;
   loading: boolean;
@@ -162,7 +160,7 @@ function EquipmentPanel<T>({
         : t("equipmentNoObservations");
   return (
     <Card className={`insights-panel equipment-panel ${className ?? ""}`}>
-      <SectionHeader title={title} description={description} />
+      <SectionHeader title={title} />
       {loading ? (
         <LoadingState message={common("loading")} />
       ) : error ? (
@@ -177,13 +175,6 @@ function EquipmentPanel<T>({
               <p>{t("equipmentPartialError")}</p>
             </StatusMessage>
           )}
-          <p className="insights-coverage">
-            {t("equipmentCoverage", {
-              eligible: section?.coverage.eligibleObservations ?? 0,
-              total: section?.coverage.totalObservations ?? 0,
-              uncovered: section?.coverage.uncoveredObservations ?? 0,
-            })}
-          </p>
           {section?.entries.length ? (
             children
           ) : section?.status === "error" ||
@@ -227,9 +218,6 @@ export function ChampionEquipment({
       {entries.map((entry) => (
         <li key={entry.itemId}>
           <ItemIdentity item={entry} />
-          {(entry.stage === "upgraded" || entry.stage === "upgrade") && (
-            <p className="equipment-stage">{t("equipmentBootUpgrade")}</p>
-          )}
           <EquipmentMetrics
             entry={entry}
             frequency={frequency}
@@ -249,9 +237,6 @@ export function ChampionEquipment({
       )}
       <EquipmentPanel
         title={t("startingBuilds")}
-        description={t("startingDescription", {
-          seconds: report?.startingWindowSeconds ?? 120,
-        })}
         section={report?.startingBuilds}
         loading={loading}
         error={error}
@@ -282,7 +267,6 @@ export function ChampionEquipment({
       <div className="equipment-accessories">
         <EquipmentPanel
           title={t("boots")}
-          description={t("bootsDescription")}
           section={report?.boots}
           loading={loading}
           error={error}
@@ -295,7 +279,6 @@ export function ChampionEquipment({
         </EquipmentPanel>
         <EquipmentPanel
           title={t("trinkets")}
-          description={t("trinketsDescription")}
           section={report?.trinkets}
           loading={loading}
           error={error}
@@ -310,7 +293,6 @@ export function ChampionEquipment({
       </div>
       <EquipmentPanel
         title={t("finalItems")}
-        description={t("finalItemsDescription")}
         section={report?.finalItems}
         loading={loading}
         error={error}
@@ -335,11 +317,6 @@ export function ChampionEquipment({
               aria-labelledby={label}
             >
               <h3 id={label}>{t(label)}</h3>
-              {label === "coreBuild" && (
-                <p className="equipment-core-note">
-                  {t("coreBuildDescription")}
-                </p>
-              )}
               {itemList(
                 report?.finalItems,
                 t("equipmentAppearance"),

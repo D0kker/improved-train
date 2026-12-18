@@ -12,18 +12,7 @@ const es = {
     trinkets: "Trinkets",
     finalItems: "Objetos finales más usados",
     coreBuild: "Objetos principales",
-    coreBuildDescription: "Los tres objetos con mayor frecuencia individual.",
     situationalItems: "Objetos situacionales",
-    startingDescription:
-      "Combinaciones reconstruidas al segundo {seconds}, sin trinkets. Conserva las cantidades y descuenta compras deshechas y objetos retirados.",
-    bootsDescription:
-      "Compras verificadas de botas completas, una vez por tipo y partida. Una partida puede contribuir a varios tipos; no incluye botas básicas ni entregas automáticas.",
-    trinketsDescription:
-      "Uso observado en eventos o inventario final, incluidos trinkets gratuitos. Una partida puede contar para varios tipos; los porcentajes no tienen que sumar 100%.",
-    finalItemsDescription:
-      "Presencia en el inventario final válido, una vez por objeto y partida. Solo recetas finales verificables en el catálogo; excluye botas, trinkets, componentes, consumibles y objetos iniciales.",
-    equipmentCoverage:
-      "{eligible} de {total} observaciones elegibles · {uncovered} sin cobertura",
     equipmentNoData: "Sin datos",
     equipmentNoObservations:
       "Sin observaciones verificables en este contexto. No se inventan datos faltantes.",
@@ -34,7 +23,6 @@ const es = {
     equipmentUsage: "% de uso",
     equipmentPurchase: "% de compra verificada",
     equipmentAppearance: "% de aparición",
-    equipmentBootUpgrade: "Mejora de botas",
 
     observations: "{count} observaciones del campeón",
     back: "Volver a Tier List",
@@ -566,19 +554,7 @@ const en = {
     trinkets: "Trinkets",
     finalItems: "Most used final items",
     coreBuild: "Core build",
-    coreBuildDescription:
-      "The three items with the highest individual appearance rates.",
     situationalItems: "Situational items",
-    startingDescription:
-      "Combinations reconstructed at {seconds} seconds, excluding trinkets. Preserves quantities and accounts for undone purchases and removed items.",
-    bootsDescription:
-      "Verified purchases of completed boots, once per type and game. One game may count for several types; basic boots and automatic grants are excluded.",
-    trinketsDescription:
-      "Usage observed in events or final inventory, including free trinkets. One game may count for several types; percentages need not sum to 100%.",
-    finalItemsDescription:
-      "Presence in valid final inventory, once per item and game. Only final recipes verified in the catalog; excludes boots, trinkets, components, consumables and starting items.",
-    equipmentCoverage:
-      "{eligible} of {total} eligible observations · {uncovered} without coverage",
     equipmentNoData: "No data",
     equipmentNoObservations:
       "No verifiable observations in this context. Missing data is not fabricated.",
@@ -589,7 +565,6 @@ const en = {
     equipmentUsage: "Usage %",
     equipmentPurchase: "Verified purchase %",
     equipmentAppearance: "Appearance %",
-    equipmentBootUpgrade: "Boot upgrade",
 
     observations: "{count} champion observations",
     back: "Back to Tier List",
@@ -1107,18 +1082,7 @@ const ptBR = {
     trinkets: "Trinkets",
     finalItems: "Itens finais mais usados",
     coreBuild: "Itens principais",
-    coreBuildDescription: "Os três itens com maior frequência individual.",
     situationalItems: "Itens situacionais",
-    startingDescription:
-      "Combinações reconstruídas aos {seconds} segundos, sem trinkets. Preserva quantidades e considera compras desfeitas e itens removidos.",
-    bootsDescription:
-      "Compras verificadas de botas completas, uma vez por tipo e partida. Uma partida pode contar para vários tipos; botas básicas e entregas automáticas são excluídas.",
-    trinketsDescription:
-      "Uso observado em eventos ou inventário final, incluindo trinkets gratuitos. Uma partida pode contar para vários tipos; os percentuais não precisam somar 100%.",
-    finalItemsDescription:
-      "Presença no inventário final válido, uma vez por item e partida. Somente receitas finais verificadas no catálogo; exclui botas, trinkets, componentes, consumíveis e itens iniciais.",
-    equipmentCoverage:
-      "{eligible} de {total} observações elegíveis · {uncovered} sem cobertura",
     equipmentNoData: "Sem dados",
     equipmentNoObservations:
       "Sem observações verificáveis neste contexto. Dados ausentes não são inventados.",
@@ -1129,7 +1093,6 @@ const ptBR = {
     equipmentUsage: "% de uso",
     equipmentPurchase: "% de compra verificada",
     equipmentAppearance: "% de aparição",
-    equipmentBootUpgrade: "Melhoria de botas",
 
     observations: "{count} observações do campeão",
     back: "Voltar à Tier List",

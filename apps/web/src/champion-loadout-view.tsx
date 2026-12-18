@@ -303,7 +303,9 @@ export function ChampionAbilities({
 export function ChampionRunes({
   configuration,
   catalog,
+  metrics,
 }: {
+  metrics?: ReactNode;
   configuration: RuneConfiguration;
   catalog?: RuneCatalog;
 }) {
@@ -332,6 +334,7 @@ export function ChampionRunes({
           label={missing(configuration.keystone)}
         />
         <strong>{runes.keystone?.name ?? t("unknownKeystone")}</strong>
+        {metrics}
         <div className="rune-trees">
           <Icon
             icon={runes.primary}

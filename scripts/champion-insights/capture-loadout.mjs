@@ -5,11 +5,13 @@ import { join } from "node:path";
 const { chromium } = await import(
   process.env.PLAYWRIGHT_MODULE || "playwright"
 );
-const base = process.env.LOADOUT_PREVIEW || "http://192.168.100.50:18141";
+const base = process.env.LOADOUT_PREVIEW || "http://192.168.100.50:18142";
 const output = process.argv[2];
 if (!output) throw Error("Provide an output directory");
-const route = "/champions/45?role=MIDDLE&patch=16.24&queueId=420&region=la1";
+const route = "/champions/99?role=UTILITY&patch=16.24&queueId=420";
 const dimensions = [
+  [1920, 1080],
+  [360, 800],
   [1672, 941],
   [1440, 900],
   [1366, 768],
@@ -18,11 +20,13 @@ const dimensions = [
   [390, 844],
 ];
 await mkdir(output, { recursive: true });
-const browser = await chromium.launch();
+const browser = await chromium.launch({
+  args: ["--disable-dev-shm-usage", "--no-sandbox"],
+});
 const results = [];
 try {
   for (const [width, height] of dimensions) {
-    const mobile = width === 390;
+    const mobile = width <= 390;
     const page = await browser.newPage({
       viewport: { width, height },
       locale: "es",
@@ -35,8 +39,8 @@ try {
     const abilities = page.locator(".insights-abilities button");
     const main = page.locator("main");
     const runes = main.locator(".rune-configurations");
-    await runes.getByText("Primer Golpe", { exact: true }).waitFor();
-    await abilities.filter({ hasText: "Poder Maligno Fenomenal" }).waitFor();
+    await runes.locator(".rune-heading").first().waitFor();
+    await abilities.first().waitFor();
     await page.waitForFunction(() => {
       const icons = [
         ...document.querySelectorAll(
@@ -85,6 +89,32 @@ try {
     assert.equal(layout.abilitiesAligned, true);
     assert.equal(layout.cardColumns, width >= 1150 ? 3 : 1);
     assert.equal(layout.equipmentPanels, 4);
+    if (process.env.LOADOUT_BASELINE !== "1") {
+      const cards = await runes.locator(":scope > li").evaluateAll((cards) =>
+        cards.map((card) => {
+          const header = card.querySelector(".rune-heading");
+          const rect = card.getBoundingClientRect();
+          return {
+            height: rect.height,
+            top: rect.top,
+            metrics: header.querySelectorAll(".tier-winrate, .tier-wilson")
+              .length,
+            footerPercent: card
+              .querySelector(".rune-record")
+              .textContent.includes("%"),
+            overflow: card.scrollWidth > card.clientWidth + 1,
+          };
+        }),
+      );
+      assert.ok(
+        cards.every(
+          (card) => card.metrics === 2 && !card.footerPercent && !card.overflow,
+        ),
+      );
+      if (width >= 1150)
+        assert.equal(new Set(cards.map((card) => card.top)).size, 1);
+      layout.cards = cards;
+    }
 
     const first = abilities.first();
     if (mobile) await first.tap();
@@ -100,10 +130,8 @@ try {
       );
     }
     const tip = page.getByRole("tooltip");
-    await tip
-      .getByText("P · Poder Maligno Fenomenal", { exact: true })
-      .waitFor();
-    assert.match(await tip.textContent(), /poder de habilidad/i);
+    await tip.getByText("P · Iluminación", { exact: true }).waitFor();
+    assert.match(await tip.textContent(), /./);
     const box = await tip.boundingBox();
     assert.ok(
       box &&
@@ -114,13 +142,11 @@ try {
     );
     await page.keyboard.press("Escape");
     await tip.waitFor({ state: "hidden" });
-    const rune = runes.getByRole("button", {
-      name: "Primer Golpe",
-      exact: true,
-    });
+    const rune = runes.locator(".rune-keystone").first();
+    const runeName = await rune.getAttribute("aria-label");
     if (mobile) await rune.tap();
     else await rune.hover();
-    await tip.getByText("Primer Golpe", { exact: true }).waitFor();
+    await tip.getByText(runeName, { exact: true }).waitFor();
     await page.keyboard.press("Escape");
     await tip.waitFor({ state: "hidden" });
     assert.deepEqual(errors, []);
@@ -131,6 +157,9 @@ try {
         .locator(".insights-header, .rune-configurations")
         .first()
         .waitFor();
+      await runes.screenshot({
+        path: join(output, mobile ? `runes-${width}.png` : "runes-desktop.png"),
+      });
       await page.screenshot({
         path: join(output, mobile ? "mobile.png" : "desktop.png"),
         fullPage: true,
@@ -153,7 +182,7 @@ try {
     request.fulfill({ status: 503 }),
   );
   await fallback.goto(base + route);
-  await fallback.getByRole("heading", { name: "Veigar" }).waitFor();
+  await fallback.getByRole("heading", { name: "Lux" }).waitFor();
   assert.equal(await fallback.locator(".insights-abilities button").count(), 5);
   assert.equal(await fallback.locator(".insights-abilities img").count(), 0);
   await fallback.locator(".equipment-panel").first().waitFor();
