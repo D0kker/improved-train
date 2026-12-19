@@ -1,3 +1,64 @@
+## ECHO-CHAMPION-SKILL-ORDER-01 — 2026-12-18
+
+Rama independiente `feature/echo-champion-skill-order-01` desde `ad41ec1`
+(#165), que conserva #164. Se retira el pie de las tres tarjetas de runas y
+se añade Orden de habilidades entre Runas y Equipment, con matriz 4×18,
+catálogo oficial y tooltips, prioridad/Win Rate/Pick Rate localizados.
+API aditiva `skillOrder`, consulta PostgreSQL parametrizada compartida y caché
+existente. Selección por secuencia completa repetida o prefijo real más largo;
+denominadores condicionados al horizonte, sin inventar habilidades ni niveles.
+Perfiles verificados Lux/Veigar/Yunara, parche 16.24; otros perfiles/parches
+muestran datos insuficientes. Fuente, auditoría, contrato y limitaciones en
+[el informe](features/ECHO_CHAMPION_SKILL_ORDER_01/README.md).
+
+Preview privado worker-1:
+<http://192.168.100.50:18145/champions/99?role=UTILITY&patch=16.24&queueId=420>.
+API loopback 18146 y PostgreSQL existente en sesiones de solo lectura, pool 8.
+El modo optativo ReadOnly impide migraciones, retención y captura del preview;
+no dispone de clave Riot. Sin cambios en crawler, checkpoints o cola durable.
+8080 conserva `ad41ec1`, publicado por el PO en la sesión anterior; demás
+ambientes intactos. Sin merge ni nuevo despliegue sobre 8080.
+
+Restore/build/formato .NET, 277 unitarias y 153 integraciones pasan; frontend
+lint/tipos/build y 170 pruebas pasan. Chromium aprobó 48 combinaciones de contexto,
+idioma y ancho; API y SQL independiente coinciden en cuatro contextos reales.
+Prettier de archivos editados y diff-check pasan; format-check global conserva
+nueve avisos preexistentes. CI remota: consultar el SHA final del Draft PR.
+
+## Equipment compacto — 2026-12-17
+
+Rama `feature/echo-equipment-compact` desde `8c9188e`, conservando la mejora
+reciente del encabezado de runas. Se retiran descripciones de Equipment,
+contadores de cobertura y nota de Core Build de las tres traducciones.
+Títulos con 12 px de separación; Botas/Trinkets alineados y de igual altura
+en escritorio. Permanecen cantidades, iconos de 48 px, porcentajes y etiquetas,
+así como estados de carga/error/sin datos. Contratos y cálculos sin cambios.
+Preview standalone privado de worker-1 en
+<http://192.168.100.50:18143/champions/99?role=UTILITY&patch=16.24&queueId=420>,
+enlazado solo a la IP LAN; consulta estadísticas existentes a través de 8080.
+No se modifican 8080, otros previews, API, PostgreSQL ni crawler/checkpoints.
+Lint, tipos, 164 pruebas, build, Prettier de archivos editados y diff-check
+aprobados. Format-check global conserva nueve avisos preexistentes.
+Chromium valida ocho viewports en ES/EN/PT-BR y capturas antes/después.
+[Informe](features/ECHO_EQUIPMENT_COMPACT/README.md). Publicación HTTPS según
+la autorización del PO en esta sesión; no se hace merge ni despliegue en 8080.
+
+## Cabecera compacta de runas — 2026-12-17
+
+En `feature/echo-champion-abilities-runes` (Draft PR #164), Win Rate y
+puntaje estadístico pasan a la cabecera de las tres configuraciones de runas.
+El pie conserva partidas, victorias y derrotas. Container queries adaptan las
+métricas al ancho de cada tarjeta. Cálculos, Equipment y Matchups no cambian.
+[Validación y capturas](features/ECHO_RUNE_HEADER/README.md).
+Preview frontend independiente en
+<http://192.168.100.50:18142/champions/99?role=UTILITY&patch=16.24&queueId=420>,
+con lecturas a través de 8080. 8080 conserva `aa03447`; API, PostgreSQL,
+crawler, intervalos y checkpoints no se modifican.
+Lint, tipos, 161 pruebas, build y diff-check pasan. Format-check global reporta
+nueve archivos preexistentes; los archivos editados cumplen Prettier.
+Publicación HTTPS autorizada explícitamente por el PO ante ausencia de claves
+SSH. Sin merge ni despliegue sobre ambientes compartidos.
+
 ## ECHO-CHAMPION-INSIGHTS-01 — rama aislada (2026-12-10)
 
 Rama feature/echo-champion-insights-01 desde Tier List 5fc667c; origin/main

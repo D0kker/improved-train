@@ -323,7 +323,16 @@ for (const [locale, heading, back] of [
         url.includes("role=JUNGLE&patch=16.24&queueId=400&region=la1"),
       ),
     );
-    assert.equal(document.querySelectorAll(".insights-panel").length, 6);
+    assert.equal(document.querySelectorAll(".insights-panel").length, 7);
+    const skillPanel = document.querySelector(".skill-order-panel")!;
+    assert.ok(
+      skillPanel.previousElementSibling?.classList.contains(
+        "insights-runes-layout",
+      ),
+    );
+    assert.ok(
+      skillPanel.nextElementSibling?.classList.contains("champion-equipment"),
+    );
     assert.ok(document.querySelector('.insights-item-icon[role="img"]'));
     assert.equal(screen.queryByText("PROVISIONAL"), null);
   });
@@ -460,8 +469,13 @@ test("equipment has four ordered groups, preserves quantities and displays backe
       .textContent,
     "12,34%% de aparición",
   );
-  assert.ok(
-    screen.getByText("1 de 2 observaciones elegibles · 1 sin cobertura"),
+  assert.equal(
+    block.querySelectorAll(".equipment-panel .insights-coverage").length,
+    0,
+  );
+  assert.equal(
+    screen.queryByText("1 de 2 observaciones elegibles · 1 sin cobertura"),
+    null,
   );
   assert.equal(
     screen.queryByRole("heading", { name: "Objetos con mejores resultados" }),
@@ -643,3 +657,86 @@ test("invalid catalog version never silently substitutes another patch", async (
     1,
   );
 });
+
+for (const locale of ["es", "en", "pt-BR"] as const) {
+  test(`rune metrics belong only to all three headers (${locale})`, async () => {
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          ...report,
+          runes: {
+            ...report.runes,
+            entries: Array.from({ length: 3 }, () => report.runes.entries[0]),
+          },
+        }),
+      );
+    view(locale);
+    await screen.findByText("Annie");
+    const cards = document.querySelectorAll(".rune-configurations > li");
+    assert.equal(cards.length, 3);
+    for (const card of cards) {
+      assert.equal(
+        card.querySelectorAll(".rune-heading .tier-winrate").length,
+        1,
+      );
+      assert.equal(
+        card.querySelectorAll(".rune-heading .tier-wilson").length,
+        1,
+      );
+      assert.match(
+        card.querySelector(".rune-heading .tier-winrate")!.textContent!,
+        /50[.,]00%/,
+      );
+      assert.match(
+        card.querySelector(".rune-heading .tier-wilson")!.textContent!,
+        /9[.,]45%/,
+      );
+      assert.equal(
+        card.querySelectorAll(".tier-winrate, .tier-wilson").length,
+        2,
+      );
+      assert.equal(card.querySelector(".rune-record"), null);
+      assert.equal(card.querySelector(".insights-result"), null);
+    }
+  });
+}
+
+for (const locale of ["es", "en", "pt-BR"] as const) {
+  test(`equipment retains labels and statistics without secondary copy (${locale})`, () => {
+    render(
+      <NextIntlClientProvider locale={locale} messages={messages[locale]}>
+        <ChampionEquipment report={report} loading={false} />
+      </NextIntlClientProvider>,
+    );
+    const block = document.querySelector(".champion-equipment")!;
+    assert.equal(block.querySelectorAll(".equipment-panel").length, 4);
+    assert.equal(
+      block.querySelectorAll(
+        ".ui-section-header p, .equipment-panel .insights-coverage, .equipment-core-note, .equipment-stage",
+      ).length,
+      0,
+    );
+    for (const panel of block.querySelectorAll(".equipment-panel"))
+      assert.equal(panel.querySelectorAll("p").length, 0);
+    assert.equal(
+      block.querySelectorAll(".equipment-metrics .tier-winrate").length,
+      6,
+    );
+    assert.ok(
+      block.textContent!.includes(messages[locale].insights.equipmentPurchase),
+    );
+    assert.ok(
+      block.textContent!.includes(messages[locale].insights.equipmentUsage),
+    );
+    assert.ok(
+      block.textContent!.includes(
+        messages[locale].insights.equipmentAppearance,
+      ),
+    );
+    assert.ok(block.textContent!.includes(messages[locale].tierList.winRate));
+    assert.match(
+      block.querySelector(".equipment-quantity")!.textContent!,
+      /×2/,
+    );
+  });
+}

@@ -31,6 +31,8 @@ internal static class BuildRuntimeRegistration
         }
 
         var capture = configuration.GetSection(BuildCaptureQueueOptions.SectionName).Get<BuildCaptureQueueOptions>() ?? new();
+        if (capture.Enabled && postgresSelected && configuration.GetValue<bool>("BuildIntelligence:PostgreSql:ReadOnly"))
+            throw new InvalidOperationException("Read-only PostgreSQL cannot enable automatic capture.");
         capture.Validate(development);
         services.AddSingleton<BuildCaptureMetrics>();
         if (capture.Enabled)
@@ -53,7 +55,7 @@ internal static class BuildRuntimeRegistration
             services.AddSingleton<PostgreSqlBuildRepository>();
             services.AddSingleton<IBuildSnapshotRepository>(sp => sp.GetRequiredService<PostgreSqlBuildRepository>());
             services.AddSingleton<IBuildCaptureJobStore>(sp => sp.GetRequiredService<PostgreSqlBuildRepository>());
-            if (configuration.GetValue("BuildIntelligence:PostgreSql:ApplyMigrationsOnStartup", true))
+            if (!postgres.ReadOnly && configuration.GetValue("BuildIntelligence:PostgreSql:ApplyMigrationsOnStartup", true))
             {
                 services.AddSingleton<PostgreSqlBuildMigrationService>();
                 services.AddHostedService<PostgreSqlMigrationHostedService>();
@@ -62,7 +64,7 @@ internal static class BuildRuntimeRegistration
                 services.Remove(migrationService);
                 services.Insert(0, migrationService);
             }
-            services.AddHostedService<PostgreSqlRetentionWorker>();
+            if (!postgres.ReadOnly) services.AddHostedService<PostgreSqlRetentionWorker>();
             services.AddHealthChecks().AddCheck<PostgreSqlReadiness>("build-postgresql", tags: ["ready"]);
             services.AddSingleton<IHistoricalBuildDataSource, DisabledHistoricalBuildDataSource>();
         }

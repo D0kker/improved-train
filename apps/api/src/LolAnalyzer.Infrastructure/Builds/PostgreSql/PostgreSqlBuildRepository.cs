@@ -12,6 +12,8 @@ public sealed class PostgreSqlBuildOptions
     public const string SectionName = "BuildIntelligence:PostgreSql";
     public string ConnectionString { get; set; } = "";
     public string? PasswordFile { get; set; }
+    // Read-only previews disable startup writers and default every session to read only.
+    public bool ReadOnly { get; set; }
     // Zero disables only the persistence quota; Riot request limits remain independent.
     public int DailyNewMatchLimit { get; set; } = 100;
     public int? RetentionDays { get; set; } = 30;

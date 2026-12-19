@@ -2,6 +2,33 @@ import type { Locale } from "./locales";
 
 const es = {
   insights: {
+    skillOrderUnavailable: "Orden de habilidades no disponible",
+    skillOrderApiMissing:
+      "La API de este entorno aún no incluye el orden de habilidades.",
+    skillOrderNoObservations:
+      "No hay observaciones para este campeón y rol en el contexto seleccionado.",
+    skillOrderMissingTimeline:
+      "No hay un timeline histórico utilizable para reconstruir las habilidades.",
+    skillOrderUnreconstructible:
+      "Los eventos disponibles no permiten reconstruir una secuencia válida.",
+    skillOrderNotRepeated:
+      "No hay secuencias o prefijos repetidos suficientes.",
+    skillOrder: "Orden de habilidades",
+    skillOrderPartial: "Secuencia parcial",
+    skillOrderInsufficient: "Datos de habilidades insuficientes",
+    skillOrderMissing:
+      "No hay una secuencia histórica reconstruible en este contexto.",
+    skillOrderMatrix: "Matriz del orden de habilidades",
+    skillOrderAxisLabel: "Posición de aprendizaje",
+    skillOrderAxis:
+      "Posiciones de aprendizaje observadas de 1 a 18; no indican el nivel exacto del campeón.",
+    skillOrderAbility: "Habilidad",
+    skillOrderPosition: "Posición de aprendizaje {position}",
+    skillOrderCell: "Posición {position} · {ability} · Rango {rank}",
+    skillOrderPriority: "Prioridad de habilidades",
+    skillOrderPriorityMissing: "Prioridad no determinada",
+    skillOrderPickRate: "Pick Rate",
+    skillOrderThen: "antes de",
     equipmentTitle: "Objetos y equipamiento",
     equipmentEventsMissing:
       "No hay eventos suficientes y verificables para esta sección.",
@@ -12,18 +39,7 @@ const es = {
     trinkets: "Trinkets",
     finalItems: "Objetos finales más usados",
     coreBuild: "Objetos principales",
-    coreBuildDescription: "Los tres objetos con mayor frecuencia individual.",
     situationalItems: "Objetos situacionales",
-    startingDescription:
-      "Combinaciones reconstruidas al segundo {seconds}, sin trinkets. Conserva las cantidades y descuenta compras deshechas y objetos retirados.",
-    bootsDescription:
-      "Compras verificadas de botas completas, una vez por tipo y partida. Una partida puede contribuir a varios tipos; no incluye botas básicas ni entregas automáticas.",
-    trinketsDescription:
-      "Uso observado en eventos o inventario final, incluidos trinkets gratuitos. Una partida puede contar para varios tipos; los porcentajes no tienen que sumar 100%.",
-    finalItemsDescription:
-      "Presencia en el inventario final válido, una vez por objeto y partida. Solo recetas finales verificables en el catálogo; excluye botas, trinkets, componentes, consumibles y objetos iniciales.",
-    equipmentCoverage:
-      "{eligible} de {total} observaciones elegibles · {uncovered} sin cobertura",
     equipmentNoData: "Sin datos",
     equipmentNoObservations:
       "Sin observaciones verificables en este contexto. No se inventan datos faltantes.",
@@ -34,7 +50,6 @@ const es = {
     equipmentUsage: "% de uso",
     equipmentPurchase: "% de compra verificada",
     equipmentAppearance: "% de aparición",
-    equipmentBootUpgrade: "Mejora de botas",
 
     observations: "{count} observaciones del campeón",
     back: "Volver a Tier List",
@@ -556,6 +571,33 @@ const es = {
 
 const en = {
   insights: {
+    skillOrderUnavailable: "Skill order unavailable",
+    skillOrderApiMissing:
+      "This environment's API does not include skill order yet.",
+    skillOrderNoObservations:
+      "There are no observations for this champion and role in the selected context.",
+    skillOrderMissingTimeline:
+      "No usable historical timeline is available to reconstruct skills.",
+    skillOrderUnreconstructible:
+      "The available events cannot reconstruct a valid sequence.",
+    skillOrderNotRepeated:
+      "There are not enough repeated sequences or prefixes.",
+    skillOrder: "Skill Order",
+    skillOrderPartial: "Partial sequence",
+    skillOrderInsufficient: "Insufficient skill data",
+    skillOrderMissing:
+      "No historical sequence can be reconstructed in this context.",
+    skillOrderMatrix: "Skill order matrix",
+    skillOrderAxisLabel: "Learning position",
+    skillOrderAxis:
+      "Observed learning positions from 1 to 18; these do not indicate the champion's exact level.",
+    skillOrderAbility: "Ability",
+    skillOrderPosition: "Learning position {position}",
+    skillOrderCell: "Position {position} · {ability} · Rank {rank}",
+    skillOrderPriority: "Skill priority",
+    skillOrderPriorityMissing: "Priority not determined",
+    skillOrderPickRate: "Pick Rate",
+    skillOrderThen: "before",
     equipmentTitle: "Items and equipment",
     equipmentEventsMissing:
       "There are not enough verifiable events for this section.",
@@ -566,19 +608,7 @@ const en = {
     trinkets: "Trinkets",
     finalItems: "Most used final items",
     coreBuild: "Core build",
-    coreBuildDescription:
-      "The three items with the highest individual appearance rates.",
     situationalItems: "Situational items",
-    startingDescription:
-      "Combinations reconstructed at {seconds} seconds, excluding trinkets. Preserves quantities and accounts for undone purchases and removed items.",
-    bootsDescription:
-      "Verified purchases of completed boots, once per type and game. One game may count for several types; basic boots and automatic grants are excluded.",
-    trinketsDescription:
-      "Usage observed in events or final inventory, including free trinkets. One game may count for several types; percentages need not sum to 100%.",
-    finalItemsDescription:
-      "Presence in valid final inventory, once per item and game. Only final recipes verified in the catalog; excludes boots, trinkets, components, consumables and starting items.",
-    equipmentCoverage:
-      "{eligible} of {total} eligible observations · {uncovered} without coverage",
     equipmentNoData: "No data",
     equipmentNoObservations:
       "No verifiable observations in this context. Missing data is not fabricated.",
@@ -589,7 +619,6 @@ const en = {
     equipmentUsage: "Usage %",
     equipmentPurchase: "Verified purchase %",
     equipmentAppearance: "Appearance %",
-    equipmentBootUpgrade: "Boot upgrade",
 
     observations: "{count} champion observations",
     back: "Back to Tier List",
@@ -1097,6 +1126,34 @@ const en = {
 
 const ptBR = {
   insights: {
+    skillOrderUnavailable: "Ordem de habilidades indisponível",
+    skillOrderApiMissing:
+      "A API deste ambiente ainda não inclui a ordem de habilidades.",
+    skillOrderNoObservations:
+      "Não há observações para este campeão e função no contexto selecionado.",
+    skillOrderMissingTimeline:
+      "Não há um timeline histórico utilizável para reconstruir as habilidades.",
+    skillOrderUnreconstructible:
+      "Os eventos disponíveis não permitem reconstruir uma sequência válida.",
+    skillOrderNotRepeated:
+      "Não há sequências ou prefixos repetidos suficientes.",
+    skillOrder: "Ordem de habilidades",
+    skillOrderPartial: "Sequência parcial",
+    skillOrderInsufficient: "Dados de habilidades insuficientes",
+    skillOrderMissing:
+      "Não há uma sequência histórica reconstruível neste contexto.",
+    skillOrderMatrix: "Matriz da ordem de habilidades",
+    skillOrderAxisLabel: "Posição de aprendizado",
+    skillOrderAxis:
+      "Posições de aprendizado observadas de 1 a 18; não indicam o nível exato do campeão.",
+    skillOrderAbility: "Habilidade",
+    skillOrderPosition: "Posição de aprendizado {position}",
+    skillOrderCell:
+      "Posição {position} · {ability} · Nível da habilidade {rank}",
+    skillOrderPriority: "Prioridade de habilidades",
+    skillOrderPriorityMissing: "Prioridade não determinada",
+    skillOrderPickRate: "Taxa de escolha",
+    skillOrderThen: "antes de",
     equipmentTitle: "Itens e equipamentos",
     equipmentEventsMissing:
       "Não há eventos suficientes e verificáveis para esta seção.",
@@ -1107,18 +1164,7 @@ const ptBR = {
     trinkets: "Trinkets",
     finalItems: "Itens finais mais usados",
     coreBuild: "Itens principais",
-    coreBuildDescription: "Os três itens com maior frequência individual.",
     situationalItems: "Itens situacionais",
-    startingDescription:
-      "Combinações reconstruídas aos {seconds} segundos, sem trinkets. Preserva quantidades e considera compras desfeitas e itens removidos.",
-    bootsDescription:
-      "Compras verificadas de botas completas, uma vez por tipo e partida. Uma partida pode contar para vários tipos; botas básicas e entregas automáticas são excluídas.",
-    trinketsDescription:
-      "Uso observado em eventos ou inventário final, incluindo trinkets gratuitos. Uma partida pode contar para vários tipos; os percentuais não precisam somar 100%.",
-    finalItemsDescription:
-      "Presença no inventário final válido, uma vez por item e partida. Somente receitas finais verificadas no catálogo; exclui botas, trinkets, componentes, consumíveis e itens iniciais.",
-    equipmentCoverage:
-      "{eligible} de {total} observações elegíveis · {uncovered} sem cobertura",
     equipmentNoData: "Sem dados",
     equipmentNoObservations:
       "Sem observações verificáveis neste contexto. Dados ausentes não são inventados.",
@@ -1129,7 +1175,6 @@ const ptBR = {
     equipmentUsage: "% de uso",
     equipmentPurchase: "% de compra verificada",
     equipmentAppearance: "% de aparição",
-    equipmentBootUpgrade: "Melhoria de botas",
 
     observations: "{count} observações do campeão",
     back: "Voltar à Tier List",

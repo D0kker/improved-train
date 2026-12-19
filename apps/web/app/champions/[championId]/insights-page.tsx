@@ -19,6 +19,10 @@ import type {
   RuneCatalog,
   RuneConfiguration,
 } from "@/src/champion-loadout";
+import {
+  ChampionSkillOrder,
+  type SkillOrderSection,
+} from "@/src/champion-skill-order";
 import { queueLabel } from "@/src/format";
 import {
   Badge,
@@ -51,6 +55,7 @@ type Section<T> = {
   entries: T[];
 };
 export type InsightsReport = ChampionEquipmentReport & {
+  skillOrder?: SkillOrderSection;
   context: {
     championId: number;
     role: string;
@@ -101,6 +106,25 @@ function Metrics({ results }: { results: Results }) {
         {percent(results.wilsonLower95)}
         <small>{t("score")}</small>
       </strong>
+    </div>
+  );
+}
+function RuneMetrics({ results }: { results: Results }) {
+  const tier = useTranslations("tierList");
+  const t = useTranslations("insights");
+  const locale = useLocale();
+  const percent = (value: number) =>
+    `${value.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+  return (
+    <div className="rune-metrics">
+      <div className="tier-winrate">
+        <strong>{percent(results.winRate)}</strong>
+        <small>{tier("winRate")}</small>
+      </div>
+      <div className="tier-wilson">
+        <strong>{percent(results.wilsonLower95)}</strong>
+        <small>{t("score")}</small>
+      </div>
     </div>
   );
 }
@@ -320,14 +344,20 @@ export function ChampionInsightsPage({
                       <ChampionRunes
                         configuration={r.configuration}
                         catalog={runeCatalog}
+                        metrics={<RuneMetrics results={r.results} />}
                       />
-                      <Metrics results={r.results} />
                     </li>
                   ))}
                 </ol>
               </SectionContent>
             </Card>
           </div>
+          <ChampionSkillOrder
+            section={report?.skillOrder}
+            abilities={abilities}
+            loading={loading}
+            error={error}
+          />
           <ChampionEquipment report={report} loading={loading} error={error} />
           <Card className="insights-panel">
             <SectionHeader

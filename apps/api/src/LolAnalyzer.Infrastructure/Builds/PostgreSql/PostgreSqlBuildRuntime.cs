@@ -8,6 +8,7 @@ public static class PostgreSqlBuildRuntime
     {
         options.Validate();
         var builder = new NpgsqlConnectionStringBuilder(options.ConnectionString);
+        if (options.ReadOnly) builder.Options = $"{builder.Options} -c default_transaction_read_only=on".Trim();
         if (!string.IsNullOrWhiteSpace(options.PasswordFile))
         {
             var password = File.ReadAllText(options.PasswordFile).Trim();
