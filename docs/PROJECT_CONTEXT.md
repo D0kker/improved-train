@@ -1,3 +1,30 @@
+## ECHO-CHAMPION-SKILL-ORDER-01 — 2026-12-18
+
+Rama independiente `feature/echo-champion-skill-order-01` desde `ad41ec1`
+(#165), que conserva #164. Se retira el pie de las tres tarjetas de runas y
+se añade Orden de habilidades entre Runas y Equipment, con matriz 4×18,
+catálogo oficial y tooltips, prioridad/Win Rate/Pick Rate localizados.
+API aditiva `skillOrder`, consulta PostgreSQL parametrizada compartida y caché
+existente. Selección por secuencia completa repetida o prefijo real más largo;
+denominadores condicionados al horizonte, sin inventar habilidades ni niveles.
+Perfiles verificados Lux/Veigar/Yunara, parche 16.24; otros perfiles/parches
+muestran datos insuficientes. Fuente, auditoría, contrato y limitaciones en
+[el informe](features/ECHO_CHAMPION_SKILL_ORDER_01/README.md).
+
+Preview privado worker-1:
+<http://192.168.100.50:18145/champions/99?role=UTILITY&patch=16.24&queueId=420>.
+API loopback 18146 y PostgreSQL existente en sesiones de solo lectura, pool 8.
+El modo optativo ReadOnly impide migraciones, retención y captura del preview;
+no dispone de clave Riot. Sin cambios en crawler, checkpoints o cola durable.
+8080 conserva `ad41ec1`, publicado por el PO en la sesión anterior; demás
+ambientes intactos. Sin merge ni nuevo despliegue sobre 8080.
+
+Restore/build/formato .NET, 277 unitarias y 153 integraciones pasan; frontend
+lint/tipos/build y 170 pruebas pasan. Chromium aprobó 48 combinaciones de contexto,
+idioma y ancho; API y SQL independiente coinciden en cuatro contextos reales.
+Prettier de archivos editados y diff-check pasan; format-check global conserva
+nueve avisos preexistentes. CI remota: consultar el SHA final del Draft PR.
+
 ## Equipment compacto — 2026-12-17
 
 Rama `feature/echo-equipment-compact` desde `8c9188e`, conservando la mejora

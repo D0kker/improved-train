@@ -323,7 +323,16 @@ for (const [locale, heading, back] of [
         url.includes("role=JUNGLE&patch=16.24&queueId=400&region=la1"),
       ),
     );
-    assert.equal(document.querySelectorAll(".insights-panel").length, 6);
+    assert.equal(document.querySelectorAll(".insights-panel").length, 7);
+    const skillPanel = document.querySelector(".skill-order-panel")!;
+    assert.ok(
+      skillPanel.previousElementSibling?.classList.contains(
+        "insights-runes-layout",
+      ),
+    );
+    assert.ok(
+      skillPanel.nextElementSibling?.classList.contains("champion-equipment"),
+    );
     assert.ok(document.querySelector('.insights-item-icon[role="img"]'));
     assert.equal(screen.queryByText("PROVISIONAL"), null);
   });
@@ -686,13 +695,8 @@ for (const locale of ["es", "en", "pt-BR"] as const) {
         card.querySelectorAll(".tier-winrate, .tier-wilson").length,
         2,
       );
-      assert.ok(
-        !card.querySelector(".rune-record")!.textContent!.includes("%"),
-      );
-      assert.match(
-        card.querySelector(".rune-record")!.textContent!,
-        /2.* · .*1.* · .*1/,
-      );
+      assert.equal(card.querySelector(".rune-record"), null);
+      assert.equal(card.querySelector(".insights-result"), null);
     }
   });
 }

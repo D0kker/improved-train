@@ -193,6 +193,44 @@ export function LoadoutTooltips({ children }: { children: ReactNode }) {
   );
 }
 
+export function LoadoutTooltipButton({
+  name,
+  description,
+  children,
+  className,
+}: {
+  name: string;
+  description: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  const id = useId();
+  const tooltip = useContext(TooltipContext);
+  const open = (anchor: HTMLButtonElement, pinned = false) =>
+    tooltip?.show({ id, anchor, name, description, pinned });
+  const active = tooltip?.active?.id === id;
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-label={name}
+      aria-describedby={active ? id : undefined}
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse" && !active) open(event.currentTarget);
+      }}
+      onPointerLeave={() => tooltip?.leave(id)}
+      onFocus={(event) => open(event.currentTarget)}
+      onBlur={() => tooltip?.close(id)}
+      onClick={(event) => {
+        if (active && tooltip.active?.pinned) tooltip.close(id);
+        else open(event.currentTarget, true);
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
 function Icon({
   icon,
   label,
@@ -208,34 +246,14 @@ function Icon({
   detailLabel?: string;
   className?: string;
 }) {
-  const id = useId();
-  const tooltip = useContext(TooltipContext);
   const [failed, setFailed] = useState<string>();
   const name = icon?.name ?? label;
   const title = badge ? `${badge} · ${name}` : name;
-  const description = icon?.description || detailLabel || "";
-  const open = (anchor: HTMLButtonElement, pinned = false) =>
-    tooltip?.show({ id, anchor, name: title, description, pinned });
-  const active = tooltip?.active?.id === id;
   return (
-    <button
-      type="button"
+    <LoadoutTooltipButton
+      name={title}
+      description={icon?.description || detailLabel || ""}
       className={`loadout-icon ${className}`}
-      aria-label={title}
-      aria-describedby={active ? id : undefined}
-      onPointerEnter={(event) => {
-        if (event.pointerType === "mouse" && !active) open(event.currentTarget);
-      }}
-      onPointerLeave={() => tooltip?.leave(id)}
-      onFocus={(event) => {
-        if (event.currentTarget.matches(":focus-visible"))
-          open(event.currentTarget);
-      }}
-      onBlur={() => tooltip?.close(id)}
-      onClick={(event) => {
-        if (active && tooltip.active?.pinned) tooltip.close(id);
-        else open(event.currentTarget, true);
-      }}
     >
       <span className="loadout-icon-art" aria-hidden="true">
         {icon?.image && failed !== icon.image ? (
@@ -251,7 +269,50 @@ function Icon({
         {badge && <kbd>{badge}</kbd>}
       </span>
       {visibleName && <span className="loadout-icon-name">{name}</span>}
-    </button>
+    </LoadoutTooltipButton>
+  );
+}
+
+export function ChampionAbilityIcon({
+  ability,
+  abilityKey,
+  visibleName = false,
+  className,
+}: {
+  ability?: Ability | null;
+  abilityKey: (typeof abilityKeys)[number];
+  visibleName?: boolean;
+  className?: string;
+}) {
+  const t = useTranslations("insights");
+  const locale = useLocale();
+  const cooldown = ability?.cooldown;
+  const times = cooldown?.every((value) => value === cooldown[0])
+    ? cooldown.slice(0, 1)
+    : cooldown;
+  const details = times
+    ?.map((value) => value.toLocaleString(locale))
+    .join(" / ");
+  const icon =
+    ability && details
+      ? {
+          ...ability,
+          description: [
+            ability.description,
+            t("baseCooldown", { times: details }),
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        }
+      : ability;
+  return (
+    <Icon
+      icon={icon}
+      badge={abilityKey}
+      label={t("unknownAbility")}
+      visibleName={visibleName}
+      className={className}
+    />
   );
 }
 
@@ -261,41 +322,17 @@ export function ChampionAbilities({
   abilities?: (Ability | null)[];
 }) {
   const t = useTranslations("insights");
-  const locale = useLocale();
   return (
     <ul className="insights-abilities" aria-label={t("abilities")}>
-      {abilityKeys.map((key, index) => {
-        const ability = abilities?.[index];
-        const cooldown = ability?.cooldown;
-        const times = cooldown?.every((value) => value === cooldown[0])
-          ? cooldown.slice(0, 1)
-          : cooldown;
-        const details = times
-          ?.map((value) => value.toLocaleString(locale))
-          .join(" / ");
-        const icon =
-          ability && details
-            ? {
-                ...ability,
-                description: [
-                  ability.description,
-                  t("baseCooldown", { times: details }),
-                ]
-                  .filter(Boolean)
-                  .join("\n"),
-              }
-            : ability;
-        return (
-          <li key={key}>
-            <Icon
-              icon={icon}
-              badge={key}
-              label={t("unknownAbility")}
-              visibleName
-            />
-          </li>
-        );
-      })}
+      {abilityKeys.map((key, index) => (
+        <li key={key}>
+          <ChampionAbilityIcon
+            ability={abilities?.[index]}
+            abilityKey={key}
+            visibleName
+          />
+        </li>
+      ))}
     </ul>
   );
 }

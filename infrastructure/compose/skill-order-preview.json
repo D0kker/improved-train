@@ -1,0 +1,77 @@
+{
+  "name": "echo-skill-order-preview",
+  "services": {
+    "skill-api": {
+      "image": "${ECHO_SKILL_API_IMAGE:-echo-skill-order-api:validation}",
+      "environment": {
+        "ASPNETCORE_URLS": "http://+:8080",
+        "ASPNETCORE_ENVIRONMENT": "Production",
+        "BuildIntelligence__Persistence__Provider": "PostgreSql",
+        "BuildIntelligence__PostgreSql__ConnectionString": "${ECHO_SKILL_PG_CONNECTION?Runtime connection required}",
+        "BuildIntelligence__PostgreSql__PasswordFile": "/run/secrets/skill-postgres-password",
+        "BuildIntelligence__PostgreSql__ReadOnly": "true",
+        "BuildIntelligence__PostgreSql__ApplyMigrationsOnStartup": "false",
+        "BuildIntelligence__AutoCapture__Enabled": "false",
+        "BuildIntelligence__Api__Enabled": "false",
+        "BuildIntelligence__DynamoDb__Enabled": "false",
+        "BuildIntelligence__Runtime__ProbeEnabled": "false",
+        "RIOT_API_KEY": "",
+        "TierList__CacheSeconds": "120"
+      },
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "${ECHO_SKILL_PG_PASSWORD_SOURCE?Existing runtime password file required}",
+          "target": "/run/secrets/skill-postgres-password",
+          "read_only": true
+        }
+      ],
+      "networks": ["preview", "postgres"],
+      "ports": ["127.0.0.1:18146:8080"],
+      "restart": "unless-stopped",
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://127.0.0.1:8080/health/ready"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 12,
+        "start_period": "20s"
+      }
+    },
+    "web": {
+      "image": "${ECHO_SKILL_WEB_IMAGE:-echo-skill-order-web:validation}",
+      "environment": {
+        "API_BASE_URL": "http://skill-api:8080",
+        "DATA_DRAGON_VERSION": "16.24.1"
+      },
+      "networks": ["preview"],
+      "ports": ["192.168.100.50:18145:3000"],
+      "depends_on": { "skill-api": { "condition": "service_healthy" } },
+      "restart": "unless-stopped",
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://127.0.0.1:3000/api/health"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 12,
+        "start_period": "20s"
+      }
+    }
+  },
+  "networks": {
+    "preview": {},
+    "postgres": { "external": true, "name": "build-intel-postgres-private" }
+  }
+}

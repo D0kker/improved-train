@@ -89,6 +89,31 @@ public sealed class ChampionInsightsEndpointTests
         Assert.DoesNotContain("participantId", json, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task SkillOrderIsAdditiveCachedAndDoesNotExposeRawEventsOrIdentities()
+    {
+        await using var factory = new Factory("skill");
+        var client = factory.CreateClient();
+        const string path = "/api/v1/champions/99/insights?role=UTILITY&patch=16.24&queueId=420&region=la1";
+        var result = (await client.GetFromJsonAsync<ChampionInsightsReport>(path, TestContext.Current.CancellationToken))!;
+        Assert.Equal("available", result.SkillOrder.Status);
+        Assert.Equal(18, result.SkillOrder.Sequence.Count);
+        Assert.Equal(50, result.SkillOrder.WinRate);
+        Assert.Equal(100, result.SkillOrder.PickRate);
+        Assert.Equal(2, result.SkillOrder.EligibleObservations);
+        Assert.Equal("learningPosition", result.SkillOrder.Axis);
+        Assert.All(result.SkillOrder.Sequence, step => Assert.Null(step.ChampionLevel));
+        Assert.Equal(2, result.Summary.Games);
+        Assert.NotNull(result.Runes);
+        Assert.NotNull(result.StartingBuilds);
+        var json = await client.GetStringAsync(path, TestContext.Current.CancellationToken);
+        foreach (var forbidden in new[] { "puuid", "participantId", "matchId", "match_id", "gameName", "eventId", "sourceOrder", "timestampMilliseconds", "levelUpType" })
+            Assert.DoesNotContain(forbidden, json, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(1, factory.Source.Reads);
+        await client.GetAsync(path.Replace("role=UTILITY", "role=MIDDLE", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+        Assert.Equal(2, factory.Source.Reads);
+    }
+
     private sealed class Factory(string mode = "ok") : WebApplicationFactory<Program>
     {
         public Source Source { get; } = new(mode);
@@ -112,7 +137,13 @@ public sealed class ChampionInsightsEndpointTests
             ], [new(true, true, true, true, JsonSerializer.SerializeToElement(EquipmentInventory),
                 [new(1000, 1, "ITEM_PURCHASED", 1055, null, null, false), new(1000, 2, "ITEM_PURCHASED", 2003, null, null, false), new(1000, 3, "ITEM_PURCHASED", 2003, null, null, false)],
                 [3006], [])], 120) : null;
-            return Task.FromResult(new ChampionInsightsData(query.ChampionId, "Annie", query.Role, mode == "empty" ? 0 : 1, mode == "empty" ? 0 : 1, mode == "empty" ? 0 : 1, query.Patch, query.QueueId, query.Region, 0, 0, 0, [], [], []) { Equipment = equipment });
+            var slots = new[] { 1, 3, 2, 1, 1, 4, 1, 3, 1, 3, 4, 3, 3, 2, 2, 4, 2, 2 };
+            var events = slots.Select((slot, index) => new SkillOrderEvent(index * 1000, index, index, slot, "NORMAL")).ToArray();
+            var skillOrder = mode == "skill" ? new SkillOrderData([
+                new(true, true, 18, events), new(false, true, 18, events)
+            ]) : null;
+            var games = mode == "empty" ? 0 : mode == "skill" ? 2 : 1;
+            return Task.FromResult(new ChampionInsightsData(query.ChampionId, "Annie", query.Role, games, mode == "empty" ? 0 : 1, games, query.Patch, query.QueueId, query.Region, 0, 0, 0, [], [], []) { Equipment = equipment, SkillOrder = skillOrder });
         }
     }
 }

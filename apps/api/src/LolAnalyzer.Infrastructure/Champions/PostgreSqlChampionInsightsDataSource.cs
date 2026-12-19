@@ -78,11 +78,35 @@ public sealed class PostgreSqlChampionInsightsDataSource(NpgsqlDataSource dataSo
               AND e.event_type IN ('ITEM_TRANSFORM','ITEM_UPGRADE') AND COALESCE(e.details->>'isPartial','true')='false'),'[]') AS observed_after_ids
           FROM equipment_events e GROUP BY e.match_id,e.participant_id
         )
+        , skill_event_groups AS MATERIALIZED (
+          SELECT e.match_id,e.participant_id,
+            jsonb_agg(jsonb_build_object(
+              'timestampMilliseconds',e.timestamp_ms,'eventId',e.event_id,
+              'sourceOrder',CASE WHEN e.details->>'sourceOrder' ~ '^[0-9]{1,18}$'
+                AND e.details->>'participantId'=e.participant_id::text
+                THEN (e.details->>'sourceOrder')::bigint END,
+              'skillSlot',CASE WHEN e.details->>'skillSlot' ~ '^[1-4]$' THEN (e.details->>'skillSlot')::int END,
+              'levelUpType',e.details->>'levelUpType')
+              ORDER BY e.timestamp_ms,
+                CASE WHEN e.details->>'sourceOrder' ~ '^[0-9]{1,18}$' THEN (e.details->>'sourceOrder')::bigint END,
+                e.event_id) AS events
+          FROM selected a JOIN build_intelligence.timeline_events e USING(match_id,participant_id)
+          WHERE e.event_type='SKILL_LEVEL_UP'
+          GROUP BY e.match_id,e.participant_id
+        )
         SELECT jsonb_build_object(
           'championId',@champion,'championName',COALESCE((SELECT max(champion_name) FROM selected),'#'||@champion::text),'role',@role,
           'games',(SELECT count(*) FROM selected),'wins',(SELECT count(*) FROM selected WHERE won),
           'distinctMatches',(SELECT count(DISTINCT match_id) FROM selected),
           'patch',(SELECT patch FROM selected_context),'queueId',(SELECT queue_id FROM selected_context),'region',@region,
+          'skillOrder',jsonb_build_object('observations',COALESCE((
+            SELECT jsonb_agg(jsonb_build_object('won',a.won,
+              'timelineComplete',a.equipment_timeline_complete,
+              'finalLevel',CASE WHEN p.performance#>>'{performance,championLevel}' ~ '^(1[0-8]|[1-9])$'
+                THEN (p.performance#>>'{performance,championLevel}')::int END,
+              'events',COALESCE(s.events,'[]'::jsonb)))
+            FROM selected a JOIN build_intelligence.participants p USING(match_id,participant_id)
+            LEFT JOIN skill_event_groups s USING(match_id,participant_id)),'[]'::jsonb)),
           'equipment',jsonb_build_object(
             'startingWindowSeconds',@window/1000,
             'catalog',COALESCE((SELECT jsonb_agg(jsonb_build_object('itemId',c.item_id,'name',c.item_name,

@@ -19,6 +19,10 @@ import type {
   RuneCatalog,
   RuneConfiguration,
 } from "@/src/champion-loadout";
+import {
+  ChampionSkillOrder,
+  type SkillOrderSection,
+} from "@/src/champion-skill-order";
 import { queueLabel } from "@/src/format";
 import {
   Badge,
@@ -51,6 +55,7 @@ type Section<T> = {
   entries: T[];
 };
 export type InsightsReport = ChampionEquipmentReport & {
+  skillOrder?: SkillOrderSection;
   context: {
     championId: number;
     role: string;
@@ -341,19 +346,18 @@ export function ChampionInsightsPage({
                         catalog={runeCatalog}
                         metrics={<RuneMetrics results={r.results} />}
                       />
-                      <div className="rune-record">
-                        {t("games", { count: r.results.games })} ·{" "}
-                        {t("record", {
-                          wins: r.results.wins,
-                          losses: r.results.losses,
-                        })}
-                      </div>
                     </li>
                   ))}
                 </ol>
               </SectionContent>
             </Card>
           </div>
+          <ChampionSkillOrder
+            section={report?.skillOrder}
+            abilities={abilities}
+            loading={loading}
+            error={error}
+          />
           <ChampionEquipment report={report} loading={loading} error={error} />
           <Card className="insights-panel">
             <SectionHeader

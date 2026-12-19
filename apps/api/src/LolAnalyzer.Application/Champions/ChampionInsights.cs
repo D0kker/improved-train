@@ -10,6 +10,7 @@ public sealed record ChampionInsightsData(int ChampionId, string ChampionName, s
     IReadOnlyList<RuneAggregate> Runes, IReadOnlyList<ItemAggregate> Items, IReadOnlyList<MatchupAggregate> Matchups)
 {
     public EquipmentData? Equipment { get; init; }
+    public SkillOrderData? SkillOrder { get; init; }
 }
 public interface IChampionInsightsDataSource
 {
@@ -25,6 +26,7 @@ public sealed record InsightsSection<T>(string Status, InsightsCoverage Coverage
 public sealed record ChampionInsightsReport(InsightsContext Context, TierChampion Summary, int DistinctMatches,
     InsightsSection<RuneInsight> Runes, InsightsSection<ItemInsight> Items, InsightsSection<MatchupInsight> Matchups)
 {
+    public SkillOrderReport SkillOrder { get; init; } = null!;
     public int StartingWindowSeconds { get; init; } = 120;
     public EquipmentSection<StartingBuildInsight> StartingBuilds { get; init; } = null!;
     public EquipmentSection<EquipmentItemInsight> Boots { get; init; } = null!;
@@ -63,7 +65,8 @@ public static class ChampionInsightsStatistics
             StartingBuilds = equipment.StartingBuilds,
             Boots = equipment.Boots,
             Trinkets = equipment.Trinkets,
-            FinalItems = equipment.FinalItems
+            FinalItems = equipment.FinalItems,
+            SkillOrder = ChampionSkillOrderStatistics.Calculate(data.SkillOrder, data.ChampionId, data.Games, data.Patch)
         };
     }
 }

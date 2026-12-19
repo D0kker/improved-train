@@ -1,0 +1,38 @@
+[
+  {
+    "championId": 99,
+    "planningMilliseconds": 11.902,
+    "executionMilliseconds": 292.027,
+    "indexes": [
+      "item_catalog_pkey",
+      "ix_events_participant_order",
+      "matches_pkey",
+      "participant_frames_pkey",
+      "participants_pkey"
+    ]
+  },
+  {
+    "championId": 45,
+    "planningMilliseconds": 5.185,
+    "executionMilliseconds": 274.582,
+    "indexes": [
+      "item_catalog_pkey",
+      "ix_events_participant_order",
+      "matches_pkey",
+      "participant_frames_pkey",
+      "participants_pkey"
+    ]
+  },
+  {
+    "championId": 804,
+    "planningMilliseconds": 5.246,
+    "executionMilliseconds": 152.87,
+    "indexes": [
+      "item_catalog_pkey",
+      "ix_events_participant_order",
+      "matches_pkey",
+      "participant_frames_pkey",
+      "participants_pkey"
+    ]
+  }
+]

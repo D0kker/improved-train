@@ -1,3 +1,16 @@
+## ECHO-CHAMPION-SKILL-ORDER-01
+
+- [x] Auditar eventos, procedencia, nivel final, cobertura e índices mediante SQL de solo lectura.
+- [x] Reconstruir secuencias reales, deduplicación, censura de partidas cortas y prioridad por máximos observados.
+- [x] Contrato skillOrder aditivo, consulta parametrizada y caché/pool existentes; sin migraciones.
+- [x] Matriz Echo Q/W/E/R, tooltips, móvil con scroll local y columna fija; ES/EN/PT-BR.
+- [x] Eliminar pie de runas conservando métricas y resto de secciones.
+- [x] Pruebas .NET/PostgreSQL/frontend, formato/build y 48 combinaciones Chromium.
+- [x] Preview privado readonly en 18145/18146; paridad SQL/API para Lux, Veigar, Yunara.
+- [ ] Revisión del PO. CI: consultar checks del SHA final del Draft PR.
+- Alcance limitado a perfiles/parche verificados; otros muestran datos insuficientes.
+- Evidencia: [Skill Order](features/ECHO_CHAMPION_SKILL_ORDER_01/README.md).
+
 ## ECHO-CHAMPION-INSIGHTS-01
 
 - [x] Rama/worktree aislados desde Tier List; API PostgreSQL de lectura y resumen compartido.

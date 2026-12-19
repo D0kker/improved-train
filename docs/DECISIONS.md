@@ -555,3 +555,26 @@ Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos n
   terminales conservadores. Se excluyen taxonomías ambiguas y se informa la
   cobertura, sin inventar objetos ni nuevas llamadas Riot. Sin cambios de esquema.
   Ver [decisiones detalladas](features/ECHO_CHAMPION_ITEMS_02/DECISIONS.md).
+
+
+## ECHO-CHAMPION-SKILL-ORDER-01 — secuencias observadas y preview readonly
+
+- Fecha: 2026-12-18.
+- Estado: implementada para revisión del PO; sin merge ni despliegue en 8080.
+- Decisión: conservar las posiciones de gasto de puntos, sin equipararlas al
+  nivel del campeón. Exigir timeline completo, procedencia y puntos coherentes
+  con el nivel final persistido. Separar NORMAL de EVOLVE. Usar perfiles
+  explícitos verificados (Lux/Veigar/Yunara, 16.24); demás perfiles insuficientes.
+- Selección: moda completa con soporte mínimo 2; si no existe, prefijo real más
+  largo repetido. Los denominadores incluyen solo secuencias que alcanzaron el
+  horizonte comparado. Prioridad solo desde máximos realmente observados.
+- Razón: evitar combinaciones artificiales, sufijos inventados, confusión con
+  orden de desbloqueo y penalización de partidas cortas. No afirmar causalidad.
+- Consecuencias: Pick Rate es condicional al horizonte; muestras pequeñas y
+  supervivencia pueden sesgar la descripción. Las coberturas se conservan en el
+  contrato para auditoría. No hay nuevas llamadas Riot ni cambios de esquema.
+- Preview: opción PostgreSql.ReadOnly por defecto false. Cuando se activa,
+  sesiones Npgsql usan default_transaction_read_only=on, no se registran
+  migraciones/retención y se rechaza captura automática. Los demás runtimes no
+  cambian. Validado con PostgreSQL aislado y el corpus existente en solo lectura.
+- Evidencia: [informe](features/ECHO_CHAMPION_SKILL_ORDER_01/README.md).

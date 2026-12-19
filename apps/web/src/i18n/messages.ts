@@ -2,6 +2,22 @@ import type { Locale } from "./locales";
 
 const es = {
   insights: {
+    skillOrder: "Orden de habilidades",
+    skillOrderPartial: "Secuencia parcial",
+    skillOrderInsufficient: "Datos de habilidades insuficientes",
+    skillOrderMissing:
+      "No hay una secuencia histórica reconstruible en este contexto.",
+    skillOrderMatrix: "Matriz del orden de habilidades",
+    skillOrderAxisLabel: "Posición de aprendizaje",
+    skillOrderAxis:
+      "Posiciones de aprendizaje observadas de 1 a 18; no indican el nivel exacto del campeón.",
+    skillOrderAbility: "Habilidad",
+    skillOrderPosition: "Posición de aprendizaje {position}",
+    skillOrderCell: "Posición {position} · {ability} · Rango {rank}",
+    skillOrderPriority: "Prioridad de habilidades",
+    skillOrderPriorityMissing: "Prioridad no determinada",
+    skillOrderPickRate: "Pick Rate",
+    skillOrderThen: "antes de",
     equipmentTitle: "Objetos y equipamiento",
     equipmentEventsMissing:
       "No hay eventos suficientes y verificables para esta sección.",
@@ -544,6 +560,22 @@ const es = {
 
 const en = {
   insights: {
+    skillOrder: "Skill Order",
+    skillOrderPartial: "Partial sequence",
+    skillOrderInsufficient: "Insufficient skill data",
+    skillOrderMissing:
+      "No historical sequence can be reconstructed in this context.",
+    skillOrderMatrix: "Skill order matrix",
+    skillOrderAxisLabel: "Learning position",
+    skillOrderAxis:
+      "Observed learning positions from 1 to 18; these do not indicate the champion's exact level.",
+    skillOrderAbility: "Ability",
+    skillOrderPosition: "Learning position {position}",
+    skillOrderCell: "Position {position} · {ability} · Rank {rank}",
+    skillOrderPriority: "Skill priority",
+    skillOrderPriorityMissing: "Priority not determined",
+    skillOrderPickRate: "Pick Rate",
+    skillOrderThen: "before",
     equipmentTitle: "Items and equipment",
     equipmentEventsMissing:
       "There are not enough verifiable events for this section.",
@@ -1072,6 +1104,23 @@ const en = {
 
 const ptBR = {
   insights: {
+    skillOrder: "Ordem de habilidades",
+    skillOrderPartial: "Sequência parcial",
+    skillOrderInsufficient: "Dados de habilidades insuficientes",
+    skillOrderMissing:
+      "Não há uma sequência histórica reconstruível neste contexto.",
+    skillOrderMatrix: "Matriz da ordem de habilidades",
+    skillOrderAxisLabel: "Posição de aprendizado",
+    skillOrderAxis:
+      "Posições de aprendizado observadas de 1 a 18; não indicam o nível exato do campeão.",
+    skillOrderAbility: "Habilidade",
+    skillOrderPosition: "Posição de aprendizado {position}",
+    skillOrderCell:
+      "Posição {position} · {ability} · Nível da habilidade {rank}",
+    skillOrderPriority: "Prioridade de habilidades",
+    skillOrderPriorityMissing: "Prioridade não determinada",
+    skillOrderPickRate: "Taxa de escolha",
+    skillOrderThen: "antes de",
     equipmentTitle: "Itens e equipamentos",
     equipmentEventsMissing:
       "Não há eventos suficientes e verificáveis para esta seção.",
