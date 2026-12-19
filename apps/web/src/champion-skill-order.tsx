@@ -17,6 +17,7 @@ import {
 
 export type SkillOrderSection = {
   status: "available" | "partial" | "insufficient_data" | "error";
+  reason?: string;
   priority: string[];
   sequence: {
     position: number;
@@ -71,6 +72,17 @@ export function ChampionSkillOrder({
     value === null || !Number.isFinite(value)
       ? "—"
       : `${value.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+  const missingDescription = !section
+    ? t("skillOrderApiMissing")
+    : section.reason === "no_observations"
+      ? t("skillOrderNoObservations")
+      : section.reason === "missing_timeline"
+        ? t("skillOrderMissingTimeline")
+        : section.reason === "unreconstructible_events"
+          ? t("skillOrderUnreconstructible")
+          : section.reason === "insufficient_repeated_sequences"
+            ? t("skillOrderNotRepeated")
+            : t("skillOrderMissing");
   const partial = available && !section.isComplete;
   const priority =
     section?.priority.filter(
@@ -95,8 +107,10 @@ export function ChampionSkillOrder({
           </StatusMessage>
         ) : !available ? (
           <EmptyState
-            title={t("skillOrderInsufficient")}
-            description={t("skillOrderMissing")}
+            title={t(
+              section ? "skillOrderInsufficient" : "skillOrderUnavailable",
+            )}
+            description={missingDescription}
           />
         ) : (
           <div className="skill-order-layout">

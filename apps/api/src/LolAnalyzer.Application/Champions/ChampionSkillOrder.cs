@@ -9,42 +9,55 @@ public sealed record SkillOrderStep(int Position, int? ChampionLevel, string Abi
 public sealed record SkillOrderCoverage(int TotalObservations, int TimelineObservations, int ValidObservations, int CompleteObservations, int ExcludedObservations);
 public sealed record SkillOrderReport(string Status, IReadOnlyList<string> Priority, IReadOnlyList<SkillOrderStep> Sequence,
     double? WinRate, double? PickRate, int EligibleObservations, int Observations, int Wins, SkillOrderCoverage Coverage,
-    bool IsComplete, string Axis, string Selection, int PrefixLength);
+    bool IsComplete, string Axis, string Selection, int PrefixLength)
+{
+    public string Reason { get; init; } = "";
+}
 
 public static class ChampionSkillOrderStatistics
 {
     public const int MinimumConfigurationObservations = 2;
     private static readonly string[] Abilities = ["Q", "W", "E", "R"];
-    // Profiles are opt-in: a standard rank budget must never be assumed for an
-    // arbitrary champion (automatic ranks, transformations and extra points).
-    private static bool HasSupportedProfile(int championId, string? patch) => patch == "16.24" && championId is 45 or 99 or 804;
-    private sealed record ValidObservation(bool Won, int[] Slots);
+    private sealed record ValidObservation(bool Won, int[] Slots, bool IsComplete);
 
     public static SkillOrderReport Calculate(SkillOrderData? data, int championId, int totalObservations, string? patch = "16.24")
     {
         var observations = data?.Observations ?? [];
         var total = Math.Max(Math.Max(0, totalObservations), observations.Count);
         var timelineCount = observations.Count(x => x.TimelineComplete);
-        var valid = HasSupportedProfile(championId, patch)
-            ? observations.Select(Reconstruct).Where(x => x is not null).Cast<ValidObservation>().ToArray()
+        var caps = ChampionSkillRankProfiles.GetCaps(championId);
+        var standard = caps?.SequenceEqual([5, 5, 5, 3]) == true;
+        // Udyr has four basic stances with six ranks, not a 5/5/5/3 budget.
+        var fourStances = caps?.SequenceEqual([6, 6, 6, 6]) == true;
+        // Aphelios' NORMAL slots denote stat investments, not Q/W/E casts.
+        // Automatic starting ranks/transformations in the other nonstandard
+        // profiles need baseline evidence the persisted contract does not have.
+        var reconstructible = standard || fourStances;
+        var capsVerified = patch == ChampionSkillRankProfiles.VerifiedPatch;
+        var valid = reconstructible
+            ? observations.Select(x => Reconstruct(x, caps!, capsVerified, standard)).Where(x => x is not null).Cast<ValidObservation>().ToArray()
             : [];
-        var completeCount = valid.Count(x => x.Slots.Length == 18);
+        var completeCount = valid.Count(x => x.IsComplete);
         var coverage = new SkillOrderCoverage(total, timelineCount, valid.Length, completeCount, total - valid.Length);
-        var complete = MostFrequent(valid.Where(x => x.Slots.Length == 18).ToArray(), 18);
+        var complete = MostFrequent(valid.Where(x => x.IsComplete).ToArray(), 18);
         if (complete is not null)
-            return Report(complete.Value.Key, complete.Value.Matches, completeCount, coverage, true);
+            return Report(complete.Value.Key, complete.Value.Matches, completeCount, coverage, true, caps!, capsVerified, fourStances);
 
         // Conditional denominators address right censoring: games ending before
         // the chosen horizon neither vote for a fabricated suffix nor count as a
         // different configuration. Compare only sequences reaching that horizon.
-        for (var horizon = 17; horizon >= 1; horizon--)
+        // A full observed vector with unverified rank metadata remains partial.
+        for (var horizon = 18; horizon >= 1; horizon--)
         {
             var comparable = valid.Where(x => x.Slots.Length >= horizon).ToArray();
             var prefix = MostFrequent(comparable, horizon);
             if (prefix is not null)
-                return Report(prefix.Value.Key, prefix.Value.Matches, comparable.Length, coverage, false);
+                return Report(prefix.Value.Key, prefix.Value.Matches, comparable.Length, coverage, false, caps!, capsVerified, fourStances);
         }
-        return new("insufficient_data", [], [], null, null, 0, 0, 0, coverage, false, "learningPosition", "observedPrefix", 0);
+        var reason = !reconstructible ? "unsupported_mechanics"
+            : timelineCount == 0 ? "missing_timeline"
+            : valid.Length == 0 ? "invalid_events" : "insufficient_observations";
+        return new("insufficient_data", [], [], null, null, 0, 0, 0, coverage, false, "learningPosition", "observedPrefix", 0) { Reason = reason };
     }
 
     private static (int[] Key, ValidObservation[] Matches)? MostFrequent(ValidObservation[] observations, int length)
@@ -55,21 +68,26 @@ public static class ChampionSkillOrderStatistics
         return group is null ? null : (group.First().Slots.Take(length).ToArray(), group.ToArray());
     }
 
-    private static SkillOrderReport Report(int[] slots, ValidObservation[] matches, int eligible, SkillOrderCoverage coverage, bool complete)
+    private static SkillOrderReport Report(int[] slots, ValidObservation[] matches, int eligible, SkillOrderCoverage coverage,
+        bool complete, IReadOnlyList<int> caps, bool capsVerified, bool fourStances)
     {
         var ranks = new int[4];
         var sequence = slots.Select((slot, index) => new SkillOrderStep(index + 1, null, Abilities[slot - 1], ++ranks[slot - 1])).ToArray();
-        // Do not confuse unlock order with maxing order, or invent unfinished
-        // basic-skill maxima for a partial prefix. R is never a basic priority.
-        var maxima = sequence.Where(x => x.Ability != "R" && x.Rank == 5).OrderBy(x => x.Position).ToArray();
-        var priority = maxima.Length == 3 ? maxima.Select(x => x.Ability).ToArray() : [];
+        // Emit maxing priority only with verified caps and observed completion.
+        // Udyr's R is a fourth basic stance; do not call it an ultimate or invent
+        // a total priority when only some of the four stances reach their cap.
+        var requiredMaxima = fourStances ? 4 : 3;
+        var maxima = capsVerified ? sequence.Where(x =>
+            (fourStances || x.Ability != "R") && x.Rank == caps[Array.IndexOf(Abilities, x.Ability)]).OrderBy(x => x.Position).ToArray() : [];
+        var priority = maxima.Length == requiredMaxima ? maxima.Select(x => x.Ability).ToArray() : [];
         var wins = matches.Count(x => x.Won);
         return new(complete ? "available" : "partial", priority, sequence, 100d * wins / matches.Length,
             100d * matches.Length / eligible, eligible, matches.Length, wins, coverage, complete,
-            "learningPosition", complete ? "completeSequence" : "observedPrefix", slots.Length);
+            "learningPosition", complete ? "completeSequence" : "observedPrefix", slots.Length)
+        { Reason = !capsVerified ? "unverified_ranks" : complete ? "" : "partial_sequence" };
     }
 
-    private static ValidObservation? Reconstruct(SkillOrderObservation observation)
+    private static ValidObservation? Reconstruct(SkillOrderObservation observation, IReadOnlyList<int> caps, bool capsVerified, bool standard)
     {
         if (!observation.TimelineComplete || observation.FinalLevel is not (>= 1 and <= 18) || observation.Events.Count == 0)
             return null;
@@ -91,21 +109,27 @@ public static class ChampionSkillOrderStatistics
         var ordered = byOrder.Values.OrderBy(x => x.TimestampMilliseconds).ThenBy(x => x.SourceOrder).ToArray();
         if (ordered.Any(x => x.LevelUpType is not ("NORMAL" or "EVOLVE"))) return null;
         var normal = ordered.Where(x => x.LevelUpType == "NORMAL").ToArray();
-        // The equality is an evidence check, not an assertion that position n
-        // occurred at champion level n. Unspent points and missing events cannot
-        // be distinguished reliably with the current persisted metadata.
+        // A missing point could be a gap or an unspent point; without extra
+        // provenance it cannot certify a prefix. All reconstructible profiles
+        // here spend one normal point per champion level. Special budgets are
+        // never silently forced into that rule: they are unavailable above.
         if (normal.Length != observation.FinalLevel || normal.Any(x => x.SkillSlot is not (>= 1 and <= 4))) return null;
         var ranks = new int[4];
         foreach (var entry in normal)
         {
             var slot = entry.SkillSlot!.Value - 1;
-            if (++ranks[slot] > (slot == 3 ? 3 : 5)) return null;
+            if (++ranks[slot] > (capsVerified ? caps[slot] : 18)) return null;
         }
-        var level = observation.FinalLevel.Value;
-        var basicCap = Math.Min(5, (level + 1) / 2);
-        var ultimateCap = level < 6 ? 0 : level < 11 ? 1 : level < 16 ? 2 : 3;
-        if (ranks.Take(3).Any(rank => rank > basicCap) || ranks[3] > ultimateCap) return null;
-        if (normal.Length == 18 && !ranks.SequenceEqual([5, 5, 5, 3])) return null;
-        return new(observation.Won, normal.Select(x => x.SkillSlot!.Value).ToArray());
+        if (capsVerified && standard)
+        {
+            // This is a final-level evidence check, never an assertion that
+            // learning position n happened at champion level n (saved points).
+            var level = observation.FinalLevel.Value;
+            var basicCap = Math.Min(5, (level + 1) / 2);
+            var ultimateCap = level < 6 ? 0 : level < 11 ? 1 : level < 16 ? 2 : 3;
+            if (ranks.Take(3).Any(rank => rank > basicCap) || ranks[3] > ultimateCap) return null;
+        }
+        var complete = capsVerified && normal.Length == 18;
+        return new(observation.Won, normal.Select(x => x.SkillSlot!.Value).ToArray(), complete);
     }
 }

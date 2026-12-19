@@ -2,6 +2,17 @@ import type { Locale } from "./locales";
 
 const es = {
   insights: {
+    skillOrderUnavailable: "Orden de habilidades no disponible",
+    skillOrderApiMissing:
+      "La API de este entorno aún no incluye el orden de habilidades.",
+    skillOrderNoObservations:
+      "No hay observaciones para este campeón y rol en el contexto seleccionado.",
+    skillOrderMissingTimeline:
+      "No hay un timeline histórico utilizable para reconstruir las habilidades.",
+    skillOrderUnreconstructible:
+      "Los eventos disponibles no permiten reconstruir una secuencia válida.",
+    skillOrderNotRepeated:
+      "No hay secuencias o prefijos repetidos suficientes.",
     skillOrder: "Orden de habilidades",
     skillOrderPartial: "Secuencia parcial",
     skillOrderInsufficient: "Datos de habilidades insuficientes",
@@ -560,6 +571,17 @@ const es = {
 
 const en = {
   insights: {
+    skillOrderUnavailable: "Skill order unavailable",
+    skillOrderApiMissing:
+      "This environment's API does not include skill order yet.",
+    skillOrderNoObservations:
+      "There are no observations for this champion and role in the selected context.",
+    skillOrderMissingTimeline:
+      "No usable historical timeline is available to reconstruct skills.",
+    skillOrderUnreconstructible:
+      "The available events cannot reconstruct a valid sequence.",
+    skillOrderNotRepeated:
+      "There are not enough repeated sequences or prefixes.",
     skillOrder: "Skill Order",
     skillOrderPartial: "Partial sequence",
     skillOrderInsufficient: "Insufficient skill data",
@@ -1104,6 +1126,17 @@ const en = {
 
 const ptBR = {
   insights: {
+    skillOrderUnavailable: "Ordem de habilidades indisponível",
+    skillOrderApiMissing:
+      "A API deste ambiente ainda não inclui a ordem de habilidades.",
+    skillOrderNoObservations:
+      "Não há observações para este campeão e função no contexto selecionado.",
+    skillOrderMissingTimeline:
+      "Não há um timeline histórico utilizável para reconstruir as habilidades.",
+    skillOrderUnreconstructible:
+      "Os eventos disponíveis não permitem reconstruir uma sequência válida.",
+    skillOrderNotRepeated:
+      "Não há sequências ou prefixos repetidos suficientes.",
     skillOrder: "Ordem de habilidades",
     skillOrderPartial: "Sequência parcial",
     skillOrderInsufficient: "Dados de habilidades insuficientes",

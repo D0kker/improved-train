@@ -79,7 +79,7 @@ const full: SkillOrderSection = {
   prefixLength: 18,
 };
 function view(
-  section: SkillOrderSection | undefined = full,
+  section: SkillOrderSection | undefined,
   locale: "es" | "en" | "pt-BR" = "es",
   loading = false,
   error?: number,
@@ -172,7 +172,7 @@ test("partial sequences leave unobserved positions empty and do not invent a pri
 });
 test("ability and active cell tooltips work with keyboard, click and dismissal", async () => {
   const user = userEvent.setup();
-  view();
+  view(full);
   await user.tab();
   assert.equal(
     document.activeElement,
@@ -231,3 +231,38 @@ test("skill order handles missing data, loading and section errors independently
   assert.ok(screen.getByText(messages.es.insights.unavailable));
   assert.equal(screen.queryByRole("table"), null);
 });
+
+for (const locale of ["es", "en", "pt-BR"] as const) {
+  test(`skill order distinguishes an older API from unavailable historical data (${locale})`, () => {
+    view(undefined, locale);
+    assert.ok(screen.getByText(messages[locale].insights.skillOrderApiMissing));
+    assert.ok(
+      screen.getByText(messages[locale].insights.skillOrderUnavailable),
+    );
+    assert.equal(
+      screen.queryByText(messages[locale].insights.skillOrderInsufficient),
+      null,
+    );
+    assert.equal(screen.queryByRole("table"), null);
+  });
+  for (const [reason, key] of [
+    ["no_observations", "skillOrderNoObservations"],
+    ["missing_timeline", "skillOrderMissingTimeline"],
+    ["unreconstructible_events", "skillOrderUnreconstructible"],
+    ["insufficient_repeated_sequences", "skillOrderNotRepeated"],
+    ["unknown_future_reason", "skillOrderMissing"],
+  ] as const) {
+    test(`skill order reports ${reason} in ${locale}`, () => {
+      view(
+        { ...full, status: "insufficient_data", reason, sequence: [] },
+        locale,
+      );
+      assert.ok(screen.getByText(messages[locale].insights[key]));
+      assert.equal(
+        screen.queryByText(messages[locale].insights.skillOrderApiMissing),
+        null,
+      );
+      assert.equal(screen.queryByRole("table"), null);
+    });
+  }
+}

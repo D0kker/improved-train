@@ -122,17 +122,31 @@ public sealed class ChampionSkillOrderTests
     }
 
     [Fact]
-    public void UnsupportedChampionMechanicsNeverReceiveTheStandardRankBudget()
+    public void UnresolvedAutomaticRanksAndStatInvestmentsAreExplicitlyUnavailable()
     {
-        foreach (var champion in new[] { 77, 126, 60, 38, 350, 999999 })
+        foreach (var champion in new[] { 523, 126, 60, 43, 76, 350, 999999 })
         {
             var report = ChampionSkillOrderStatistics.Calculate(new([Observation(Full), Observation(Full)]), champion, 2);
             Assert.Equal("insufficient_data", report.Status);
+            Assert.Equal("unsupported_mechanics", report.Reason);
             Assert.Empty(report.Sequence);
             Assert.Null(report.WinRate);
             Assert.Null(report.PickRate);
             Assert.Equal(2, report.Coverage.ExcludedObservations);
         }
+    }
+
+    [Fact]
+    public void UdyrSixRankStancesAreNotForcedIntoAStandardUltimateBudget()
+    {
+        int[] stances = [1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 4, 4];
+        var report = ChampionSkillOrderStatistics.Calculate(new([Observation(stances), Observation(stances, false)]), 77, 2);
+        Assert.Equal("available", report.Status);
+        Assert.True(report.IsComplete);
+        Assert.Equal(6, report.Sequence[^1].Rank);
+        Assert.Equal("R", report.Sequence[^1].Ability);
+        Assert.Empty(report.Priority);
+        Assert.Equal(50, report.WinRate);
     }
 
     [Fact]
@@ -187,13 +201,33 @@ public sealed class ChampionSkillOrderTests
     }
 
     [Fact]
-    public void OnlyPatchVerifiedProfilesAreAcceptedIncludingYunara()
+    public void CatalogSupportsStandardChampionsBeyondTheOriginalThree()
     {
         var data = new SkillOrderData([Observation(Full), Observation(Full, false)]);
-        foreach (var champion in new[] { 45, 99, 804 })
-            Assert.Equal("available", ChampionSkillOrderStatistics.Calculate(data, champion, 2, "16.24").Status);
-        foreach (var patch in new string?[] { null, "16.23", "16.25", "bad" })
-            Assert.Equal("insufficient_data", ChampionSkillOrderStatistics.Calculate(data, 99, 2, patch).Status);
+        foreach (var champion in new[] { 45, 99, 804, 103, 22, 1, 901, 221 })
+        {
+            var report = ChampionSkillOrderStatistics.Calculate(data, champion, 2, "16.24");
+            Assert.Equal("available", report.Status);
+            Assert.Equal(["Q", "E", "W"], report.Priority);
+        }
+    }
+
+    [Fact]
+    public void OtherPatchesRetainObservedVectorsWithoutInventingVerifiedMaxRanks()
+    {
+        var data = new SkillOrderData([Observation(Full), Observation(Full, false)]);
+        foreach (var champion in new[] { 103, 22 })
+            foreach (var patch in new string?[] { null, "16.23", "16.25" })
+            {
+                var report = ChampionSkillOrderStatistics.Calculate(data, champion, 2, patch);
+                Assert.Equal("partial", report.Status);
+                Assert.Equal("unverified_ranks", report.Reason);
+                Assert.False(report.IsComplete);
+                Assert.Equal(18, report.Sequence.Count);
+                Assert.Empty(report.Priority);
+                Assert.Equal(50, report.WinRate);
+                Assert.Equal(100, report.PickRate);
+            }
     }
 
     [Fact]
