@@ -94,3 +94,11 @@ petición fría se midieron seis peticiones calientes.
 
 Los tiempos fríos incluyen inicialización de proceso y conexión. No se
 vació la caché de PostgreSQL compartido.
+
+Un corte exploratorio de 15 rondas comparó el coste de una proyección
+independiente de eventos, sin reconstrucción ni catálogo. Medianas de SQL:
+157.20 ms para la ficha base, 32.41 ms para la consulta adicional y
+175.20 ms para la consulta consolidada. La proyección adicional vuelve
+a consultar 7028 bloques en caché. Una carga diferida podría conservar la
+latencia inicial de la ficha, pero añadiría otra lectura y otra espera
+para mostrar el build. Con esta muestra se mantuvo la lectura consolidada.
