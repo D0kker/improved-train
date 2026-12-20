@@ -902,7 +902,7 @@ El preview privado en 18138 usa la API de lectura existente en 18136.
 ## ECHO-CHAMPION-INTELLIGENCE-02 — PR 4
 
 - Base apilada confirmada: PR #169, `f706eeb273cd686bbe9550fc570435521c5bc5dd`.
-- Implementación: relaciones históricas verificables en endpoint separado `/api/v1/champions/{id}/relations`; carga diferida, caché acotada y filtro idéntico de campeón/rol/parche/cola/región. No lee timelines ni identidades de jugadores.
+- Implementación: relaciones históricas verificables en endpoint separado `/api/v1/champions/{id}/relations`; carga diferida, caché acotada y filtro idéntico de campeón/rol/parche/cola/región. El contrato informa `availability=available|insufficient`. No lee timelines ni identidades de jugadores.
 - Auditoría SQL readonly del corpus (2026-12-20): 1.398 partidas y 13.970 participantes de rol; 13.936/13.936 referencias no nulas verificables recíprocamente; Yunara ADC 96/96, Lux Support 199/200, Veigar Mid 162/162, Garen Top 101/101, Lee Sin Jungle 105/106. Las muestras de parejas están concentradas en 1–3 partidas; ver `scripts/champion-insights/audit-relations.sql`. Es una instantánea: el crawler sigue activo.
 - Matchups usan rivales directos recíprocos del mismo rol y equipo contrario, con roles únicos. Sinergias usan aliados del mismo equipo con rol único. Se excluyen sintéticos, incompletos, expirados y pares ambiguos.
 - Se omiten baneos sugeridos: la política oficial de Riot prohíbe apps que dicten decisiones de juego. Resultados históricos descriptivos, nunca causales.

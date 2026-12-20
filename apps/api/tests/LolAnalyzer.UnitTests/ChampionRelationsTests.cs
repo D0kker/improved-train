@@ -23,6 +23,7 @@ public sealed class ChampionRelationsTests
             [Rival(1, 100, 100), Rival(2, 8000, 4000), Rival(3, 100, 0), Rival(4, 1, 1), Rival(5, 9, 0)], []);
         var report = ChampionRelationsStatistics.Calculate(Query, data, new(), DateTimeOffset.UnixEpoch);
         var win = Assert.Single(report.FavorableMatchups);
+        Assert.Equal("available", report.Availability);
         var even = Assert.Single(report.EvenMatchups);
         var loss = Assert.Single(report.UnfavorableMatchups);
         Assert.Equal(1, win.ChampionId);
@@ -70,6 +71,7 @@ public sealed class ChampionRelationsTests
         Assert.Empty(report.UnfavorableMatchups);
         Assert.Empty(report.FavorableMatchups);
         Assert.All(report.TeamSynergies, group => Assert.Empty(group.Entries));
+        Assert.Equal("insufficient", report.Availability);
     }
 
     [Fact]

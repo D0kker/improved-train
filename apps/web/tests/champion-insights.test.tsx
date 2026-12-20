@@ -356,6 +356,7 @@ test("missing runes and opponents leave items and champion summary available", a
     const url = String(input);
     const payload = url.includes("/relations?")
       ? {
+          availability: "insufficient",
           methodologyVersion: "historical-relations-v1",
           favorableMatchups: [],
           evenMatchups: [],
@@ -885,6 +886,7 @@ test("historical relations use a separate request and preserve navigation filter
       JSON.stringify(
         url.includes("/relations?")
           ? {
+              availability: "available",
               methodologyVersion: "historical-relations-v1",
               favorableMatchups: [relation],
               evenMatchups: [],

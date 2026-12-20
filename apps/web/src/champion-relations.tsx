@@ -39,6 +39,7 @@ export type Relation = {
   evidence: Evidence;
 };
 export type RelationsReport = {
+  availability: "available" | "insufficient";
   methodologyVersion: string;
   favorableMatchups: Relation[];
   evenMatchups: Relation[];
@@ -131,7 +132,10 @@ export function ChampionRelations({
       .then(async (response) => {
         if (!response.ok) throw new Error("relations unavailable");
         const result = (await response.json()) as RelationsReport;
-        if (result.methodologyVersion !== "historical-relations-v1")
+        if (
+          result.methodologyVersion !== "historical-relations-v1" ||
+          !["available", "insufficient"].includes(result.availability)
+        )
           throw new Error("unsupported relations contract");
         if (active) setReport(result);
       })

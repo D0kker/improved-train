@@ -27,7 +27,7 @@ The corpus is changing while the 30-second crawler runs; counts are snapshots, n
 ## Query and contracts
 
 - Final parametrized query: [`PostgreSqlChampionRelationsDataSource.Sql`](../../apps/api/src/LolAnalyzer.Infrastructure/Champions/PostgreSqlChampionRelationsDataSource.cs). It reuses `ChampionObservationSql.ContextPrefix`, materializes the filtered match context once, normalizes roles, requires unique role slots, reciprocal direct-lane references for rivals, and same-team participants for allies. No timeline reads or per-pair queries.
-- Endpoint: `GET /api/v1/champions/{championId}/relations?role=&patch=&queueId=&region=`. DTOs are `ChampionRelationsReport`, `ChampionRelation`, `RelationEvidence`, `SynergyRole`, and `RelationsCoverage` in [`ChampionRelations.cs`](../../apps/api/src/LolAnalyzer.Application/Champions/ChampionRelations.cs).
+- Endpoint: `GET /api/v1/champions/{championId}/relations?role=&patch=&queueId=&region=`. Contract includes explicit `availability: available | insufficient`, plus DTOs `ChampionRelationsReport`, `ChampionRelation`, `RelationEvidence`, `SynergyRole`, and `RelationsCoverage` in [`ChampionRelations.cs`](../../apps/api/src/LolAnalyzer.Application/Champions/ChampionRelations.cs).
 - Cache is independent and bounded by the existing per-report single-flight cache. Frontend fetch is delayed until the section approaches view; failure does not block runes, skill order or equipment.
 - No schema migration, Riot call or identity field.
 

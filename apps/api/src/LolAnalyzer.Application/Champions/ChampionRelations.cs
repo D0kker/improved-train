@@ -14,7 +14,7 @@ public sealed record ChampionRelation(int ChampionId, string ChampionName, strin
 public sealed record SynergyRole(string Role, int Observations, int Pairs, IReadOnlyList<ChampionRelation> Entries);
 public sealed record RelationsCoverage(int Observations, int DirectObservations, double DirectCoveragePercent,
     int RivalPairs, int InsufficientRivalPairs);
-public sealed record ChampionRelationsReport(InsightsContext Context, IReadOnlyList<ChampionRelation> FavorableMatchups,
+public sealed record ChampionRelationsReport(string Availability, InsightsContext Context, IReadOnlyList<ChampionRelation> FavorableMatchups,
     IReadOnlyList<ChampionRelation> EvenMatchups, IReadOnlyList<ChampionRelation> UnfavorableMatchups,
     IReadOnlyList<SynergyRole> TeamSynergies, RelationsCoverage Coverage, string MethodologyVersion);
 
@@ -49,9 +49,13 @@ public static class ChampionRelationsStatistics
                     .ThenBy(x => x.ChampionId).Take(5).ToArray());
         }).ToArray();
 
-        return new(new(query.ChampionId, query.Role, data.Patch, data.QueueId, query.Region, generatedAt),
-            Ranked("favorable", x => -x.RegularizedDifferencePoints), Ranked("even", x => Math.Abs(x.RegularizedDifferencePoints)),
-            Ranked("unfavorable", x => x.RegularizedDifferencePoints), allyRoles,
+        var favorable = Ranked("favorable", x => -x.RegularizedDifferencePoints);
+        var even = Ranked("even", x => Math.Abs(x.RegularizedDifferencePoints));
+        var unfavorable = Ranked("unfavorable", x => x.RegularizedDifferencePoints);
+        var availability = favorable.Length + even.Length + unfavorable.Length + allyRoles.Sum(x => x.Entries.Count) > 0
+            ? "available" : "insufficient";
+        return new(availability, new(query.ChampionId, query.Role, data.Patch, data.QueueId, query.Region, generatedAt),
+            favorable, even, unfavorable, allyRoles,
             new(data.Games, data.DirectObservations, data.Games == 0 ? 0 : 100d * data.DirectObservations / data.Games,
                 rivals.Length, rivals.Count(x => x.Evidence.Support == "insufficient")), "historical-relations-v1");
 
