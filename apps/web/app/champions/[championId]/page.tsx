@@ -19,7 +19,9 @@ export default async function Page({
     <ChampionInsightsPage
       championId={championId}
       filters={filters}
-      backHref={tierListReturnHref(filters.back ?? "")}
+      backHref={tierListReturnHref(
+        filters.back ?? new URLSearchParams(filters).toString(),
+      )}
     />
   );
 }

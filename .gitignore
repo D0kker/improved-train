@@ -30,6 +30,7 @@ TestResults/
 *.log
 *.dump
 *.sql
+!scripts/champion-insights/audit-relations.sql
 *.db
 *.sqlite
 *.sqlite3

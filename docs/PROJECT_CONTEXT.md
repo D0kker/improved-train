@@ -898,3 +898,14 @@ trinkets comparten la siguiente fila. Los objetos principales y situacionales
 se presentan en grillas de tres y hasta cinco columnas, respectivamente.
 Cada opción muestra frecuencia y Win Rate, con cobertura por sección.
 El preview privado en 18138 usa la API de lectura existente en 18136.
+
+## ECHO-CHAMPION-INTELLIGENCE-02 — PR 4
+
+- Base apilada confirmada: PR #169, `f706eeb273cd686bbe9550fc570435521c5bc5dd`.
+- Implementación: relaciones históricas verificables en endpoint separado `/api/v1/champions/{id}/relations`; carga diferida, caché acotada y filtro idéntico de campeón/rol/parche/cola/región. No lee timelines ni identidades de jugadores.
+- Auditoría SQL readonly del corpus (2026-12-20): 1.398 partidas y 13.970 participantes de rol; 13.936/13.936 referencias no nulas verificables recíprocamente; Yunara ADC 96/96, Lux Support 199/200, Veigar Mid 162/162, Garen Top 101/101, Lee Sin Jungle 105/106. Las muestras de parejas están concentradas en 1–3 partidas; ver `scripts/champion-insights/audit-relations.sql`. Es una instantánea: el crawler sigue activo.
+- Matchups usan rivales directos recíprocos del mismo rol y equipo contrario, con roles únicos. Sinergias usan aliados del mismo equipo con rol único. Se excluyen sintéticos, incompletos, expirados y pares ambiguos.
+- Se omiten baneos sugeridos: la política oficial de Riot prohíbe apps que dicten decisiones de juego. Resultados históricos descriptivos, nunca causales.
+- Tasas base Jeffreys `(W+0,5)/(N+1)`; regularización de pareja con prior Beta de intensidad `k=12` centrado en tasa esperada; media posterior `(w+k·p)/(n+k)`. Para sinergia, esperado = media de tasas Jeffreys LOO del campeón y del aliado en su rol. Umbrales configurables: mínimo 10 partidas y 3 pp relevantes. Clasificación usa regularización e intervalo, no el porcentaje bruto; sin evidencia mínima no se clasifica ni rellena.
+- Wilson 95% es el intervalo observado de la pareja. La incertidumbre de la diferencia usa combinación conservadora de distancias Wilson (aproximación, no intervalo simultáneo exacto). La cantidad adicional estimada es el faltante hasta diez observaciones.
+- Pruebas del algoritmo e integración PostgreSQL usan fixtures sintéticos aislados. El preview debe usar PostgreSQL readonly. PR4 no está integrado y no se despliega en 8080.

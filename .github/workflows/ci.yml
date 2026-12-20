@@ -14,6 +14,8 @@ on:
         feature/echo-champion-skill-order-01,
         feature/echo-champion-intelligence-02-pr1,
         feature/echo-champion-intelligence-02-pr2,
+        feature/echo-champion-intelligence-02-pr3,
+        feature/echo-champion-intelligence-02-pr4,
         deploy/echo-8082,
       ]
 

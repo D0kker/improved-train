@@ -592,3 +592,11 @@ Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos n
 - Decisión: compartir el replay del equipamiento para las posiciones cronológicas e incorporar evidencia de compra de elixires en la consulta existente.
 - Razón: conservar denominadores separados y distinguir compras de inventario final.
 - Consecuencias: las ventas no renumeran compras pasadas, las mejoras verificables conservan la posición y cada elixir puede aparecer una vez por participante. [Reglas y cobertura](features/ECHO_CHAMPION_INTELLIGENCE_02_PR3.md).
+
+## ECHO-CHAMPION-INTELLIGENCE-02 PR4 — relaciones históricas (2026-12-20)
+
+- Estado: implementado y validado localmente, apilado sobre PR #169; Draft PR/CI pendiente.
+- Decisión: un endpoint aislado y diferido entrega matchup y sinergias en el contexto existente. Solo rivales recíprocos directos y aliados con rol inequívoco; sin joins que expongan identidades.
+- Estadística: prior Beta k=12 centrado en expectativa de tasas Jeffreys LOO; mínimo 10 observaciones, diferencia relevante 3 pp. UI enseña WR observado; el orden/clasificación usa el posterior y evidencia. Sinergia es asociación descriptiva, no causal.
+- Riot: omitir sugerencias de baneo porque la política vigente no permite aplicaciones que dicten decisiones de juego.
+- Consecuencias: muchas parejas reales quedan sin clasificar en el corpus actual; no reducir umbrales para llenar tarjetas. Wilson observado al 95%; intervalo de diferencia es aproximación conservadora, no intervalo simultáneo exacto. Sin cambios de esquema.

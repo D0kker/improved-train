@@ -320,7 +320,9 @@ for (const [locale, heading, back] of [
     await screen.findByText("Annie");
     await screen.findByText("Catalog item");
     assert.ok(screen.getByRole("heading", { name: heading }));
-    assert.ok(screen.getByText("Warwick"));
+    assert.ok(
+      screen.getByRole("heading", { name: messages[locale].insights.matchups }),
+    );
     assert.equal(
       screen.getByRole("link", { name: new RegExp(back) }).getAttribute("href"),
       "/tier-list?role=ALL&search=Annie&includeZeroWins=true",
@@ -330,7 +332,7 @@ for (const [locale, heading, back] of [
         url.includes("role=JUNGLE&patch=16.24&queueId=400&region=la1"),
       ),
     );
-    assert.equal(document.querySelectorAll(".insights-panel").length, 8);
+    assert.equal(document.querySelectorAll(".insights-panel").length, 7);
     const skillPanel = document.querySelector(".skill-order-panel")!;
     const skillRow = skillPanel.parentElement!;
     assert.ok(skillRow.classList.contains("insights-skill-row"));
@@ -350,30 +352,35 @@ for (const [locale, heading, back] of [
   });
 }
 test("missing runes and opponents leave items and champion summary available", async () => {
-  globalThis.fetch = async (input) =>
-    new Response(
-      JSON.stringify(
-        String(input).includes("item-catalog")
-          ? {}
-          : {
-              ...report,
-              runes: { ...report.runes, entries: [] },
-              matchups: {
-                status: "empty",
-                coverage: {
-                  observations: 0,
-                  totalObservations: 2,
-                  groups: 0,
-                  complete: false,
-                },
-                entries: [],
-              },
-            },
-      ),
-    );
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    const payload = url.includes("/relations?")
+      ? {
+          methodologyVersion: "historical-relations-v1",
+          favorableMatchups: [],
+          evenMatchups: [],
+          unfavorableMatchups: [],
+          teamSynergies: [],
+          coverage: {
+            observations: 0,
+            directObservations: 0,
+            directCoveragePercent: 0,
+            rivalPairs: 0,
+            insufficientRivalPairs: 0,
+          },
+        }
+      : url.includes("item-catalog")
+        ? {}
+        : { ...report, runes: { ...report.runes, entries: [] } };
+    return new Response(JSON.stringify(payload));
+  };
   view();
   await screen.findByText("Sin configuraciones de runas");
-  assert.ok(screen.getByText("Sin rivales de línea verificables"));
+  assert.equal(
+    (await screen.findAllByText("Evidencia insuficiente")).length,
+    3,
+  );
+  assert.equal(screen.queryByText("Baneos sugeridos"), null);
   assert.ok(screen.getByText("Annie"));
   await waitFor(() =>
     assert.ok(document.querySelectorAll(".insights-list > li").length),
@@ -846,4 +853,108 @@ test("situational positions preserve independent placeholders and elixirs reuse 
       .length,
     1,
   );
+});
+
+test("historical relations use a separate request and preserve navigation filters", async () => {
+  const relation = {
+    championId: 64,
+    championName: "Lee Sin",
+    role: "JUNGLE",
+    evidence: {
+      games: 40,
+      wins: 24,
+      losses: 16,
+      winRate: 60,
+      baseWinRate: 50,
+      referenceWinRate: 49.5,
+      differencePoints: 10,
+      regularizedDifferencePoints: 8,
+      wilsonLower95: 45,
+      wilsonUpper95: 73,
+      additionalGamesToMinimum: 0,
+      support: "favorable",
+      allyBaseWinRate: null,
+      expectedWinRate: null,
+    },
+  };
+  const fetches: string[] = [];
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    fetches.push(url);
+    return new Response(
+      JSON.stringify(
+        url.includes("/relations?")
+          ? {
+              methodologyVersion: "historical-relations-v1",
+              favorableMatchups: [relation],
+              evenMatchups: [],
+              unfavorableMatchups: [],
+              teamSynergies: [
+                { role: "TOP", observations: 12, pairs: 2, entries: [] },
+                { role: "MIDDLE", observations: 12, pairs: 2, entries: [] },
+                { role: "BOTTOM", observations: 12, pairs: 2, entries: [] },
+                { role: "UTILITY", observations: 12, pairs: 2, entries: [] },
+              ],
+              coverage: {
+                observations: 40,
+                directObservations: 32,
+                directCoveragePercent: 80,
+                rivalPairs: 3,
+                insufficientRivalPairs: 1,
+              },
+            }
+          : url.includes("/assets/")
+            ? {}
+            : report,
+      ),
+    );
+  };
+  view();
+  await screen.findByText("Annie");
+  const link = await screen.findByRole("link", { name: "Lee Sin" });
+  const url = new URL(link.getAttribute("href")!, "http://localhost");
+  assert.equal(url.pathname, "/champions/64");
+  assert.equal(url.searchParams.get("role"), "JUNGLE");
+  assert.equal(url.searchParams.get("region"), "la1");
+  assert.equal(url.searchParams.get("queueId"), "400");
+  assert.equal(url.searchParams.get("from"), "1");
+  assert.match(url.searchParams.get("back") ?? "", /search=Annie/);
+  assert.ok(
+    fetches.findIndex((path) => path.includes("/insights?")) <
+      fetches.findIndex((path) => path.includes("/relations?")),
+  );
+  assert.ok(screen.getByRole("heading", { name: "Mejores sinergias" }));
+  assert.ok(screen.getByRole("heading", { name: "Top" }));
+  assert.ok(screen.getByRole("heading", { name: "Support" }));
+  assert.equal(screen.queryByRole("heading", { name: "JUNGLE" }), null);
+  assert.equal(screen.queryByText("Baneos sugeridos"), null);
+  const detailButton = screen.getByRole("button", {
+    name: /Detalles de Lee Sin/,
+  });
+  await userEvent.setup().click(detailButton);
+  assert.match(
+    (await screen.findByRole("tooltip")).textContent ?? "",
+    /favorable/i,
+  );
+});
+
+test("historical matchup and support labels are translated in all locales", () => {
+  assert.equal(messages.es.insights.matchups, "Enfrentamientos");
+  assert.equal(messages.en.insights.matchups, "Matchups");
+  assert.equal(messages["pt-BR"].insights.matchups, "Confrontos");
+  assert.equal(
+    messages.es.insights.relationSupport.favorable,
+    "Evidencia favorable",
+  );
+  assert.equal(
+    messages.en.insights.relationSupport.even,
+    "Evidence of similar performance",
+  );
+  assert.equal(
+    messages["pt-BR"].insights.relationSupport.insufficient,
+    "Amostra insuficiente",
+  );
+  assert.equal(messages.es.insights.teamSynergies, "Mejores sinergias");
+  assert.equal(messages.en.insights.teamSynergies, "Team Synergies");
+  assert.equal(messages["pt-BR"].insights.teamSynergies, "Melhores sinergias");
 });

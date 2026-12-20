@@ -34,11 +34,13 @@ fixture_catalog AS (SELECT *, 'Synthetic item'::text AS item_name,'16.24.1'::tex
 fixture_events AS (SELECT NULL::text AS match_id,0::integer AS participant_id,0::bigint AS event_id,0::bigint AS timestamp_ms,''::text AS event_type,NULL::integer AS item_id,NULL::integer AS before_item_id,NULL::integer AS after_item_id,'{}'::jsonb AS details WHERE false),
 fixture_frames AS (SELECT NULL::text AS match_id,0::integer AS participant_id,0::bigint AS timestamp_ms WHERE false),
 '''
-prefix=(root/'apps/api/src/LolAnalyzer.Infrastructure/Champions/ChampionObservationSql.cs').read_text().split('"""')[1]
+prefix_parts=(root/'apps/api/src/LolAnalyzer.Infrastructure/Champions/ChampionObservationSql.cs').read_text().split('"""')
+context_prefix=prefix_parts[1]
+prefix=context_prefix+prefix_parts[3]
 container=sys.argv[1] if len(sys.argv)>1 else 'build-intel-postgres-8082-postgres-1'
 def query(source,role='JUNGLE',champion=1,patch="'16.24'",queue='400',region="'la1'",corpus=fixture):
     suffix=(root/f'apps/api/src/LolAnalyzer.Infrastructure/Champions/{source}.cs').read_text().split('"""')[1]
-    sql=(prefix+suffix).replace('WITH contexts',corpus+'contexts',1).replace('build_intelligence.matches','fixture_matches').replace('build_intelligence.participants','fixture_participants').replace('build_intelligence.item_catalog','fixture_catalog').replace('build_intelligence.timeline_events','fixture_events').replace('build_intelligence.participant_frames','fixture_frames')
+    sql=((context_prefix if source=='PostgreSqlChampionRelationsDataSource' else prefix)+suffix).replace('WITH contexts',corpus+'contexts',1).replace('build_intelligence.matches','fixture_matches').replace('build_intelligence.participants','fixture_participants').replace('build_intelligence.item_catalog','fixture_catalog').replace('build_intelligence.timeline_events','fixture_events').replace('build_intelligence.participant_frames','fixture_frames')
     for key,val in [('minimum_build_samples','3'),('window','120000'),('champion',str(champion)),('role',literal(role)),('patch',patch),('queue',queue),('region',region)]:sql=sql.replace('@'+key,val)
     result=subprocess.run(['docker','exec','-i',container,'sh','-c','psql -X -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-postgres}" -d "$POSTGRES_DB" -tA'],input='BEGIN READ ONLY;\n'+sql+';\nROLLBACK;',text=True,capture_output=True)
     if result.returncode:raise RuntimeError(result.stderr)
@@ -73,3 +75,11 @@ changed={**reordered,'selections':[8005,'invalid']}
 assert query(source,corpus=fixture.replace(literal(json.dumps(reordered)),literal(json.dumps(changed))))['runeObservations']==1
 assert query(source,corpus=fixture.replace("('b',6,200,2,'JUNGLE'","('b',6,200,2,'TOP'"))['matchupObservations']==1
 print('PASS: distinct keystones/stat-shard positions do not merge, malformed selections are uncovered, cross-role opponents are excluded.')
+
+relations=query('PostgreSqlChampionRelationsDataSource')
+assert (relations['games'],relations['wins'],relations['directObservations'])==(2,1,2)
+assert len(relations['rivals'])==1
+assert (relations['rivals'][0]['championId'],relations['rivals'][0]['games'],relations['rivals'][0]['wins'])==(2,2,1)
+assert relations['allies']==[]
+assert 'puuid' not in json.dumps(relations).lower()
+print('PASS: relations retain the selected context, require reciprocal opposing direct lanes, exclude ambiguous roles and emit only aggregate champions.')

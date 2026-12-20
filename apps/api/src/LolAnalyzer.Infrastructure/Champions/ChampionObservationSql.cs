@@ -2,7 +2,7 @@ namespace LolAnalyzer.Infrastructure.Champions;
 
 public static class ChampionObservationSql
 {
-    public const string Prefix = """
+    public const string ContextPrefix = """
         WITH contexts AS MATERIALIZED (
           SELECT match_id, NULLIF(snapshot->>'patch','') AS patch,
                  CASE WHEN snapshot->>'durationSeconds' ~ '^[1-9][0-9]{0,5}$' THEN (snapshot->>'durationSeconds')::integer END AS duration_seconds,
@@ -17,7 +17,10 @@ public static class ChampionObservationSql
         ), selected_context AS (
           SELECT s.patch, COALESCE(@queue,(SELECT min(queue_id) FROM contexts c
             WHERE c.patch IS NOT DISTINCT FROM s.patch)) AS queue_id FROM selected_patch s
-        ), observations AS MATERIALIZED (
+        )
+        """;
+    public const string Prefix = ContextPrefix + """
+        , observations AS MATERIALIZED (
           SELECT p.match_id,p.participant_id,p.team_id,p.lane_opponent_participant_id,p.runes,p.inventory,p.champion_id,p.won,m.duration_seconds,NULLIF(p.performance->>'championName','') AS champion_name,
             CASE upper(trim(p.role)) WHEN 'MID' THEN 'MIDDLE' WHEN 'ADC' THEN 'BOTTOM'
               WHEN 'BOT' THEN 'BOTTOM' WHEN 'SUPPORT' THEN 'UTILITY'

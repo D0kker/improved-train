@@ -884,3 +884,118 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.champion-relations {
+  display: grid;
+  gap: 1rem;
+}
+.champion-relations h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.6rem;
+}
+.relations-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+.relations-matchups {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.relations-synergies {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.relation-card {
+  min-width: 0;
+  padding: 0.75rem;
+}
+.relation-card h3,
+.relation-card .ui-section-header h2 {
+  margin: 0 0 0.45rem;
+  font-size: 0.95rem;
+}
+.relations-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.relation-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.42rem 0;
+  border-top: 1px solid var(--echo-border-soft);
+  min-width: 0;
+}
+.relation-champion,
+.relation-metrics {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.relation-champion {
+  color: var(--echo-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.relation-champion img {
+  flex: 0 0 40px;
+}
+.relation-champion:hover {
+  text-decoration: underline;
+}
+.relation-metrics {
+  padding: 0.25rem;
+  background: transparent;
+  color: var(--echo-text);
+  border: 0;
+  font: inherit;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: help;
+}
+.relation-favorable strong,
+.relation-synergy strong {
+  color: var(--echo-mint);
+}
+.relation-even strong {
+  color: var(--echo-cyan);
+}
+.relation-unfavorable strong {
+  color: #ff9b95;
+}
+.relation-featured {
+  border-color: color-mix(in srgb, var(--echo-mint) 45%, var(--echo-border));
+}
+.relation-empty {
+  margin: 0.4rem 0 0;
+  color: var(--echo-text-muted);
+  font-size: 0.83rem;
+}
+.relations-back {
+  margin-inline-start: 0.75rem;
+}
+@media (max-width: 1100px) {
+  .relations-synergies {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 850px) {
+  .relations-matchups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .relations-matchups,
+  .relations-synergies {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.relation-card h3 img {
+  vertical-align: middle;
+  margin-inline-end: 0.2rem;
+}

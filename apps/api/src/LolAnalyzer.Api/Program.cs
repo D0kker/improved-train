@@ -80,6 +80,7 @@ builder.Services.AddHealthChecks().AddCheck("stateless-runtime", () =>
 
 builder.Services.AddTierList(builder.Configuration);
 builder.Services.AddChampionInsights();
+builder.Services.Configure<LolAnalyzer.Application.Champions.ChampionRelationOptions>(builder.Configuration.GetSection("ChampionRelations"));
 
 var app = builder.Build();
 app.MapTierList();
