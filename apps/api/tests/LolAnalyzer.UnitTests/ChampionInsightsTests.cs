@@ -51,6 +51,29 @@ public sealed class ChampionInsightsTests
         Assert.False(report.Runes.Coverage.Complete); Assert.Equal(3, report.Items.Coverage.Observations);
     }
     [Fact]
+    public void GeneralMetricsAndSpellRatesUseTheirExplicitObservationDenominators()
+    {
+        var data = Data() with
+        {
+            Games = 6,
+            DistinctMatches = 5,
+            EligibleMatches = 20,
+            ChampionValidRoleAppearances = 12,
+            AverageKda = 4.25,
+            MedianDurationSeconds = 1458,
+            ValidSpellObservations = 8,
+            SummonerSpells = [new(4, 7, 2, 1), new(4, 6, 2, 2), new(3, 4, 2, 1), new(1, 2, 2, 1)]
+        };
+        var report = ChampionInsightsStatistics.Calculate(data, DateTimeOffset.UnixEpoch);
+        Assert.Equal(25, report.PickRate);
+        Assert.Equal(50, report.RoleRate);
+        Assert.Equal(4.25, report.AverageKda);
+        Assert.Equal(1458, report.MedianDurationSeconds);
+        Assert.Equal([1, 3, 4], report.SummonerSpells.Select(x => x.FirstSpellId));
+        Assert.Equal(25, report.SummonerSpells[2].PickRate);
+        Assert.Equal(100, report.SummonerSpells[2].WinRate);
+    }
+    [Fact]
     public async Task CancelledInsightsReadNeverOpensAConnection()
     {
         await using var pool = Npgsql.NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=fixture;Database=fixture");

@@ -23,6 +23,7 @@ import {
   ChampionSkillOrder,
   type SkillOrderSection,
 } from "@/src/champion-skill-order";
+import { ChampionSummonerSpells } from "@/src/champion-summoner-spells";
 import { queueLabel } from "@/src/format";
 import {
   Badge,
@@ -56,6 +57,16 @@ type Section<T> = {
 };
 export type InsightsReport = ChampionEquipmentReport & {
   skillOrder?: SkillOrderSection;
+  pickRate: number | null;
+  roleRate: number | null;
+  averageKda: number | null;
+  medianDurationSeconds: number | null;
+  summonerSpells: {
+    firstSpellId: number;
+    secondSpellId: number;
+    pickRate: number;
+    winRate: number;
+  }[];
   context: {
     championId: number;
     role: string;
@@ -232,8 +243,17 @@ export function ChampionInsightsPage({
       controller.abort();
     };
   }, [championId, query, requestKey]);
-  function percent(value: number) {
+  function percent(value: number | null | undefined) {
+    if (value === null || value === undefined || !Number.isFinite(value))
+      return "—";
     return `${value.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+  }
+  function duration(value: number | null) {
+    if (value === null || !Number.isFinite(value)) return "—";
+    return t("durationValue", {
+      minutes: Math.floor(value / 60),
+      seconds: String(value % 60).padStart(2, "0"),
+    });
   }
   function roleLabel(role: string) {
     return tier(
@@ -301,9 +321,6 @@ export function ChampionInsightsPage({
                   <StatCard
                     label={t("analyzed")}
                     value={report.distinctMatches}
-                    description={t("observations", {
-                      count: report.summary.games,
-                    })}
                   />
                   <StatCard
                     label={t("recordTitle")}
@@ -318,6 +335,29 @@ export function ChampionInsightsPage({
                     className="insights-score"
                     label={tier("tierScore")}
                     value={percent(report.summary.wilsonLower95)}
+                  />
+                  <StatCard
+                    label={t("pickRate")}
+                    value={percent(report.pickRate)}
+                  />
+                  <StatCard
+                    label={t("roleRate")}
+                    value={percent(report.roleRate)}
+                  />
+                  <StatCard
+                    label={t("averageKda")}
+                    value={
+                      report.averageKda === null
+                        ? "—"
+                        : report.averageKda.toLocaleString(locale, {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })
+                    }
+                  />
+                  <StatCard
+                    label={t("medianDuration")}
+                    value={duration(report.medianDurationSeconds)}
                   />
                 </div>
                 {report.summary.games === 0 && (
@@ -352,12 +392,18 @@ export function ChampionInsightsPage({
               </SectionContent>
             </Card>
           </div>
-          <ChampionSkillOrder
-            section={report?.skillOrder}
-            abilities={abilities}
-            loading={loading}
-            error={error}
-          />
+          <div className="insights-skill-row">
+            <ChampionSummonerSpells
+              spells={report?.summonerSpells}
+              patch={report?.context.patch}
+            />
+            <ChampionSkillOrder
+              section={report?.skillOrder}
+              abilities={abilities}
+              loading={loading}
+              error={error}
+            />
+          </div>
           <ChampionEquipment report={report} loading={loading} error={error} />
           <Card className="insights-panel">
             <SectionHeader

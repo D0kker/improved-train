@@ -10,9 +10,28 @@ public sealed class PostgreSqlChampionInsightsDataSource(NpgsqlDataSource dataSo
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     public const string Sql = ChampionObservationSql.Prefix + """
         , selected AS MATERIALIZED (
-          SELECT o.*,m.timeline_complete AS equipment_timeline_complete
+          SELECT o.*,m.timeline_complete AS equipment_timeline_complete,p.performance
           FROM observations o JOIN build_intelligence.matches m USING(match_id)
-          WHERE champion_id=@champion AND normalized_role=@role
+            JOIN build_intelligence.participants p USING(match_id,participant_id)
+          WHERE o.champion_id=@champion AND o.normalized_role=@role
+        ), spell_rows AS MATERIALIZED (
+          SELECT a.won,
+            LEAST((a.performance->>'summonerSpell1Id')::integer,(a.performance->>'summonerSpell2Id')::integer) AS first_spell_id,
+            GREATEST((a.performance->>'summonerSpell1Id')::integer,(a.performance->>'summonerSpell2Id')::integer) AS second_spell_id
+          FROM selected a
+          WHERE a.performance->>'summonerSpell1Id' ~ '^[1-9][0-9]{0,4}$'
+            AND a.performance->>'summonerSpell2Id' ~ '^[1-9][0-9]{0,4}$'
+            AND a.performance->>'summonerSpell1Id' <> a.performance->>'summonerSpell2Id'
+        ), spell_groups AS (
+          SELECT first_spell_id,second_spell_id,count(*)::int AS games,count(*) FILTER(WHERE won)::int AS wins
+          FROM spell_rows GROUP BY first_spell_id,second_spell_id
+        ), kda_rows AS (
+          -- Mean individual KDA: kills + assists divided by at least one death.
+          SELECT ((a.performance->>'kills')::numeric+(a.performance->>'assists')::numeric)/GREATEST((a.performance->>'deaths')::numeric,1) AS kda
+          FROM selected a
+          WHERE a.performance->>'kills' ~ '^(0|[1-9][0-9]{0,3})$'
+            AND a.performance->>'deaths' ~ '^(0|[1-9][0-9]{0,3})$'
+            AND a.performance->>'assists' ~ '^(0|[1-9][0-9]{0,3})$'
         ), rune_rows AS MATERIALIZED (
           SELECT a.won, jsonb_build_object(
             'primaryStyle',CASE WHEN runes->>'primaryStyle' ~ '^[1-9][0-9]{0,4}$' THEN (runes->>'primaryStyle')::int END,
@@ -97,7 +116,14 @@ public sealed class PostgreSqlChampionInsightsDataSource(NpgsqlDataSource dataSo
         SELECT jsonb_build_object(
           'championId',@champion,'championName',COALESCE((SELECT max(champion_name) FROM selected),'#'||@champion::text),'role',@role,
           'games',(SELECT count(*) FROM selected),'wins',(SELECT count(*) FROM selected WHERE won),
+          -- A champion can appear more than once in a match; Pick Rate counts that match once.
           'distinctMatches',(SELECT count(DISTINCT match_id) FROM selected),
+          'eligibleMatches',(SELECT count(*) FROM contexts c CROSS JOIN selected_context s WHERE c.patch IS NOT DISTINCT FROM s.patch AND c.queue_id IS NOT DISTINCT FROM s.queue_id AND (@region IS NULL OR c.region=@region)),
+          'championValidRoleAppearances',(SELECT count(*) FROM observations WHERE champion_id=@champion AND normalized_role IN ('TOP','JUNGLE','MIDDLE','BOTTOM','UTILITY')),
+          'averageKda',(SELECT avg(kda)::double precision FROM kda_rows),
+          'medianDurationSeconds',(SELECT round(percentile_cont(0.5) WITHIN GROUP (ORDER BY duration_seconds))::integer FROM (SELECT DISTINCT a.match_id,a.duration_seconds FROM selected a WHERE a.duration_seconds>0) d),
+          'validSpellObservations',(SELECT count(*) FROM spell_rows),
+          'summonerSpells',COALESCE((SELECT jsonb_agg(jsonb_build_object('firstSpellId',first_spell_id,'secondSpellId',second_spell_id,'games',games,'wins',wins) ORDER BY games DESC,first_spell_id,second_spell_id) FROM spell_groups),'[]'),
           'patch',(SELECT patch FROM selected_context),'queueId',(SELECT queue_id FROM selected_context),'region',@region,
           'skillOrder',jsonb_build_object('observations',COALESCE((
             SELECT jsonb_agg(jsonb_build_object('won',a.won,

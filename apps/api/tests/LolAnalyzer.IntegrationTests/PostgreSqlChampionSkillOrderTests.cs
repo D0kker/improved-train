@@ -22,6 +22,16 @@ public sealed class PostgreSqlChampionSkillOrderTests
         var data = await ReadAsync(99, "MIDDLE");
         Assert.Equal(6, data.Games);
         Assert.Equal(5, data.DistinctMatches);
+        Assert.Equal(11, data.EligibleMatches);
+        var general = ChampionInsightsStatistics.Calculate(data, DateTimeOffset.UtcNow);
+        Assert.Equal(60, general.RoleRate);
+        Assert.Equal(100d * 5 / 11, general.PickRate);
+        Assert.Equal(9d, data.AverageKda);
+        Assert.Equal(1400, data.MedianDurationSeconds);
+        Assert.Equal(6, data.ValidSpellObservations);
+        Assert.Equal(2, data.SummonerSpells.Count);
+        Assert.Equal((4, 6, 5), (data.SummonerSpells[0].FirstSpellId, data.SummonerSpells[0].SecondSpellId, data.SummonerSpells[0].Games));
+        Assert.Equal((4, 7, 1), (data.SummonerSpells[1].FirstSpellId, data.SummonerSpells[1].SecondSpellId, data.SummonerSpells[1].Games));
         Assert.Equal(6, data.SkillOrder!.Observations.Count);
         // The copied source event is retained by SQL, then deduplicated by the
         // engine. Joining two selected participants in one match cannot multiply it.
@@ -115,7 +125,7 @@ public sealed class PostgreSqlChampionSkillOrderTests
     private static string FixtureRelations()
     {
         var matchNames = new[] { "a", "b", "c", "short", "none", "partial-a", "partial-b", "partial-c", "top", "patch", "region", "queue", "synthetic", "expired", "detail", "QA-filtered", "special-a", "special-b" };
-        var matches = matchNames.Select(name => $"({Literal(name)},{Literal(JsonSerializer.Serialize(new { patch = name == "patch" ? "16.23" : "16.24", queueId = name == "queue" ? 440 : 420 }))}::jsonb,{Literal(name == "region" ? "na1" : "la1")},{Bool(name == "synthetic")},{Bool(name != "detail")},{Bool(name != "none")},{(name == "expired" ? "now()-interval '1 day'" : "NULL::timestamptz")})");
+        var matches = matchNames.Select(name => $"({Literal(name)},{Literal(JsonSerializer.Serialize(new { patch = name == "patch" ? "16.23" : "16.24", queueId = name == "queue" ? 440 : 420, durationSeconds = name switch { "a" => 1200, "b" => 1300, "c" => 1400, "short" => 1500, "none" => 1600, _ => 1500 } }))}::jsonb,{Literal(name == "region" ? "na1" : "la1")},{Bool(name == "synthetic")},{Bool(name != "detail")},{Bool(name != "none")},{(name == "expired" ? "now()-interval '1 day'" : "NULL::timestamptz")})");
         var participants = new List<string>();
         var events = new List<string>();
         foreach (var name in matchNames)
@@ -140,7 +150,16 @@ public sealed class PostgreSqlChampionSkillOrderTests
             var role = name.StartsWith("partial-", StringComparison.Ordinal) ? "UTILITY" : name == "top" ? "TOP" : "MIDDLE";
             var won = name is "a" or "b" or "short" or "partial-a" or "partial-c" && participant == 1;
             var champion = name.StartsWith("special-", StringComparison.Ordinal) ? 126 : 99;
-            var performance = JsonSerializer.Serialize(new { championName = "Synthetic champion", performance = new { championLevel = level } });
+            var performance = JsonSerializer.Serialize(new
+            {
+                championName = "Synthetic champion",
+                kills = 3,
+                deaths = 0,
+                assists = 6,
+                summonerSpell1Id = name == "a" && participant == 2 ? 6 : 4,
+                summonerSpell2Id = name == "a" && participant == 2 ? 4 : name == "c" ? 7 : 6,
+                performance = new { championLevel = level }
+            });
             participants.Add($"({Literal(name)},{participant},100,{champion},{Literal(role)},{Bool(won)},NULL::integer,NULL::jsonb,'[]'::jsonb,{Literal(performance)}::jsonb)");
             if (name == "none") return;
             var sequence = name is "c" or "partial-c" ? Alternative : Standard;

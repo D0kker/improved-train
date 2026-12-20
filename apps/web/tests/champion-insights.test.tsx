@@ -29,6 +29,13 @@ const results = {
   wilsonUpper95: 90.5468,
 };
 const report: InsightsReport = {
+  pickRate: 25,
+  roleRate: 50,
+  averageKda: 3.25,
+  medianDurationSeconds: 1458,
+  summonerSpells: [
+    { firstSpellId: 4, secondSpellId: 7, pickRate: 50, winRate: 50 },
+  ],
   context: {
     championId: 1,
     role: "JUNGLE",
@@ -323,15 +330,20 @@ for (const [locale, heading, back] of [
         url.includes("role=JUNGLE&patch=16.24&queueId=400&region=la1"),
       ),
     );
-    assert.equal(document.querySelectorAll(".insights-panel").length, 7);
+    assert.equal(document.querySelectorAll(".insights-panel").length, 8);
     const skillPanel = document.querySelector(".skill-order-panel")!;
+    const skillRow = skillPanel.parentElement!;
+    assert.ok(skillRow.classList.contains("insights-skill-row"));
     assert.ok(
-      skillPanel.previousElementSibling?.classList.contains(
+      skillRow.previousElementSibling?.classList.contains(
         "insights-runes-layout",
       ),
     );
     assert.ok(
-      skillPanel.nextElementSibling?.classList.contains("champion-equipment"),
+      skillRow.firstElementChild?.classList.contains("summoner-spells-panel"),
+    );
+    assert.ok(
+      skillRow.nextElementSibling?.classList.contains("champion-equipment"),
     );
     assert.ok(document.querySelector('.insights-item-icon[role="img"]'));
     assert.equal(screen.queryByText("PROVISIONAL"), null);

@@ -5,12 +5,20 @@ public sealed record RuneConfiguration(int? PrimaryStyle, int? SecondaryStyle, i
 public sealed record RuneAggregate(RuneConfiguration Configuration, int Games, int Wins);
 public sealed record ItemAggregate(int ItemId, string Kind, int Games, int Wins);
 public sealed record MatchupAggregate(int ChampionId, string ChampionName, string Role, int Games, int Wins);
+public sealed record SummonerSpellAggregate(int FirstSpellId, int SecondSpellId, int Games, int Wins);
 public sealed record ChampionInsightsData(int ChampionId, string ChampionName, string Role, int Games, int Wins, int DistinctMatches,
     string? Patch, int? QueueId, string? Region, int RuneObservations, int ItemObservations, int MatchupObservations,
     IReadOnlyList<RuneAggregate> Runes, IReadOnlyList<ItemAggregate> Items, IReadOnlyList<MatchupAggregate> Matchups)
 {
     public EquipmentData? Equipment { get; init; }
     public SkillOrderData? SkillOrder { get; init; }
+    public int EligibleMatches { get; init; }
+    public int ChampionValidRoleAppearances { get; init; }
+    /// <summary>Mean participant KDA, where each observation is (kills + assists) / max(deaths, 1).</summary>
+    public double? AverageKda { get; init; }
+    public int? MedianDurationSeconds { get; init; }
+    public int ValidSpellObservations { get; init; }
+    public IReadOnlyList<SummonerSpellAggregate> SummonerSpells { get; init; } = [];
 }
 public interface IChampionInsightsDataSource
 {
@@ -21,12 +29,18 @@ public sealed record InsightResults(int Games, int Wins, int Losses, double WinR
 public sealed record RuneInsight(RuneConfiguration Configuration, InsightResults Results);
 public sealed record ItemInsight(int ItemId, string Kind, InsightResults Results);
 public sealed record MatchupInsight(int ChampionId, string ChampionName, string Role, InsightResults Results, double LossRate);
+public sealed record SummonerSpellInsight(int FirstSpellId, int SecondSpellId, double PickRate, double WinRate);
 public sealed record InsightsCoverage(int Observations, int TotalObservations, int Groups, bool Complete);
 public sealed record InsightsSection<T>(string Status, InsightsCoverage Coverage, IReadOnlyList<T> Entries);
 public sealed record ChampionInsightsReport(InsightsContext Context, TierChampion Summary, int DistinctMatches,
     InsightsSection<RuneInsight> Runes, InsightsSection<ItemInsight> Items, InsightsSection<MatchupInsight> Matchups)
 {
     public SkillOrderReport SkillOrder { get; init; } = null!;
+    public double? PickRate { get; init; }
+    public double? RoleRate { get; init; }
+    public double? AverageKda { get; init; }
+    public int? MedianDurationSeconds { get; init; }
+    public IReadOnlyList<SummonerSpellInsight> SummonerSpells { get; init; } = [];
     public int StartingWindowSeconds { get; init; } = 120;
     public EquipmentSection<StartingBuildInsight> StartingBuilds { get; init; } = null!;
     public EquipmentSection<EquipmentItemInsight> Boots { get; init; } = null!;
@@ -57,6 +71,10 @@ public static class ChampionInsightsStatistics
             .Where(x => x.Results.WinRate < 50).OrderBy(x => x.Results.WilsonUpper95).ThenBy(x => x.Results.WinRate)
             .ThenByDescending(x => x.Results.Games).ThenBy(x => x.ChampionId).ThenBy(x => x.Role, StringComparer.Ordinal).Take(5).ToArray();
         var equipment = ChampionEquipmentStatistics.Calculate(data.Equipment, data.Patch, data.Games);
+        var spells = data.SummonerSpells.OrderByDescending(x => x.Games).ThenBy(x => x.FirstSpellId).ThenBy(x => x.SecondSpellId).Take(3)
+            .Select(x => new SummonerSpellInsight(x.FirstSpellId, x.SecondSpellId,
+                data.ValidSpellObservations == 0 ? 0 : 100d * x.Games / data.ValidSpellObservations,
+                x.Games == 0 ? 0 : 100d * x.Wins / x.Games)).ToArray();
         return new(new(data.ChampionId, data.Role, data.Patch, data.QueueId, data.Region, generatedAt), Champion(data.Games, data.Wins), data.DistinctMatches,
             Section(runes, data.RuneObservations, data.Runes.Count), Section(items, data.ItemObservations, data.Items.Count),
             Section(matchups, data.MatchupObservations, data.Matchups.Count))
@@ -66,7 +84,13 @@ public static class ChampionInsightsStatistics
             Boots = equipment.Boots,
             Trinkets = equipment.Trinkets,
             FinalItems = equipment.FinalItems,
-            SkillOrder = ChampionSkillOrderStatistics.Calculate(data.SkillOrder, data.ChampionId, data.Games, data.Patch)
+            SkillOrder = ChampionSkillOrderStatistics.Calculate(data.SkillOrder, data.ChampionId, data.Games, data.Patch),
+            PickRate = data.EligibleMatches == 0 ? null : 100d * data.DistinctMatches / data.EligibleMatches,
+            RoleRate = data.ChampionValidRoleAppearances == 0 || data.Role is not ("TOP" or "JUNGLE" or "MIDDLE" or "BOTTOM" or "UTILITY")
+                ? null : 100d * data.Games / data.ChampionValidRoleAppearances,
+            AverageKda = data.AverageKda,
+            MedianDurationSeconds = data.MedianDurationSeconds,
+            SummonerSpells = spells
         };
     }
 }

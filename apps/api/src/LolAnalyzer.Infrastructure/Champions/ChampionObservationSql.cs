@@ -5,6 +5,7 @@ public static class ChampionObservationSql
     public const string Prefix = """
         WITH contexts AS MATERIALIZED (
           SELECT match_id, NULLIF(snapshot->>'patch','') AS patch,
+                 CASE WHEN snapshot->>'durationSeconds' ~ '^[1-9][0-9]{0,5}$' THEN (snapshot->>'durationSeconds')::integer END AS duration_seconds,
                  NULLIF(snapshot->>'queueId','')::integer AS queue_id, platform_region AS region
           FROM build_intelligence.matches m
           WHERE (expires_at IS NULL OR expires_at > now())
@@ -17,7 +18,7 @@ public static class ChampionObservationSql
           SELECT s.patch, COALESCE(@queue,(SELECT min(queue_id) FROM contexts c
             WHERE c.patch IS NOT DISTINCT FROM s.patch)) AS queue_id FROM selected_patch s
         ), observations AS MATERIALIZED (
-          SELECT p.match_id,p.participant_id,p.team_id,p.lane_opponent_participant_id,p.runes,p.inventory,p.champion_id,p.won,NULLIF(p.performance->>'championName','') AS champion_name,
+          SELECT p.match_id,p.participant_id,p.team_id,p.lane_opponent_participant_id,p.runes,p.inventory,p.champion_id,p.won,m.duration_seconds,NULLIF(p.performance->>'championName','') AS champion_name,
             CASE upper(trim(p.role)) WHEN 'MID' THEN 'MIDDLE' WHEN 'ADC' THEN 'BOTTOM'
               WHEN 'BOT' THEN 'BOTTOM' WHEN 'SUPPORT' THEN 'UTILITY'
               WHEN 'TOP' THEN 'TOP' WHEN 'JUNGLE' THEN 'JUNGLE' WHEN 'MIDDLE' THEN 'MIDDLE'
