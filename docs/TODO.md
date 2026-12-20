@@ -579,3 +579,12 @@ Las secciones siguientes conservan hitos históricos. Sus referencias a EF, Redi
 - [x] Preview privado readonly en 18092/18093 con capturas sintéticas de interfaz.
 - [x] Publicar rama y Draft PR apilado sobre #169; preview privado readonly y CI amd64/arm64 verde.
 - [ ] Revisar PO; no mergear ni desplegar en ambientes compartidos.
+
+## ECHO-CHAMPION-INTELLIGENCE-02 — PR 5
+
+- [x] Habilitar y ejecutar integración PostgreSQL de PR #170 sobre base aislada; corregir SQL ambiguo y repetir sin skips.
+- [x] Añadir opciones de filtros reales por campeón/contexto, sincronización con URL y navegación interna localizada.
+- [x] Confirmar en lectura que ARAM 450 no dispone de roles de línea y no inventarlos; no habilitar colas fuera de datos observados.
+- [x] Validar .NET/frontend, lint, tipos, build y formato tocado; Chromium en 8 viewports × 3 idiomas y preview privado readonly 18097/18098.
+- [ ] Publicar Draft PR apilado en #170 y verificar CI.
+- [ ] PO review; no mergear ni desplegar a 8080.

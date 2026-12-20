@@ -1,6 +1,14 @@
 namespace LolAnalyzer.Application.Champions;
 
 public sealed record ChampionInsightsQuery(int ChampionId, string Role, string? Patch = null, int? QueueId = null, string? Region = null);
+public sealed record ChampionInsightFilterRole(string Role, int Observations);
+public sealed record ChampionInsightFilterContext(string? Patch, int? QueueId, string? Region, int Observations,
+    bool HasLaneRoles, IReadOnlyList<ChampionInsightFilterRole> Roles);
+public sealed record ChampionInsightFilterOptions(int ChampionId, IReadOnlyList<ChampionInsightFilterContext> Contexts);
+public interface IChampionInsightFilterOptionsDataSource
+{
+    Task<ChampionInsightFilterOptions> ReadAsync(int championId, CancellationToken cancellationToken);
+}
 public sealed record RuneConfiguration(int? PrimaryStyle, int? SecondaryStyle, int? Keystone, IReadOnlyList<int> Selections, IReadOnlyList<int?> StatShards);
 public sealed record RuneAggregate(RuneConfiguration Configuration, int Games, int Wins);
 public sealed record ItemAggregate(int ItemId, string Kind, int Games, int Wins);

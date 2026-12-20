@@ -911,3 +911,14 @@ El preview privado en 18138 usa la API de lectura existente en 18136.
 - Pruebas del algoritmo e integración PostgreSQL usan fixtures sintéticos aislados. El preview debe usar PostgreSQL readonly. PR4 no está integrado y no se despliega en 8080.
 - Publicación: Draft PR #170, rama `feature/echo-champion-intelligence-02-pr4`, apilada sobre PR #169. CI completo (SQL fixtures, .NET, web, compose amd64, API/web arm64) verde en commit `e223e6a9b479ba462afdc2b07c01397a4d819702`.
 - Preview privado en worker-1, web `127.0.0.1:18092`, API `127.0.0.1:18093`; acceso del PO mediante túnel SSH/Tailscale. PostgreSQL `ReadOnly=true`, migraciones y captura deshabilitadas. No tocar 8080–8083 ni otros previews.
+
+## ECHO-CHAMPION-INTELLIGENCE-02 — PR 5 (en revisión)
+
+- Base apilada: HEAD `a36ee522d378d023b27bd27ecd6ff9481eaae047` del PR #170.
+- Endpoint separado `/api/v1/champions/{id}/insight-filters`; opciones por campeón agregadas desde partidas elegibles. No expone IDs de partida ni identidades.
+- Parche, cola, región y rol actualizan URL; el parámetro `back` conserva filtros hacia Tier List y las relaciones preservan el contexto al abrir otros campeones. Se ofrece `ALL` solo donde hay posiciones; cola 450 no muestra rol, envía `UNKNOWN` y presenta estado localizado.
+- Snapshot SQL readonly 2026-12-20: colas capturadas 400, 420, 440, 450 y 480. Cola 450: cinco partidas elegibles, participantes sin rol de línea. Cola 480: cinco partidas y posiciones presentes. No se habilitan otras colas sin evidencia; la instantánea puede cambiar mientras corre el crawler.
+- Pruebas PostgreSQL en base aislada; corpus compartido consultado en solo lectura. Sin cambios al crawler, intervalo, checkpoint, cola durable ni esquema.
+- Validación: 194 frontend; 291 .NET unitarias y 156 integración (opt-in ajenas omitidas); la integración PostgreSQL omitida de #170 y los tests de filtros pasan 25/25 sin omisiones. Lint, build, type-check, formato de archivos tocados y `dotnet format` pasan.
+- Chromium: 24 combinaciones de 8 viewports × ES/EN/PT-BR sin overflow; ARAM 450 real de Yunara sin selector de rol. Capturas `desktop-es-1440.png`, `mobile-es-390.png` y `aram-roleless-es-390.png` en `/data/projects/echo-champion-intelligence-pr5-preview/captures`.
+- Preview privado en `127.0.0.1:18097` (API `127.0.0.1:18098`), PostgreSQL readonly, capture/migrations deshabilitados. PR5 sigue sin merge; no se desplegó en 8080. El `npm run format:check` global señala nueve archivos previos no relacionados; el formato de todos los archivos frontend tocados pasa.

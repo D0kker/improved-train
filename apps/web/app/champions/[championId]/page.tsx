@@ -17,6 +17,7 @@ export default async function Page({
   );
   return (
     <ChampionInsightsPage
+      key={championId}
       championId={championId}
       filters={filters}
       backHref={tierListReturnHref(
