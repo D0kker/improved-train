@@ -586,5 +586,5 @@ Las secciones siguientes conservan hitos históricos. Sus referencias a EF, Redi
 - [x] Añadir opciones de filtros reales por campeón/contexto, sincronización con URL y navegación interna localizada.
 - [x] Confirmar en lectura que ARAM 450 no dispone de roles de línea y no inventarlos; no habilitar colas fuera de datos observados.
 - [x] Validar .NET/frontend, lint, tipos, build y formato tocado; Chromium en 8 viewports × 3 idiomas y preview privado readonly 18097/18098.
-- [ ] Publicar Draft PR apilado en #170 y verificar CI.
+- [x] Publicar Draft PR #171 apilado en #170; CI web, .NET, contenedores amd64 y arm64 verde.
 - [ ] PO review; no mergear ni desplegar a 8080.
