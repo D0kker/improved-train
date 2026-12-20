@@ -16,9 +16,35 @@ import {
   tierListReturnHref,
 } from "../src/champion-insights-navigation.ts";
 const originalFetch = globalThis.fetch;
+let filterOptionsPayload = {
+  championId: 1,
+  contexts: [
+    {
+      patch: "16.24",
+      queueId: 400,
+      region: "la1",
+      observations: 2,
+      hasLaneRoles: true,
+      roles: [{ role: "JUNGLE", observations: 2 }],
+    },
+  ],
+};
 afterEach(() => {
   cleanup();
   globalThis.fetch = originalFetch;
+  filterOptionsPayload = {
+    championId: 1,
+    contexts: [
+      {
+        patch: "16.24",
+        queueId: 400,
+        region: "la1",
+        observations: 2,
+        hasLaneRoles: true,
+        roles: [{ role: "JUNGLE", observations: 2 }],
+      },
+    ],
+  };
 });
 const results = {
   games: 2,
@@ -210,6 +236,11 @@ const report: InsightsReport = {
   },
 };
 function view(locale: "es" | "en" | "pt-BR" = "es") {
+  const fetchOther = globalThis.fetch;
+  globalThis.fetch = async (input, init) =>
+    String(input).includes("/insight-filters")
+      ? new Response(JSON.stringify(filterOptionsPayload))
+      : fetchOther(input, init);
   return render(
     <NextIntlClientProvider locale={locale} messages={messages[locale]}>
       <ChampionInsightsPage
@@ -334,7 +365,7 @@ for (const [locale, heading, back] of [
     );
     assert.equal(document.querySelectorAll(".insights-panel").length, 7);
     const skillPanel = document.querySelector(".skill-order-panel")!;
-    const skillRow = skillPanel.parentElement!;
+    const skillRow = skillPanel.closest(".insights-skill-row")!;
     assert.ok(skillRow.classList.contains("insights-skill-row"));
     assert.ok(
       skillRow.previousElementSibling?.classList.contains(
@@ -342,11 +373,11 @@ for (const [locale, heading, back] of [
       ),
     );
     assert.ok(
-      skillRow.firstElementChild?.classList.contains("summoner-spells-panel"),
+      skillRow.firstElementChild?.firstElementChild?.classList.contains(
+        "summoner-spells-panel",
+      ),
     );
-    assert.ok(
-      skillRow.nextElementSibling?.classList.contains("champion-equipment"),
-    );
+    assert.ok(skillRow.nextElementSibling?.id === "equipment");
     assert.ok(document.querySelector('.insights-item-icon[role="img"]'));
     assert.equal(screen.queryByText("PROVISIONAL"), null);
   });
@@ -399,6 +430,187 @@ test("database errors and retry do not substitute data or fabricated opponents",
   assert.equal(document.querySelectorAll(".insights-list li").length, 0);
   await user.click(screen.getByRole("button", { name: "Reintentar" }));
   await waitFor(() => assert.equal(attempt, 2));
+});
+
+test("context filters use observed options, update the URL, preserve Tier List filters, and omit unsupported roles", async () => {
+  filterOptionsPayload.contexts.push({
+    patch: "16.24",
+    queueId: 450,
+    region: "la1",
+    observations: 5,
+    hasLaneRoles: false,
+    roles: [],
+  });
+  const fetchOther = async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("/insights?") && url.includes("queueId=450"))
+      return new Response(
+        JSON.stringify({
+          ...report,
+          context: { ...report.context, role: "UNKNOWN", queueId: 450 },
+          summary: { ...report.summary, role: "UNKNOWN" },
+        }),
+      );
+    return new Response(JSON.stringify(report));
+  };
+  globalThis.fetch = fetchOther as typeof globalThis.fetch;
+  window.history.replaceState(
+    null,
+    "",
+    "/champions/1?role=JUNGLE&patch=16.24&queueId=400&region=la1&back=role%3DALL%26search%3DAnnie%26includeZeroWins%3Dtrue",
+  );
+  const user = userEvent.setup();
+  view();
+  await screen.findByRole("combobox", { name: "Cola" });
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: "Cola" }),
+    "450",
+  );
+  await screen.findByText("Este modo no registra posiciones de línea.");
+  assert.equal(screen.queryByRole("combobox", { name: "Rol" }), null);
+  assert.equal(
+    new URL(window.location.href).searchParams.get("queueId"),
+    "450",
+  );
+  assert.equal(
+    new URL(window.location.href).searchParams.get("role"),
+    "UNKNOWN",
+  );
+  const back = new URL(
+    screen
+      .getByRole("link", { name: /Volver a Tier List/ })
+      .getAttribute("href")!,
+    "http://localhost",
+  );
+  assert.equal(back.searchParams.get("role"), "ALL");
+  assert.equal(back.searchParams.get("queueId"), "450");
+  assert.equal(back.searchParams.get("region"), "la1");
+  assert.equal(back.searchParams.get("search"), "Annie");
+  assert.equal(back.searchParams.get("includeZeroWins"), "true");
+  const navigation = screen.getByRole("navigation", {
+    name: "Navegación de secciones",
+  });
+  for (const id of [
+    "overview",
+    "runes",
+    "summoner-spells",
+    "skill-order",
+    "equipment",
+    "relations",
+  ])
+    assert.ok(document.getElementById(id), `missing section target ${id}`);
+  assert.ok(navigation.querySelector('a[href="#equipment"]'));
+});
+
+test("patch, region, and role selectors contain only observed champion contexts", async () => {
+  filterOptionsPayload.contexts = [
+    {
+      patch: "16.24",
+      queueId: 400,
+      region: "la1",
+      observations: 4,
+      hasLaneRoles: true,
+      roles: [
+        { role: "JUNGLE", observations: 2 },
+        { role: "TOP", observations: 2 },
+      ],
+    },
+    {
+      patch: "16.23",
+      queueId: 400,
+      region: "la1",
+      observations: 1,
+      hasLaneRoles: true,
+      roles: [{ role: "JUNGLE", observations: 1 }],
+    },
+    {
+      patch: "16.23",
+      queueId: 400,
+      region: "na1",
+      observations: 1,
+      hasLaneRoles: true,
+      roles: [{ role: "JUNGLE", observations: 1 }],
+    },
+    {
+      patch: "16.24",
+      queueId: 400,
+      region: "na1",
+      observations: 1,
+      hasLaneRoles: true,
+      roles: [{ role: "TOP", observations: 1 }],
+    },
+  ];
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input), "http://localhost");
+    if (url.pathname.endsWith("/insights")) {
+      const role = url.searchParams.get("role") ?? "JUNGLE";
+      return new Response(
+        JSON.stringify({
+          ...report,
+          context: {
+            ...report.context,
+            role,
+            patch: url.searchParams.get("patch"),
+            queueId: Number(url.searchParams.get("queueId")),
+            region: url.searchParams.get("region"),
+          },
+          summary: { ...report.summary, role },
+        }),
+      );
+    }
+    return new Response(JSON.stringify(report));
+  };
+  window.history.replaceState(
+    null,
+    "",
+    "/champions/1?role=JUNGLE&patch=16.24&queueId=400&region=la1",
+  );
+  const user = userEvent.setup();
+  view();
+  await screen.findByRole("combobox", { name: "Rol" });
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: "Rol" }),
+    "TOP",
+  );
+  await waitFor(() =>
+    assert.equal(new URL(window.location.href).searchParams.get("role"), "TOP"),
+  );
+  assert.deepEqual(
+    [
+      ...screen
+        .getByRole("combobox", { name: "Rol" })
+        .querySelectorAll("option"),
+    ].map((option) => (option as HTMLOptionElement).value),
+    ["ALL", "TOP", "JUNGLE"],
+  );
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: "Región" }),
+    "na1",
+  );
+  await waitFor(() =>
+    assert.equal(
+      new URL(window.location.href).searchParams.get("region"),
+      "na1",
+    ),
+  );
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: "Parche" }),
+    "16.23",
+  );
+  await waitFor(() =>
+    assert.equal(
+      new URL(window.location.href).searchParams.get("patch"),
+      "16.23",
+    ),
+  );
+  assert.equal(
+    new URL(window.location.href).searchParams.get("queueId"),
+    "400",
+  );
+  assert.equal(
+    new URL(window.location.href).searchParams.get("role"),
+    "JUNGLE",
+  );
 });
 
 test("equipment has four ordered groups, preserves quantities and displays backend frequencies", async () => {

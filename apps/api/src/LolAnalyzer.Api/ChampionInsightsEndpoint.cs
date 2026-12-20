@@ -13,9 +13,12 @@ internal static partial class ChampionInsightsEndpoint
     {
         services.AddSingleton<ChampionInsightsCache<ChampionInsightsReport>>();
         services.AddSingleton<ChampionInsightsCache<ChampionRelationsReport>>();
+        services.AddSingleton<ChampionInsightFilterOptionsCache>();
         services.AddSingleton<IChampionInsightsDataSource>(sp => sp.GetService<NpgsqlDataSource>() is { } pool
             ? new PostgreSqlChampionInsightsDataSource(pool, sp.GetRequiredService<IConfiguration>().GetValue("ChampionInsights:StartingWindowSeconds", 120),
                 sp.GetRequiredService<IConfiguration>().GetValue("ChampionInsights:MinimumBuildSamples", 3)) : new UnavailableSource());
+        services.AddSingleton<IChampionInsightFilterOptionsDataSource>(sp => sp.GetService<NpgsqlDataSource>() is { } pool
+            ? new PostgreSqlChampionInsightFilterOptionsDataSource(pool) : new UnavailableFilterOptionsSource());
     }
     public static void MapChampionInsights(this WebApplication app)
     {
@@ -37,6 +40,27 @@ internal static partial class ChampionInsightsEndpoint
             var source = new PostgreSqlChampionRelationsDataSource(pool);
             return await ReportAsync(cache, query, configuration.GetValue("ChampionRelations:CacheSeconds", 120),
                 async ct => ChampionRelationsStatistics.Calculate(query, await source.ReadAsync(query, ct), options.Value, DateTimeOffset.UtcNow), token);
+        });
+        app.MapGet("/api/v1/champions/{championId:int}/insight-filters", async Task<IResult> (
+            int championId, HttpRequest request, IChampionInsightFilterOptionsDataSource source,
+            ChampionInsightFilterOptionsCache cache, IConfiguration configuration, CancellationToken token) =>
+        {
+            if (championId is < 1 or > 99999 || request.Query.Count != 0)
+                return Results.BadRequest(new { code = "invalid_champion_insight_filter_parameters" });
+            try
+            {
+                using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
+                budget.CancelAfter(TimeSpan.FromSeconds(12));
+                var seconds = Math.Clamp(configuration.GetValue("ChampionInsights:FilterOptionsCacheSeconds", 120), 60, 300);
+                return Results.Ok(await cache.ReadAsync(championId, seconds, source, budget.Token));
+            }
+            catch (OperationCanceledException) when (!token.IsCancellationRequested)
+            { return Results.Problem(statusCode: 504, title: "champion_insight_filters_timeout"); }
+            catch (NpgsqlException exception) when (exception.InnerException is TimeoutException)
+            { return Results.Problem(statusCode: 504, title: "champion_insight_filters_timeout"); }
+            catch (TimeoutException) { return Results.Problem(statusCode: 504, title: "champion_insight_filters_timeout"); }
+            catch (NpgsqlException) { return Results.Problem(statusCode: 503, title: "champion_insight_filters_database_unavailable"); }
+            catch (InvalidOperationException) { return Results.Problem(statusCode: 503, title: "champion_insight_filters_database_unavailable"); }
         });
     }
 
@@ -82,6 +106,29 @@ internal static partial class ChampionInsightsEndpoint
     [GeneratedRegex(@"^[a-z]{2,5}\d?$", RegexOptions.CultureInvariant)] private static partial Regex RegionPattern();
     private sealed class UnavailableSource : IChampionInsightsDataSource
     { public Task<ChampionInsightsData> ReadAsync(ChampionInsightsQuery query, CancellationToken cancellationToken) => throw new InvalidOperationException("Insights PostgreSQL is not configured."); }
+    private sealed class UnavailableFilterOptionsSource : IChampionInsightFilterOptionsDataSource
+    { public Task<ChampionInsightFilterOptions> ReadAsync(int championId, CancellationToken cancellationToken) => throw new InvalidOperationException("Insights PostgreSQL is not configured."); }
+}
+internal sealed class ChampionInsightFilterOptionsCache : IDisposable
+{
+    private readonly MemoryCache cache = new(new MemoryCacheOptions { SizeLimit = 64 });
+    private readonly SemaphoreSlim gate = new(1);
+    public async Task<ChampionInsightFilterOptions> ReadAsync(int championId, int seconds,
+        IChampionInsightFilterOptionsDataSource source, CancellationToken token)
+    {
+        if (cache.TryGetValue<ChampionInsightFilterOptions>(championId, out var hit)) return hit!;
+        await gate.WaitAsync(token);
+        try
+        {
+            if (cache.TryGetValue<ChampionInsightFilterOptions>(championId, out hit)) return hit!;
+            var options = await source.ReadAsync(championId, token);
+            cache.Set(championId, options, new MemoryCacheEntryOptions
+            { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(seconds) });
+            return options;
+        }
+        finally { gate.Release(); }
+    }
+    public void Dispose() { cache.Dispose(); gate.Dispose(); }
 }
 internal sealed class ChampionInsightsCache<T> : IDisposable where T : class
 {

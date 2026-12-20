@@ -12,6 +12,26 @@ namespace LolAnalyzer.IntegrationTests;
 
 public sealed class ChampionInsightsEndpointTests
 {
+    [Fact]
+    public async Task FilterOptionsAreChampionScopedAndCached()
+    {
+        await using var factory = new Factory();
+        var client = factory.CreateClient();
+        var path = "/api/v1/champions/1/insight-filters";
+        var result = await client.GetFromJsonAsync<ChampionInsightFilterOptions>(path, TestContext.Current.CancellationToken);
+        Assert.Equal(1, result!.ChampionId);
+        var context = Assert.Single(result.Contexts);
+        Assert.Equal(420, context.QueueId);
+        Assert.True(context.HasLaneRoles);
+        Assert.Equal("JUNGLE", Assert.Single(context.Roles).Role);
+        await client.GetAsync(path, TestContext.Current.CancellationToken);
+        Assert.Equal(1, factory.FilterSource.Reads);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await client.GetAsync(path + "?queueId=450", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await client.GetAsync("/api/v1/champions/0/insight-filters", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(1, factory.FilterSource.Reads);
+    }
     [Theory]
     [InlineData("1/insights")]
     [InlineData("0/insights?role=TOP")]
@@ -117,7 +137,22 @@ public sealed class ChampionInsightsEndpointTests
     private sealed class Factory(string mode = "ok") : WebApplicationFactory<Program>
     {
         public Source Source { get; } = new(mode);
-        protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.ConfigureTestServices(services => services.AddSingleton<IChampionInsightsDataSource>(Source));
+        public FilterOptionsSource FilterSource { get; } = new();
+        protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<IChampionInsightsDataSource>(Source);
+            services.AddSingleton<IChampionInsightFilterOptionsDataSource>(FilterSource);
+        });
+    }
+    public sealed class FilterOptionsSource : IChampionInsightFilterOptionsDataSource
+    {
+        public int Reads { get; private set; }
+        public Task<ChampionInsightFilterOptions> ReadAsync(int championId, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested(); Reads++;
+            return Task.FromResult(new ChampionInsightFilterOptions(championId,
+                [new("16.24", 420, "la1", 2, true, [new("JUNGLE", 2)])]));
+        }
     }
     public sealed class Source(string mode) : IChampionInsightsDataSource
     {
