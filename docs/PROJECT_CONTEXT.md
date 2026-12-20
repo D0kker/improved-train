@@ -27,8 +27,11 @@ puerto 18084 y sesiones PostgreSQL `default_transaction_read_only=on`; no
 ejecuta migraciones, captura ni llamadas a Riot. Matriz Chromium aprobada en
 ocho resoluciones × ES/EN/PT-BR: sin overflow, ocho KPI, seis iconos de hechizo
 y 72 celdas de habilidades. Unit tests .NET: 280 aprobadas, 2 omitidas;
-integración PostgreSQL aislada: 4 aprobadas; frontend: 188 aprobadas. Estado
-de publicación y CI se añadirá al completar el Draft PR.
+integración PostgreSQL aislada: 4 aprobadas; frontend: 188 aprobadas. Draft PR
+https://github.com/D0kker/improved-train/pull/167, apilado sobre
+`feature/echo-champion-skill-order-01`, commit `3eb3f6b`. En esta revisión
+GitHub todavía no reportaba checks ni una ejecución CI para la rama; el preview
+sigue privado en worker-1.
 
 ## ECHO-CHAMPION-SKILL-ORDER-01 — 2026-12-18
 
