@@ -5,7 +5,8 @@ import subprocess
 import sys
 
 root = pathlib.Path(__file__).resolve().parents[2]
-sql = (root / 'apps/api/src/LolAnalyzer.Infrastructure/Champions/ChampionObservationSql.cs').read_text().split('"""')[1] + (root / 'apps/api/src/LolAnalyzer.Infrastructure/Champions/PostgreSqlTierListDataSource.cs').read_text().split('"""')[1]
+observation_parts = (root / 'apps/api/src/LolAnalyzer.Infrastructure/Champions/ChampionObservationSql.cs').read_text().split('"""')
+sql = observation_parts[1] + observation_parts[3] + (root / 'apps/api/src/LolAnalyzer.Infrastructure/Champions/PostgreSqlTierListDataSource.cs').read_text().split('"""')[1]
 fixtures = """WITH fixture_match_rows(match_id,snapshot,platform_region,expires_at,is_synthetic) AS (VALUES
  ('a','{"patch":"16.9","queueId":420}'::jsonb,'la1',NULL::timestamptz,false),
  ('b','{"patch":"16.10","queueId":420}'::jsonb,'la1',NULL::timestamptz,false),
