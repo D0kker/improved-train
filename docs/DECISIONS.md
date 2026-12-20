@@ -595,7 +595,7 @@ Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos n
 
 ## ECHO-CHAMPION-INTELLIGENCE-02 PR4 — relaciones históricas (2026-12-20)
 
-- Estado: implementado y validado localmente, apilado sobre PR #169; Draft PR/CI pendiente.
+- Estado: implementado y validado, apilado sobre PR #169; Draft PR #170 con CI amd64/arm64 en verde en `e223e6a`.
 - Decisión: un endpoint aislado y diferido entrega matchup y sinergias en el contexto existente. Solo rivales recíprocos directos y aliados con rol inequívoco; sin joins que expongan identidades.
 - Estadística: prior Beta k=12 centrado en expectativa de tasas Jeffreys LOO; mínimo 10 observaciones, diferencia relevante 3 pp. UI enseña WR observado; el orden/clasificación usa el posterior y evidencia. Sinergia es asociación descriptiva, no causal.
 - Riot: omitir sugerencias de baneo porque la política vigente no permite aplicaciones que dicten decisiones de juego.

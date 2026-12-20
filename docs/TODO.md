@@ -577,5 +577,5 @@ Las secciones siguientes conservan hitos históricos. Sus referencias a EF, Redi
 - [x] Implementar API separada, cálculo regularizado, UI de matchup/sinergia y pruebas SQL aisladas.
 - [x] Validación local (unitarias, frontend, build, SQL readonly) y Chromium: 120 combinaciones de viewport/campeón/locale sin overflow; medición 30× intercalada documentada.
 - [x] Preview privado readonly en 18092/18093 con capturas sintéticas de interfaz.
-- [ ] Publicar rama y Draft PR apilado sobre #169; preview privado readonly y CI.
+- [x] Publicar rama y Draft PR apilado sobre #169; preview privado readonly y CI amd64/arm64 verde.
 - [ ] Revisar PO; no mergear ni desplegar en ambientes compartidos.
