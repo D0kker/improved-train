@@ -3,6 +3,8 @@ import { dataDragonVersion } from "@/src/data-dragon";
 type Entry = {
   name?: unknown;
   tags?: unknown;
+  plaintext?: unknown;
+  gold?: { total?: unknown; base?: unknown };
   image?: {
     sprite?: unknown;
     x?: unknown;
@@ -34,7 +36,16 @@ export async function GET(request: Request) {
     const body = (await response.json()) as { data?: Record<string, Entry> };
     const items: Record<
       string,
-      { name: string; sprite: string; x: number; y: number; isBoots?: true }
+      {
+        name: string;
+        sprite: string;
+        x: number;
+        y: number;
+        isBoots?: true;
+        description?: string;
+        totalGold?: number;
+        combineGold?: number;
+      }
     > = {};
     for (const [id, value] of Object.entries(body.data ?? {})) {
       const image = value.image;
@@ -57,6 +68,17 @@ export async function GET(request: Request) {
         items[id] = {
           name: value.name,
           sprite: image.sprite,
+          ...(typeof value.plaintext === "string"
+            ? { description: value.plaintext }
+            : {}),
+          ...(Number.isSafeInteger(value.gold?.total) &&
+          Number(value.gold?.total) > 0
+            ? { totalGold: Number(value.gold?.total) }
+            : {}),
+          ...(Number.isSafeInteger(value.gold?.base) &&
+          Number(value.gold?.base) >= 0
+            ? { combineGold: Number(value.gold?.base) }
+            : {}),
           x: Number(image.x),
           y: Number(image.y),
           ...(Array.isArray(value.tags) && value.tags.includes("Boots")

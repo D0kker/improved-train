@@ -56,6 +56,7 @@ assert one['purchasedItemIds'].count(3006)==1 and 3047 in one['purchasedItemIds'
 assert set(one['observedItemIds']) >= {3340,3364}
 assert 3363 in two['observedItemIds'], 'A verified replacement proves prior free-trinket usage'
 assert one['hasInitialFrames'] and one['purchaseHistoryVerified']
+assert len(one['purchaseEvents']) == 11 and one['purchaseEvents'][-1]['itemId'] == 3364
 missing=next(o for o in e['observations'] if not o['timelineComplete']);assert not missing['hasInitialFrames'] and missing['inventory'] is None
 assert len(query(role='TOP')['equipment']['observations'])==1
 assert len(query(region='NULL')['equipment']['observations'])==4

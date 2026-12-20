@@ -35,6 +35,7 @@ public sealed record InsightsSection<T>(string Status, InsightsCoverage Coverage
 public sealed record ChampionInsightsReport(InsightsContext Context, TierChampion Summary, int DistinctMatches,
     InsightsSection<RuneInsight> Runes, InsightsSection<ItemInsight> Items, InsightsSection<MatchupInsight> Matchups)
 {
+    public PurchaseOrderInsight? PurchaseBuild { get; init; }
     public SkillOrderReport SkillOrder { get; init; } = null!;
     public double? PickRate { get; init; }
     public double? RoleRate { get; init; }
@@ -84,6 +85,7 @@ public static class ChampionInsightsStatistics
             Boots = equipment.Boots,
             Trinkets = equipment.Trinkets,
             FinalItems = equipment.FinalItems,
+            PurchaseBuild = ChampionPurchaseOrder.Calculate(data.Equipment, data.Patch, data.Games),
             SkillOrder = ChampionSkillOrderStatistics.Calculate(data.SkillOrder, data.ChampionId, data.Games, data.Patch),
             PickRate = data.EligibleMatches == 0 ? null : 100d * data.DistinctMatches / data.EligibleMatches,
             RoleRate = data.ChampionValidRoleAppearances == 0 || data.Role is not ("TOP" or "JUNGLE" or "MIDDLE" or "BOTTOM" or "UTILITY")

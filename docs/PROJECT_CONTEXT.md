@@ -1,3 +1,10 @@
+## ECHO-CHAMPION-INTELLIGENCE-02 — PR 2
+
+Rama `feature/echo-champion-intelligence-02-pr2` desde el HEAD de #167.
+Core Build cronológico y orden de compra a partir del ledger local.
+Preview independiente en `http://127.0.0.1:18087` con PostgreSQL de solo lectura.
+[Metodología, consulta y cobertura](features/ECHO_CHAMPION_INTELLIGENCE_02_PR2.md).
+
 ## ECHO-CHAMPION-INTELLIGENCE-02 — PR 1 — 2026-12-20
 
 La rama `feature/echo-champion-intelligence-02-pr1` parte de `e040a78`,

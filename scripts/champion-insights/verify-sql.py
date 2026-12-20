@@ -39,8 +39,8 @@ container=sys.argv[1] if len(sys.argv)>1 else 'build-intel-postgres-8082-postgre
 def query(source,role='JUNGLE',champion=1,patch="'16.24'",queue='400',region="'la1'",corpus=fixture):
     suffix=(root/f'apps/api/src/LolAnalyzer.Infrastructure/Champions/{source}.cs').read_text().split('"""')[1]
     sql=(prefix+suffix).replace('WITH contexts',corpus+'contexts',1).replace('build_intelligence.matches','fixture_matches').replace('build_intelligence.participants','fixture_participants').replace('build_intelligence.item_catalog','fixture_catalog').replace('build_intelligence.timeline_events','fixture_events').replace('build_intelligence.participant_frames','fixture_frames')
-    for key,val in [('window','120000'),('champion',str(champion)),('role',literal(role)),('patch',patch),('queue',queue),('region',region)]:sql=sql.replace('@'+key,val)
-    result=subprocess.run(['docker','exec','-i',container,'sh','-c','psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA'],input='BEGIN READ ONLY;\n'+sql+';\nROLLBACK;',text=True,capture_output=True)
+    for key,val in [('minimum_build_samples','3'),('window','120000'),('champion',str(champion)),('role',literal(role)),('patch',patch),('queue',queue),('region',region)]:sql=sql.replace('@'+key,val)
+    result=subprocess.run(['docker','exec','-i',container,'sh','-c','psql -X -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-postgres}" -d "$POSTGRES_DB" -tA'],input='BEGIN READ ONLY;\n'+sql+';\nROLLBACK;',text=True,capture_output=True)
     if result.returncode:raise RuntimeError(result.stderr)
     return json.loads(next(line for line in result.stdout.splitlines() if line.startswith('{')))
 source='PostgreSqlChampionInsightsDataSource'
