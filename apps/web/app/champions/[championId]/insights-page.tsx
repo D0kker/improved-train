@@ -24,6 +24,8 @@ import {
   type SkillOrderSection,
 } from "@/src/champion-skill-order";
 import { ChampionSummonerSpells } from "@/src/champion-summoner-spells";
+import { ChampionRelations } from "@/src/champion-relations";
+import { championInsightsHref } from "@/src/champion-insights-navigation";
 import { queueLabel } from "@/src/format";
 import {
   Badge,
@@ -95,31 +97,6 @@ export type InsightsReport = ChampionEquipmentReport & {
     lossRate: number;
   }>;
 };
-function Metrics({ results }: { results: Results }) {
-  const tier = useTranslations("tierList");
-  const t = useTranslations("insights");
-  const locale = useLocale();
-  const percent = (value: number) =>
-    `${value.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
-  return (
-    <div className="insights-result">
-      <span>
-        {t("games", { count: results.games })}
-        <small>
-          {t("record", { wins: results.wins, losses: results.losses })}
-        </small>
-      </span>
-      <strong className="tier-winrate">
-        {percent(results.winRate)}
-        <small>{tier("winRate")}</small>
-      </strong>
-      <strong className="tier-wilson">
-        {percent(results.wilsonLower95)}
-        <small>{t("score")}</small>
-      </strong>
-    </div>
-  );
-}
 function RuneMetrics({ results }: { results: Results }) {
   const tier = useTranslations("tierList");
   const t = useTranslations("insights");
@@ -195,6 +172,7 @@ export function ChampionInsightsPage({
   for (const key of ["role", "patch", "queueId", "region"])
     if (filters[key]) params.set(key, filters[key]);
   const query = params.toString();
+  const backQuery = backHref.split("?")[1] ?? "";
   const requestKey = `${championId}?${query}:${retry}`;
   const [state, setState] = useState<{
     key: string;
@@ -269,6 +247,23 @@ export function ChampionInsightsPage({
           <Link href={backHref} className="insights-back">
             ← {t("back")}
           </Link>
+          {report &&
+            /^[1-9]\d{0,4}$/.test(filters.from ?? "") &&
+            /^(TOP|JUNGLE|MIDDLE|BOTTOM|UTILITY)$/.test(
+              filters.fromRole ?? "",
+            ) && (
+              <Link
+                className="insights-back relations-back"
+                href={championInsightsHref(
+                  Number(filters.from),
+                  filters.fromRole,
+                  report.context,
+                  Object.fromEntries(new URLSearchParams(backQuery)),
+                )}
+              >
+                ← {t("backToChampion")}
+              </Link>
+            )}
           {loading ? (
             <LoadingState message={common("loading")} />
           ) : error ? (
@@ -405,44 +400,13 @@ export function ChampionInsightsPage({
             />
           </div>
           <ChampionEquipment report={report} loading={loading} error={error} />
-          <Card className="insights-panel">
-            <SectionHeader
-              title={t("matchups")}
-              description={t("matchupNote")}
+          {report && (
+            <ChampionRelations
+              key={requestKey}
+              context={report.context}
+              backQuery={backQuery}
             />
-            <SectionContent
-              loading={loading}
-              error={error}
-              section={report?.matchups}
-              empty={
-                report?.matchups.coverage.observations
-                  ? t("noDifficult")
-                  : t("noOpponents")
-              }
-            >
-              <ol className="insights-list insights-matchups">
-                {report?.matchups.entries.map((m) => (
-                  <li key={`${m.championId}:${m.role}`}>
-                    <div className="insights-item">
-                      <ChampionIcon
-                        championId={m.championId}
-                        championName={m.championName}
-                      />
-                      <strong>
-                        {m.championName}
-                        <small>{roleLabel(m.role)}</small>
-                      </strong>
-                    </div>
-                    <Metrics results={m.results} />
-                    <p className="insights-coverage">
-                      {t("losses", { rate: percent(m.lossRate) })} ·{" "}
-                      {t("upper", { rate: percent(m.results.wilsonUpper95) })}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            </SectionContent>
-          </Card>
+          )}
           <p className="insights-disclaimer">{t("association")}</p>
         </Container>
       </main>

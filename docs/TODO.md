@@ -570,3 +570,12 @@ Las secciones siguientes conservan hitos históricos. Sus referencias a EF, Redi
 - [x] UI ES/EN/PT-BR, compatibilidad y pruebas backend/frontend/SQL.
 - [x] Preview solo lectura, EXPLAIN y seis resoluciones con capturas.
 - [ ] Revisión del Product Owner mediante PR Draft apilado; sin despliegue compartido.
+
+## ECHO-CHAMPION-INTELLIGENCE-02 — PR 4
+
+- [x] Auditar cobertura SQL de rivales/aliados en modo solo lectura y documentar snapshot.
+- [x] Implementar API separada, cálculo regularizado, UI de matchup/sinergia y pruebas SQL aisladas.
+- [x] Validación local (unitarias, frontend, build, SQL readonly) y Chromium: 120 combinaciones de viewport/campeón/locale sin overflow; medición 30× intercalada documentada.
+- [x] Preview privado readonly en 18092/18093 con capturas sintéticas de interfaz.
+- [x] Publicar rama y Draft PR apilado sobre #169; preview privado readonly y CI amd64/arm64 verde.
+- [ ] Revisar PO; no mergear ni desplegar en ambientes compartidos.
