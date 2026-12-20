@@ -805,3 +805,45 @@ test("verified core and purchase order keep the observed sequence and collapse c
     false,
   );
 });
+
+test("situational positions preserve independent placeholders and elixirs reuse equipment metrics", async () => {
+  const entry = {
+    ...report.finalItems.entries[0],
+    itemId: 2139,
+    name: "Elixir of Sorcery",
+    acquisitionTiming: {
+      medianSeconds: 1600,
+      p25Seconds: 1500,
+      p75Seconds: 1700,
+    },
+  };
+  const coverage = { ...report.finalItems.coverage, eligibleObservations: 7 };
+  const payload = {
+    ...report,
+    finalItems: { ...report.finalItems, entries: [] },
+    situationalItemsBySlot: [4, 5, 6].map((position) => ({
+      position,
+      coverage,
+      status: position === 4 ? "available" : "insufficient_sample",
+      entries: position === 4 ? [{ ...entry, itemId: 3031 }] : [],
+    })),
+    elixirs: { ...report.finalItems, coverage, entries: [entry] },
+  };
+  globalThis.fetch = async (input) =>
+    new Response(
+      JSON.stringify(String(input).includes("item-catalog") ? {} : payload),
+    );
+  view();
+  await screen.findByRole("heading", { name: "Cuarto objeto" });
+  assert.equal(screen.getAllByText("Datos insuficientes").length, 2);
+  assert.ok(screen.getByRole("heading", { name: "Elixires" }));
+  assert.equal(
+    document.querySelectorAll(".equipment-elixirs .tier-winrate").length,
+    1,
+  );
+  assert.equal(
+    document.querySelectorAll(".equipment-slot-grid .equipment-timed-icon")
+      .length,
+    1,
+  );
+});

@@ -5,7 +5,7 @@ using LolAnalyzer.Application.Builds;
 namespace LolAnalyzer.Application.Champions;
 
 public sealed record EquipmentCatalogItem(int ItemId, string Name, string DataVersion, string Kind, IReadOnlyList<int> ComponentIds);
-public sealed record EquipmentEvent(long TimestampMilliseconds, long EventId, string EventType, int? ItemId, int? BeforeItemId, int? AfterItemId, bool IsPartial);
+public sealed record EquipmentEvent(long TimestampMilliseconds, long EventId, string EventType, int? ItemId, int? BeforeItemId, int? AfterItemId, bool IsPartial, bool ElixirPurchaseVerified = false);
 public sealed record EquipmentObservation(bool Won, bool TimelineComplete, bool HasInitialFrames, bool PurchaseHistoryVerified,
     JsonElement Inventory, IReadOnlyList<EquipmentEvent> InitialEvents, IReadOnlyList<int> PurchasedItemIds, IReadOnlyList<int> ObservedItemIds)
 {

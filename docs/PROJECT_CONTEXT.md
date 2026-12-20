@@ -1,3 +1,10 @@
+## ECHO-CHAMPION-INTELLIGENCE-02 — PR 3
+
+Rama `feature/echo-champion-intelligence-02-pr3` apilada sobre #168.
+Posiciones de equipo completo y elixires en Champion Insights. Se reutiliza
+el replay del ledger y el preview 18089 usa PostgreSQL de solo lectura.
+[Reglas, contrato y cobertura](features/ECHO_CHAMPION_INTELLIGENCE_02_PR3.md).
+
 ## ECHO-CHAMPION-INTELLIGENCE-02 — PR 2
 
 Rama `feature/echo-champion-intelligence-02-pr2` desde el HEAD de #167.

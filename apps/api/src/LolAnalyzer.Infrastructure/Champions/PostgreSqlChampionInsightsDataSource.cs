@@ -85,7 +85,12 @@ public sealed class PostgreSqlChampionInsightsDataSource(NpgsqlDataSource dataSo
             COALESCE(jsonb_agg(jsonb_build_object(
               'timestampMilliseconds',e.timestamp_ms,'eventId',e.event_id,'eventType',e.event_type,
               'itemId',e.item_id,'beforeItemId',e.before_item_id,'afterItemId',e.after_item_id,
-              'isPartial',COALESCE(e.details->>'isPartial','true')<>'false') ORDER BY e.timestamp_ms,e.event_id)
+              'isPartial',COALESCE(e.details->>'isPartial','true')<>'false',
+              'elixirPurchaseVerified',CASE WHEN e.event_type='ITEM_PURCHASED' AND e.item_id IN (2138,2139,2140)
+                    AND e.details ? 'revertedBySourceOrder' AND e.details->>'revertedBySourceOrder' IS NULL
+                    AND COALESCE(e.details->>'isPartial','true')='false'
+                 THEN true ELSE false END)
+              ORDER BY e.timestamp_ms,e.event_id)
               FILTER(WHERE e.equipment_timeline_complete),'[]') AS purchase_events,
             bool_and(CASE WHEN e.event_type='ITEM_PURCHASED'
               THEN e.details ? 'revertedBySourceOrder' AND COALESCE(e.details->>'isPartial','true')='false'

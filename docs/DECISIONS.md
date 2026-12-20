@@ -585,3 +585,10 @@ Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos n
 - Decisión: exigir coexistencia de tres objetos finales y conservar el orden de adquisición. El umbral configurable parte de tres observaciones. Agregar los eventos al mismo recorrido SQL del equipamiento.
 - Razón: comparar configuraciones reales sin multiplicar participantes ni consultas.
 - Consecuencias: una adquisición ambigua pierde cobertura. Las combinaciones sin soporte conservan el fallback individual. [Metodología y mediciones](features/ECHO_CHAMPION_INTELLIGENCE_02_PR2.md).
+
+## Posiciones de compra y elixires en Champion Insights — 2026-12-20
+
+- Estado: implementado en PR 3.
+- Decisión: compartir el replay del equipamiento para las posiciones cronológicas e incorporar evidencia de compra de elixires en la consulta existente.
+- Razón: conservar denominadores separados y distinguir compras de inventario final.
+- Consecuencias: las ventas no renumeran compras pasadas, las mejoras verificables conservan la posición y cada elixir puede aparecer una vez por participante. [Reglas y cobertura](features/ECHO_CHAMPION_INTELLIGENCE_02_PR3.md).

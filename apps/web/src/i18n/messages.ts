@@ -58,6 +58,12 @@ const es = {
       "Timeline insuficiente para reconstruir una combinación inicial verificable dentro de la ventana.",
     equipmentUsage: "% de uso",
     equipmentPurchase: "% de compra verificada",
+    elixirs: "Elixires",
+    itemSlot:
+      "{position, select, 4 {Cuarto objeto} 5 {Quinto objeto} other {Sexto objeto}}",
+    slotUnavailable: "Datos insuficientes",
+    itemObservations:
+      "{count, plural, one {# observación} other {# observaciones}}",
     equipmentAppearance: "% de aparición",
 
     observations: "{count} observaciones del campeón",
@@ -644,6 +650,12 @@ const en = {
       "Insufficient timeline evidence to reconstruct a verifiable starting combination within the window.",
     equipmentUsage: "Usage %",
     equipmentPurchase: "Verified purchase %",
+    elixirs: "Elixirs",
+    itemSlot:
+      "{position, select, 4 {Fourth item} 5 {Fifth item} other {Sixth item}}",
+    slotUnavailable: "Insufficient data",
+    itemObservations:
+      "{count, plural, one {# observation} other {# observations}}",
     equipmentAppearance: "Appearance %",
 
     observations: "{count} champion observations",
@@ -1217,6 +1229,12 @@ const ptBR = {
       "Timeline insuficiente para reconstruir uma combinação inicial verificável dentro da janela.",
     equipmentUsage: "% de uso",
     equipmentPurchase: "% de compra verificada",
+    elixirs: "Elixires",
+    itemSlot:
+      "{position, select, 4 {Quarto item} 5 {Quinto item} other {Sexto item}}",
+    slotUnavailable: "Dados insuficientes",
+    itemObservations:
+      "{count, plural, one {# observação} other {# observações}}",
     equipmentAppearance: "% de aparição",
 
     observations: "{count} observações do campeão",
