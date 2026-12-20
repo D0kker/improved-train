@@ -53,6 +53,8 @@ export type ChampionEquipmentReport = {
   trinkets: EquipmentSection<EquipmentEntry>;
   finalItems: EquipmentSection<EquipmentEntry>;
   purchaseBuild?: PurchaseBuild;
+  situationalItemsBySlot?: SituationalSlot[];
+  elixirs?: EquipmentSection<TimedEquipmentEntry>;
 };
 
 type TimedItem = EquipmentItem & {
@@ -61,6 +63,14 @@ type TimedItem = EquipmentItem & {
     p25Seconds: number;
     p75Seconds: number;
   };
+};
+type TimedEquipmentEntry = EquipmentEntry &
+  Pick<TimedItem, "acquisitionTiming">;
+type SituationalSlot = Pick<
+  EquipmentSection<TimedEquipmentEntry>,
+  "status" | "coverage" | "entries"
+> & {
+  position: number;
 };
 type Acquisition = TimedItem & { purchaseComponents: TimedItem[] };
 type PurchaseBuild = {
@@ -262,37 +272,74 @@ function PurchaseBuildPanels({ build }: { build?: PurchaseBuild }) {
 function ItemIdentity({
   item,
   quantity,
+  timing,
 }: {
   item: EquipmentItem;
   quantity?: number;
+  timing?: TimedEquipmentEntry;
 }) {
   const locale = useLocale();
   const t = useTranslations("insights");
+  const tier = useTranslations("tierList");
   const version = /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(item.dataVersion)
     ? item.dataVersion
     : undefined;
   const catalog = useItemCatalog(locale, !!version, version);
-  const asset = catalog?.[String(item.itemId)];
-  const name = asset?.name ?? t("itemId", { id: item.itemId });
+  const asset = catalog?.[item.itemId];
+  const name =
+    asset?.name ?? (timing ? item.name : t("itemId", { id: item.itemId }));
+  const percent = (value: number) =>
+    (value / 100).toLocaleString(locale, {
+      style: "percent",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  const icon = asset ? (
+    <span
+      role={timing ? undefined : "img"}
+      aria-hidden={timing ? true : undefined}
+      aria-label={timing ? undefined : name}
+      className="insights-item-icon"
+      style={{
+        backgroundImage: `url(/api/assets/item-sprites/${encodeURIComponent(asset.sprite)}${version ? `?version=${encodeURIComponent(version)}` : ""})`,
+        backgroundPosition: `-${asset.x}px -${asset.y}px`,
+      }}
+    />
+  ) : (
+    <span
+      aria-hidden="true"
+      className="insights-item-icon insights-item-fallback"
+    >
+      {item.itemId}
+    </span>
+  );
   return (
     <div className="equipment-identity">
-      {asset ? (
-        <span
-          role="img"
-          aria-label={name}
-          className="insights-item-icon"
-          style={{
-            backgroundImage: `url(/api/assets/item-sprites/${encodeURIComponent(asset.sprite)}${version ? `?version=${encodeURIComponent(version)}` : ""})`,
-            backgroundPosition: `-${asset.x}px -${asset.y}px`,
-          }}
-        />
-      ) : (
-        <span
-          aria-hidden="true"
-          className="insights-item-icon insights-item-fallback"
+      {timing ? (
+        <LoadoutTooltipButton
+          name={name}
+          className="insights-item-icon equipment-timed-icon"
+          description={[
+            asset?.description,
+            asset?.totalGold !== undefined &&
+              t("purchasePrice", {
+                price: asset.totalGold.toLocaleString(locale),
+              }),
+            t("purchaseTiming", {
+              time: acquisitionTime(timing.acquisitionTiming.medianSeconds),
+              low: acquisitionTime(timing.acquisitionTiming.p25Seconds),
+              high: acquisitionTime(timing.acquisitionTiming.p75Seconds),
+            }),
+            t("itemObservations", { count: timing.results.games }),
+            `${tier("winRate")} ${percent(timing.results.winRate)}`,
+          ]
+            .filter(Boolean)
+            .join("\n")}
         >
-          {item.itemId}
-        </span>
+          {icon}
+        </LoadoutTooltipButton>
+      ) : (
+        icon
       )}
       <span className="equipment-item-name">
         {name}
@@ -344,6 +391,7 @@ function EquipmentPanel<T>({
   loading,
   error,
   className,
+  hasAdditionalContent = false,
 }: {
   title: string;
   section?: EquipmentSection<T>;
@@ -351,6 +399,7 @@ function EquipmentPanel<T>({
   loading: boolean;
   error?: number;
   className?: string;
+  hasAdditionalContent?: boolean;
 }) {
   const t = useTranslations("insights");
   const common = useTranslations("common");
@@ -381,7 +430,7 @@ function EquipmentPanel<T>({
               <p>{t("equipmentPartialError")}</p>
             </StatusMessage>
           )}
-          {section?.entries.length ? (
+          {section?.entries.length || hasAdditionalContent ? (
             children
           ) : section?.status === "error" ||
             section?.status === "partial_error" ? null : (
@@ -415,15 +464,19 @@ export function ChampionEquipment({
       : undefined;
   const catalog = useItemCatalog(locale, !!version, version);
   const itemList = (
-    section: EquipmentSection<EquipmentEntry> | undefined,
+    section: EquipmentSection<EquipmentEntry | TimedEquipmentEntry> | undefined,
     frequency: string,
     className = "",
     entries = section?.entries ?? [],
+    timed = false,
   ) => (
     <ol className={`insights-list equipment-list ${className}`}>
       {entries.map((entry) => (
         <li key={entry.itemId}>
-          <ItemIdentity item={entry} />
+          <ItemIdentity
+            item={entry}
+            timing={timed && "acquisitionTiming" in entry ? entry : undefined}
+          />
           <EquipmentMetrics
             entry={entry}
             frequency={frequency}
@@ -433,6 +486,9 @@ export function ChampionEquipment({
       ))}
     </ol>
   );
+  const slots = report?.situationalItemsBySlot ?? [];
+  const hasSlots = slots.some((slot) => slot.entries.length > 0);
+  const elixirs = report?.elixirs;
   return (
     <section className="champion-equipment" aria-labelledby="equipment-title">
       <h2 id="equipment-title">{t("equipmentTitle")}</h2>
@@ -503,6 +559,7 @@ export function ChampionEquipment({
         loading={loading}
         error={error}
         className="equipment-finals"
+        hasAdditionalContent={hasSlots || !!report?.purchaseBuild?.coreBuild}
       >
         <PurchaseBuildPanels build={report?.purchaseBuild} />
         {(
@@ -515,7 +572,9 @@ export function ChampionEquipment({
             },
             {
               label: "situationalItems",
-              entries: report?.finalItems.entries.slice(3, 8),
+              entries: hasSlots
+                ? undefined
+                : report?.finalItems.entries.slice(3, 8),
             },
           ] as const
         ).map(({ label, entries }) =>
@@ -535,7 +594,61 @@ export function ChampionEquipment({
             </section>
           ) : null,
         )}
+        {hasSlots && (
+          <section
+            className="equipment-final-group"
+            aria-labelledby="situational-slots"
+          >
+            <h3 id="situational-slots">{t("situationalItems")}</h3>
+            <div className="equipment-slot-grid">
+              {slots.map((slot) => (
+                <section
+                  key={slot.position}
+                  className="equipment-slot"
+                  aria-labelledby={`equipment-slot-${slot.position}`}
+                >
+                  <h4 id={`equipment-slot-${slot.position}`}>
+                    {t("itemSlot", { position: slot.position })}
+                  </h4>
+                  {slot.entries.length > 0 ? (
+                    itemList(
+                      {
+                        ...slot,
+                        observationType: "completed_purchase_position",
+                      },
+                      t("equipmentPurchase"),
+                      "equipment-slot-list",
+                      slot.entries,
+                      true,
+                    )
+                  ) : (
+                    <p className="equipment-slot-empty">
+                      {t("slotUnavailable")}
+                    </p>
+                  )}
+                </section>
+              ))}
+            </div>
+          </section>
+        )}
       </EquipmentPanel>
+      {!!elixirs?.entries.length && (
+        <EquipmentPanel
+          title={t("elixirs")}
+          section={elixirs}
+          loading={loading}
+          error={error}
+          className="equipment-elixirs"
+        >
+          {itemList(
+            elixirs,
+            t("equipmentUsage"),
+            "equipment-trinket-list",
+            elixirs.entries,
+            true,
+          )}
+        </EquipmentPanel>
+      )}
     </section>
   );
 }

@@ -36,6 +36,8 @@ public sealed record ChampionInsightsReport(InsightsContext Context, TierChampio
     InsightsSection<RuneInsight> Runes, InsightsSection<ItemInsight> Items, InsightsSection<MatchupInsight> Matchups)
 {
     public PurchaseOrderInsight? PurchaseBuild { get; init; }
+    public IReadOnlyList<SituationalSlotInsight> SituationalItemsBySlot { get; init; } = [];
+    public EquipmentSection<TimedEquipmentInsight>? Elixirs { get; init; }
     public SkillOrderReport SkillOrder { get; init; } = null!;
     public double? PickRate { get; init; }
     public double? RoleRate { get; init; }
@@ -72,6 +74,7 @@ public static class ChampionInsightsStatistics
             .Where(x => x.Results.WinRate < 50).OrderBy(x => x.Results.WilsonUpper95).ThenBy(x => x.Results.WinRate)
             .ThenByDescending(x => x.Results.Games).ThenBy(x => x.ChampionId).ThenBy(x => x.Role, StringComparer.Ordinal).Take(5).ToArray();
         var equipment = ChampionEquipmentStatistics.Calculate(data.Equipment, data.Patch, data.Games);
+        var purchases = ChampionPurchaseOrder.Analyze(data.Equipment, data.Patch, data.Games);
         var spells = data.SummonerSpells.OrderByDescending(x => x.Games).ThenBy(x => x.FirstSpellId).ThenBy(x => x.SecondSpellId).Take(3)
             .Select(x => new SummonerSpellInsight(x.FirstSpellId, x.SecondSpellId,
                 data.ValidSpellObservations == 0 ? 0 : 100d * x.Games / data.ValidSpellObservations,
@@ -85,7 +88,9 @@ public static class ChampionInsightsStatistics
             Boots = equipment.Boots,
             Trinkets = equipment.Trinkets,
             FinalItems = equipment.FinalItems,
-            PurchaseBuild = ChampionPurchaseOrder.Calculate(data.Equipment, data.Patch, data.Games),
+            PurchaseBuild = purchases.PurchaseBuild,
+            SituationalItemsBySlot = purchases.SituationalItemsBySlot,
+            Elixirs = purchases.Elixirs,
             SkillOrder = ChampionSkillOrderStatistics.Calculate(data.SkillOrder, data.ChampionId, data.Games, data.Patch),
             PickRate = data.EligibleMatches == 0 ? null : 100d * data.DistinctMatches / data.EligibleMatches,
             RoleRate = data.ChampionValidRoleAppearances == 0 || data.Role is not ("TOP" or "JUNGLE" or "MIDDLE" or "BOTTOM" or "UTILITY")

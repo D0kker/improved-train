@@ -847,3 +847,40 @@
     justify-content: space-between;
   }
 }
+
+.equipment-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.equipment-slot {
+  min-width: 0;
+  padding: 0.65rem;
+  border: 1px solid var(--echo-border);
+  border-radius: 0.75rem;
+}
+.equipment-slot h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
+}
+.equipment-slot-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.equipment-slot-list .equipment-item-name,
+.equipment-elixirs .equipment-item-name {
+  overflow-wrap: anywhere;
+}
+.equipment-timed-icon > .insights-item-icon {
+  display: block;
+}
+.equipment-slot-empty {
+  color: var(--echo-text-muted);
+  font-size: 0.82rem;
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .equipment-slot-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
