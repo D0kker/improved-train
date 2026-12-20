@@ -462,7 +462,7 @@ test("equipment has four ordered groups, preserves quantities and displays backe
       group.querySelectorAll("li").length,
     ]),
     [
-      ["Objetos principales", 3],
+      ["Objetos más utilizados", 3],
       ["Objetos situacionales", 5],
     ],
   );
@@ -752,3 +752,56 @@ for (const locale of ["es", "en", "pt-BR"] as const) {
     );
   });
 }
+
+test("verified core and purchase order keep the observed sequence and collapse components", async () => {
+  const timing = { medianSeconds: 605, p25Seconds: 580, p75Seconds: 630 };
+  const item = (itemId: number, name: string) => ({
+    itemId,
+    name,
+    dataVersion: "16.24.1",
+    acquisitionTiming: timing,
+    purchaseComponents: [],
+  });
+  const core = [
+    {
+      ...item(3031, "Item A"),
+      purchaseComponents: [item(1036, "Component A")],
+    },
+    item(3085, "Item B"),
+    item(3036, "Item C"),
+  ];
+  const withBuild = {
+    ...report,
+    purchaseBuild: {
+      coverage: { ...report.finalItems.coverage, eligibleObservations: 12 },
+      coreBuild: { items: core, games: 4, pickRate: 100 / 3, winRate: 75 },
+      purchaseOrder: [core[0], item(3006, "Boots"), ...core.slice(1)],
+    },
+  };
+  globalThis.fetch = async (input) =>
+    new Response(
+      JSON.stringify(String(input).includes("item-catalog") ? {} : withBuild),
+    );
+  view();
+  await screen.findByRole("heading", { name: "Orden de compra" });
+  assert.ok(screen.getByRole("heading", { name: "Build principal" }));
+  assert.equal(
+    screen.queryByRole("heading", { name: "Objetos más utilizados" }),
+    null,
+  );
+  const order = screen.getByRole("region", { name: "Orden de compra" });
+  assert.deepEqual(
+    [...order.querySelectorAll(".acquisition-item > span")].map(
+      (node) => node.textContent,
+    ),
+    ["Item A", "Boots", "Item B", "Item C"],
+  );
+  assert.equal(
+    order.querySelectorAll("small")[0].textContent?.trim(),
+    "◷ 10:05",
+  );
+  assert.equal(
+    document.querySelector(".acquisition-components")?.hasAttribute("open"),
+    false,
+  );
+});

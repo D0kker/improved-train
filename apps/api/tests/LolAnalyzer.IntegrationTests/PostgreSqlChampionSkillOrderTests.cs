@@ -117,6 +117,7 @@ public sealed class PostgreSqlChampionSkillOrderTests
         command.Parameters.AddWithValue("queue", 420);
         command.Parameters.AddWithValue("region", "la1");
         command.Parameters.AddWithValue("window", 120000);
+        command.Parameters.AddWithValue("minimum_build_samples", 3);
         var json = (string)(await command.ExecuteScalarAsync(token))!;
         await transaction.RollbackAsync(token);
         return JsonSerializer.Deserialize<ChampionInsightsData>(json, JsonOptions)!;

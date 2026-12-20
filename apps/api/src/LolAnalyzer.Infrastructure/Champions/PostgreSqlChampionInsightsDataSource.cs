@@ -5,7 +5,7 @@ using NpgsqlTypes;
 
 namespace LolAnalyzer.Infrastructure.Champions;
 
-public sealed class PostgreSqlChampionInsightsDataSource(NpgsqlDataSource dataSource, int startingWindowSeconds = 120) : IChampionInsightsDataSource
+public sealed class PostgreSqlChampionInsightsDataSource(NpgsqlDataSource dataSource, int startingWindowSeconds = 120, int minimumBuildSamples = 3) : IChampionInsightsDataSource
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     public const string Sql = ChampionObservationSql.Prefix + """
@@ -72,7 +72,8 @@ public sealed class PostgreSqlChampionInsightsDataSource(NpgsqlDataSource dataSo
           FROM selected a JOIN build_intelligence.participant_frames f USING(match_id,participant_id)
           GROUP BY a.match_id,a.participant_id
         ), equipment_events AS MATERIALIZED (
-          SELECT e.* FROM selected a JOIN build_intelligence.timeline_events e USING(match_id,participant_id)
+          SELECT e.match_id,e.participant_id,e.timestamp_ms,e.event_id,e.event_type,e.item_id,e.before_item_id,e.after_item_id,e.details,
+            a.equipment_timeline_complete FROM selected a JOIN build_intelligence.timeline_events e USING(match_id,participant_id)
           WHERE e.event_type IN ('ITEM_PURCHASED','ITEM_SOLD','ITEM_UNDO','ITEM_DESTROYED','ITEM_TRANSFORM','ITEM_UPGRADE')
         ), equipment_event_groups AS (
           SELECT e.match_id,e.participant_id,
@@ -81,6 +82,11 @@ public sealed class PostgreSqlChampionInsightsDataSource(NpgsqlDataSource dataSo
               'itemId',e.item_id,'beforeItemId',e.before_item_id,'afterItemId',e.after_item_id,
               'isPartial',COALESCE(e.details->>'isPartial','true')<>'false') ORDER BY e.timestamp_ms,e.event_id)
               FILTER(WHERE e.timestamp_ms BETWEEN 0 AND @window),'[]') AS initial_events,
+            COALESCE(jsonb_agg(jsonb_build_object(
+              'timestampMilliseconds',e.timestamp_ms,'eventId',e.event_id,'eventType',e.event_type,
+              'itemId',e.item_id,'beforeItemId',e.before_item_id,'afterItemId',e.after_item_id,
+              'isPartial',COALESCE(e.details->>'isPartial','true')<>'false') ORDER BY e.timestamp_ms,e.event_id)
+              FILTER(WHERE e.equipment_timeline_complete),'[]') AS purchase_events,
             bool_and(CASE WHEN e.event_type='ITEM_PURCHASED'
               THEN e.details ? 'revertedBySourceOrder' AND COALESCE(e.details->>'isPartial','true')='false'
               ELSE true END) AS purchases_verified,
@@ -134,7 +140,7 @@ public sealed class PostgreSqlChampionInsightsDataSource(NpgsqlDataSource dataSo
             FROM selected a JOIN build_intelligence.participants p USING(match_id,participant_id)
             LEFT JOIN skill_event_groups s USING(match_id,participant_id)),'[]'::jsonb)),
           'equipment',jsonb_build_object(
-            'startingWindowSeconds',@window/1000,
+            'startingWindowSeconds',@window/1000,'minimumBuildSamples',@minimum_build_samples,
             'catalog',COALESCE((SELECT jsonb_agg(jsonb_build_object('itemId',c.item_id,'name',c.item_name,
               'dataVersion',c.data_version,'kind',c.item_kind,'componentIds',COALESCE((SELECT jsonb_agg(value::int)
                 FROM jsonb_array_elements_text(CASE WHEN jsonb_typeof(c.component_ids)='array' THEN c.component_ids ELSE '[]' END) x(value)
@@ -142,7 +148,7 @@ public sealed class PostgreSqlChampionInsightsDataSource(NpgsqlDataSource dataSo
             'observations',COALESCE((SELECT jsonb_agg(jsonb_build_object('won',a.won,
               'timelineComplete',a.equipment_timeline_complete,'hasInitialFrames',COALESCE(f.initial_covered,false),
               'purchaseHistoryVerified',COALESCE(e.purchases_verified,true),'inventory',a.inventory,
-              'initialEvents',COALESCE(e.initial_events,'[]'),'purchasedItemIds',COALESCE(e.purchased_ids,'[]'),
+              'initialEvents',COALESCE(e.initial_events,'[]'),'purchaseEvents',COALESCE(e.purchase_events,'[]'),'purchasedItemIds',COALESCE(e.purchased_ids,'[]'),
               'observedItemIds',COALESCE(e.observed_ids,'[]')||COALESCE(e.observed_before_ids,'[]')||COALESCE(e.observed_after_ids,'[]')))
               FROM selected a LEFT JOIN equipment_frames f USING(match_id,participant_id)
               LEFT JOIN equipment_event_groups e USING(match_id,participant_id)),'[]')),
@@ -159,6 +165,7 @@ public sealed class PostgreSqlChampionInsightsDataSource(NpgsqlDataSource dataSo
         if (startingWindowSeconds is < 1 or > 600) throw new InvalidOperationException("Starting window must be between 1 and 600 seconds.");
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var command = new NpgsqlCommand(Sql, connection) { CommandTimeout = 10 };
+        command.Parameters.AddWithValue("minimum_build_samples", Math.Max(2, minimumBuildSamples));
         command.Parameters.AddWithValue("window", startingWindowSeconds * 1000);
         command.Parameters.AddWithValue("champion", query.ChampionId);
         command.Parameters.AddWithValue("role", query.Role);

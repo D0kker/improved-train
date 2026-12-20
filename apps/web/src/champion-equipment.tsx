@@ -7,6 +7,7 @@ import {
   SectionHeader,
   StatusMessage,
 } from "./design-system";
+import { LoadoutTooltipButton } from "./champion-loadout-view";
 import { useItemCatalog } from "./match-inventory";
 
 export type EquipmentResults = {
@@ -51,7 +52,212 @@ export type ChampionEquipmentReport = {
   boots: EquipmentSection<EquipmentEntry>;
   trinkets: EquipmentSection<EquipmentEntry>;
   finalItems: EquipmentSection<EquipmentEntry>;
+  purchaseBuild?: PurchaseBuild;
 };
+
+type TimedItem = EquipmentItem & {
+  acquisitionTiming: {
+    medianSeconds: number;
+    p25Seconds: number;
+    p75Seconds: number;
+  };
+};
+type Acquisition = TimedItem & { purchaseComponents: TimedItem[] };
+type PurchaseBuild = {
+  coverage: EquipmentSection<never>["coverage"];
+  coreBuild: {
+    items: Acquisition[];
+    games: number;
+    pickRate: number;
+    winRate: number;
+  } | null;
+  purchaseOrder: Acquisition[];
+};
+
+function acquisitionTime(seconds: number) {
+  const rounded = Math.round(seconds);
+  return [Math.floor(rounded / 60), rounded % 60]
+    .map((value) => String(value).padStart(2, "0"))
+    .join(":");
+}
+
+function AcquisitionIcon({
+  item,
+  showPrice = false,
+}: {
+  item: TimedItem;
+  showPrice?: boolean;
+}) {
+  const t = useTranslations("insights");
+  const locale = useLocale();
+  const version = /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(item.dataVersion)
+    ? item.dataVersion
+    : undefined;
+  const catalog = useItemCatalog(locale, !!version, version);
+  const asset = catalog?.[item.itemId];
+  const name = asset?.name ?? item.name;
+  const { medianSeconds, p25Seconds, p75Seconds } = item.acquisitionTiming;
+  const time = acquisitionTime(medianSeconds);
+  const price = asset?.totalGold?.toLocaleString(locale);
+  return (
+    <div className="acquisition-item">
+      <LoadoutTooltipButton
+        name={name}
+        className="insights-item-icon acquisition-icon"
+        description={[
+          asset?.description,
+          t("purchaseTiming", {
+            time,
+            low: acquisitionTime(p25Seconds),
+            high: acquisitionTime(p75Seconds),
+          }),
+          price && t("purchasePrice", { price }),
+          asset?.combineGold !== undefined &&
+            t("purchaseCombine", {
+              price: asset.combineGold.toLocaleString(locale),
+            }),
+        ]
+          .filter(Boolean)
+          .join("\n")}
+      >
+        {asset ? (
+          <span
+            aria-hidden="true"
+            className="insights-item-icon"
+            style={{
+              backgroundImage: `url(/api/assets/item-sprites/${encodeURIComponent(asset.sprite)}?version=${encodeURIComponent(version ?? "")})`,
+              backgroundPosition: `-${asset.x}px -${asset.y}px`,
+            }}
+          />
+        ) : (
+          <span aria-hidden="true">{item.itemId}</span>
+        )}
+      </LoadoutTooltipButton>
+      <span>{name}</span>
+      <small>
+        <span aria-hidden="true">◷ </span>
+        {time}
+      </small>
+      {showPrice && price && (
+        <small
+          className="acquisition-price"
+          aria-label={t("purchasePrice", { price })}
+        >
+          <span aria-hidden="true">◈ </span>
+          {price}
+        </small>
+      )}
+    </div>
+  );
+}
+
+function AcquisitionList({
+  items,
+  showPrice = false,
+}: {
+  items: Acquisition[];
+  showPrice?: boolean;
+}) {
+  return (
+    <ol className="acquisition-list">
+      {items.map((item, index) => (
+        <li key={index}>
+          {index > 0 && (
+            <span aria-hidden="true" className="acquisition-arrow">
+              →
+            </span>
+          )}
+          <AcquisitionIcon item={item} showPrice={showPrice} />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function PurchaseBuildPanels({ build }: { build?: PurchaseBuild }) {
+  const t = useTranslations("insights");
+  const tier = useTranslations("tierList");
+  const locale = useLocale();
+  if (!build?.coreBuild) return null;
+  const core = build.coreBuild;
+  const percent = (value: number) =>
+    (value / 100).toLocaleString(locale, {
+      style: "percent",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  return (
+    <>
+      <section className="equipment-final-group">
+        <div className="acquisition-heading">
+          <h3>{t("coreBuild")}</h3>
+          <LoadoutTooltipButton
+            name={t("purchaseSampleTitle")}
+            className="acquisition-info"
+            description={t("purchaseSample", {
+              games: core.games,
+              eligible: build.coverage.eligibleObservations,
+            })}
+          >
+            <span aria-hidden="true">ⓘ</span>
+          </LoadoutTooltipButton>
+        </div>
+        <div className="acquisition-core">
+          <AcquisitionList items={core.items} />
+          <div className="acquisition-rates">
+            <span>
+              <strong>{percent(core.pickRate)}</strong>
+              <small>{t("pickRate")}</small>
+            </span>
+            <span className="insights-winrate">
+              <strong>{percent(core.winRate)}</strong>
+              <small>{tier("winRate")}</small>
+            </span>
+          </div>
+        </div>
+      </section>
+      {build.purchaseOrder.length > 0 && (
+        <section className="equipment-final-group">
+          <h3>{t("purchaseOrder")}</h3>
+          <div
+            className="acquisition-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label={t("purchaseOrder")}
+          >
+            <AcquisitionList items={build.purchaseOrder} showPrice />
+          </div>
+          {build.purchaseOrder.some(
+            (item) => item.purchaseComponents.length > 0,
+          ) && (
+            <details className="acquisition-components">
+              <summary>{t("purchaseComponents")}</summary>
+              <ul>
+                {build.purchaseOrder.map(
+                  (item, index) =>
+                    item.purchaseComponents.length > 0 && (
+                      <li key={index}>
+                        <strong>{index + 1}</strong>
+                        <ul>
+                          {item.purchaseComponents.map(
+                            (part, componentIndex) => (
+                              <li key={componentIndex}>
+                                <AcquisitionIcon item={part} showPrice />
+                              </li>
+                            ),
+                          )}
+                        </ul>
+                      </li>
+                    ),
+                )}
+              </ul>
+            </details>
+          )}
+        </section>
+      )}
+    </>
+  );
+}
 
 function ItemIdentity({
   item,
@@ -298,11 +504,14 @@ export function ChampionEquipment({
         error={error}
         className="equipment-finals"
       >
+        <PurchaseBuildPanels build={report?.purchaseBuild} />
         {(
           [
             {
-              label: "coreBuild",
-              entries: report?.finalItems.entries.slice(0, 3),
+              label: "frequentItems",
+              entries: report?.purchaseBuild?.coreBuild
+                ? undefined
+                : report?.finalItems.entries.slice(0, 3),
             },
             {
               label: "situationalItems",
@@ -320,7 +529,7 @@ export function ChampionEquipment({
               {itemList(
                 report?.finalItems,
                 t("equipmentAppearance"),
-                `equipment-final-list equipment-${label === "coreBuild" ? "core" : "situational"}-list`,
+                `equipment-final-list equipment-${label === "frequentItems" ? "core" : "situational"}-list`,
                 entries,
               )}
             </section>

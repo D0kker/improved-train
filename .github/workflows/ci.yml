@@ -12,6 +12,7 @@ on:
         feature/echo-tier-list-01,
         feature/echo-champion-insights-01,
         feature/echo-champion-skill-order-01,
+        feature/echo-champion-intelligence-02-pr1,
         deploy/echo-8082,
       ]
 

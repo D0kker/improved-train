@@ -7,8 +7,14 @@ namespace LolAnalyzer.Application.Champions;
 public sealed record EquipmentCatalogItem(int ItemId, string Name, string DataVersion, string Kind, IReadOnlyList<int> ComponentIds);
 public sealed record EquipmentEvent(long TimestampMilliseconds, long EventId, string EventType, int? ItemId, int? BeforeItemId, int? AfterItemId, bool IsPartial);
 public sealed record EquipmentObservation(bool Won, bool TimelineComplete, bool HasInitialFrames, bool PurchaseHistoryVerified,
-    JsonElement Inventory, IReadOnlyList<EquipmentEvent> InitialEvents, IReadOnlyList<int> PurchasedItemIds, IReadOnlyList<int> ObservedItemIds);
-public sealed record EquipmentData(IReadOnlyList<EquipmentCatalogItem> Catalog, IReadOnlyList<EquipmentObservation> Observations, int StartingWindowSeconds);
+    JsonElement Inventory, IReadOnlyList<EquipmentEvent> InitialEvents, IReadOnlyList<int> PurchasedItemIds, IReadOnlyList<int> ObservedItemIds)
+{
+    public IReadOnlyList<EquipmentEvent> PurchaseEvents { get; init; } = [];
+}
+public sealed record EquipmentData(IReadOnlyList<EquipmentCatalogItem> Catalog, IReadOnlyList<EquipmentObservation> Observations, int StartingWindowSeconds)
+{
+    public int MinimumBuildSamples { get; init; } = 3;
+}
 public sealed record EquipmentCoverage(int TotalObservations, int EligibleObservations, int UncoveredObservations, int Groups, int ShownEntries);
 public sealed record EquipmentSection<T>(string Status, string ObservationType, EquipmentCoverage Coverage, IReadOnlyList<T> Entries);
 public sealed record EquipmentItemQuantity(int ItemId, int Quantity, string Name, string DataVersion);

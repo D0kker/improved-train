@@ -8,6 +8,9 @@ type Item = {
   x: number;
   y: number;
   isBoots?: true;
+  description?: string;
+  totalGold?: number;
+  combineGold?: number;
 };
 export type ItemCatalog = Record<string, Item>;
 

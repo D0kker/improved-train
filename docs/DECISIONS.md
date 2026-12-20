@@ -578,3 +578,10 @@ Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos n
   migraciones/retención y se rechaza captura automática. Los demás runtimes no
   cambian. Validado con PostgreSQL aislado y el corpus existente en solo lectura.
 - Evidencia: [informe](features/ECHO_CHAMPION_SKILL_ORDER_01/README.md).
+
+## Core Build cronológico de Champion Insights — 2026-12-20
+
+- Estado: implementado en PR 2.
+- Decisión: exigir coexistencia de tres objetos finales y conservar el orden de adquisición. El umbral configurable parte de tres observaciones. Agregar los eventos al mismo recorrido SQL del equipamiento.
+- Razón: comparar configuraciones reales sin multiplicar participantes ni consultas.
+- Consecuencias: una adquisición ambigua pierde cobertura. Las combinaciones sin soporte conservan el fallback individual. [Metodología y mediciones](features/ECHO_CHAMPION_INTELLIGENCE_02_PR2.md).
