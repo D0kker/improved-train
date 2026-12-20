@@ -177,6 +177,58 @@ export async function loadAbilities(
   ];
 }
 
+export type SummonerSpellCatalogEntry = LoadoutIcon & {
+  id: number;
+  cooldown?: number;
+};
+
+export async function loadSummonerSpells(
+  version: string,
+  locale: Locale,
+): Promise<SummonerSpellCatalogEntry[]> {
+  const response = (await dragonJson(
+    `${dataDragonOrigin}/cdn/${version}/data/${dataDragonLocale(locale)}/summoner.json`,
+  )) as {
+    data?: Record<
+      string,
+      {
+        key?: string;
+        name?: string;
+        description?: string;
+        cooldown?: number[];
+        image?: { group?: string; full?: string };
+      }
+    >;
+  };
+  return Object.values(response.data ?? [])
+    .flatMap((entry) => {
+      const id = Number(entry.key);
+      const name = descriptionText(entry.name);
+      const image =
+        entry.image?.group === "spell"
+          ? imagePath("spell", version, entry.image.full)
+          : null;
+      if (!Number.isSafeInteger(id) || id < 1 || !name || !image) return [];
+      const cooldown =
+        Array.isArray(entry.cooldown) &&
+        entry.cooldown.length > 0 &&
+        Number.isFinite(entry.cooldown[0]) &&
+        entry.cooldown[0] > 0
+          ? entry.cooldown[0]
+          : undefined;
+      return [
+        {
+          id,
+          name,
+          description: descriptionText(entry.description),
+          image,
+          ...(cooldown ? { cooldown } : {}),
+        },
+      ];
+    })
+    .sort((a, b) => a.id - b.id);
+}
+
 export async function loadRunes(
   version: string,
   locale: Locale,

@@ -1,3 +1,35 @@
+## ECHO-CHAMPION-INTELLIGENCE-02 — PR 1 — 2026-12-20
+
+La rama `feature/echo-champion-intelligence-02-pr1` parte de `e040a78`,
+cabecera acumulada del PR #166. Champion Insights amplía el contrato actual
+con Pick Rate, Role Rate, KDA medio individual, duración mediana y las tres
+combinaciones de hechizos más observadas. Pick Rate usa partidas elegibles del
+mismo parche/región/cola y cuenta cada partida una vez aunque el campeón figure
+más de una vez. Role Rate usa apariciones del campeón en roles válidos. KDA es
+el promedio de `(kills + assists) / max(deaths, 1)` por participante; la
+duración es la mediana continua de duraciones por partida, redondeada al segundo.
+Los pares de hechizos se ordenan por ID antes de agrupar y sus porcentajes usan
+solo observaciones válidas.
+
+La UI conserva retrato, habilidades, filtros e información actual. La cabecera
+usa ocho KPI en cuatro columnas; Hechizos de invocador y Orden de habilidades
+comparten una fila 30/70 en escritorio y se apilan hasta 768px. Data Dragon
+provee iconos y tooltips con descripción/enfriamiento. No se expone Ban Rate.
+
+La validación SQL se ejecutó solo en lectura: PostgreSQL del corpus, campeón
+804, BOTTOM, 16.24, cola 420, `la1`, cinco mediciones intercaladas con
+`EXPLAIN (ANALYZE, BUFFERS)`. Mediana de ejecución: 147.4 ms en `e040a78` y
+150.7 ms con PR 1 (+2.2%); buffers leídos 0 en ambas y mediana de buffers en
+caché 7,652 frente a 7,769. La base compartida no se modificó.
+
+Preview privado local en `http://127.0.0.1:18085`, con API aislada en el
+puerto 18084 y sesiones PostgreSQL `default_transaction_read_only=on`; no
+ejecuta migraciones, captura ni llamadas a Riot. Matriz Chromium aprobada en
+ocho resoluciones × ES/EN/PT-BR: sin overflow, ocho KPI, seis iconos de hechizo
+y 72 celdas de habilidades. Unit tests .NET: 280 aprobadas, 2 omitidas;
+integración PostgreSQL aislada: 4 aprobadas; frontend: 188 aprobadas. Estado
+de publicación y CI se añadirá al completar el Draft PR.
+
 ## ECHO-CHAMPION-SKILL-ORDER-01 — 2026-12-18
 
 Rama independiente `feature/echo-champion-skill-order-01` desde `ad41ec1`

@@ -58,6 +58,67 @@
 .insights-panel {
   min-width: 0;
 }
+.insights-skill-row {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+  gap: 16px;
+  align-items: stretch;
+}
+.insights-skill-row > .insights-panel {
+  height: 100%;
+}
+.summoner-spells-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.summoner-spells-list > li {
+  display: grid;
+  grid-template-columns: auto minmax(44px, 1fr) minmax(44px, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+.summoner-spells-icons {
+  display: flex;
+  gap: 6px;
+}
+.summoner-spell-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 3px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--surface-raised, var(--surface));
+  cursor: help;
+}
+.summoner-spell-icon img {
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+}
+.summoner-spell-pick,
+.summoner-spell-win {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.summoner-spell-pick strong,
+.summoner-spell-win strong {
+  white-space: nowrap;
+  font-size: 0.95rem;
+}
+.summoner-spell-pick small,
+.summoner-spell-win small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+.summoner-spell-win strong {
+  color: var(--accent);
+}
 .insights-panel .ui-section-header h2 {
   font-size: 1.15rem;
 }
@@ -168,6 +229,11 @@
   .insights-result .tier-winrate,
   .insights-result .tier-wilson {
     font-size: 1rem;
+  }
+}
+@media (max-width: 768px) {
+  .insights-skill-row {
+    grid-template-columns: 1fr;
   }
 }
 .champion-equipment,
