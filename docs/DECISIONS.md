@@ -600,3 +600,12 @@ Vigente para el runtime del checkout: **D-042 — stateless, sin base de datos n
 - Estadística: prior Beta k=12 centrado en expectativa de tasas Jeffreys LOO; mínimo 10 observaciones, diferencia relevante 3 pp. UI enseña WR observado; el orden/clasificación usa el posterior y evidencia. Sinergia es asociación descriptiva, no causal.
 - Riot: omitir sugerencias de baneo porque la política vigente no permite aplicaciones que dicten decisiones de juego.
 - Consecuencias: muchas parejas reales quedan sin clasificar en el corpus actual; no reducir umbrales para llenar tarjetas. Wilson observado al 95%; intervalo de diferencia es aproximación conservadora, no intervalo simultáneo exacto. Sin cambios de esquema.
+
+## ECHO Tier List compacto — Wilson y vistas (2026-12-20)
+
+- Estado: implementado sobre el HEAD del PR #171; sujeto a pruebas, revisión y CI.
+- Decisión: aplicar en `TierListStatistics` un filtro inclusivo por `WilsonLower95 >= 25d`, calculado por el motor existente y sin redondeo. La UI consume filas ya filtradas. `includeZeroWins` permanece aceptado temporalmente por compatibilidad, pero no puede ampliar el corte.
+- Contrato: el resumen conserva entradas totales, visibles, ocultas bajo el corte Wilson, ocultas sin victorias y partidas del contexto. `availableRoles` deriva de observaciones del mismo contexto para ocultar el selector cuando no hay posiciones de línea.
+- UX: tabla ordenable por defecto; grilla por tier conserva el ranking al abrirse. Vista, orden y filtros se incluyen en URL y en el enlace de retorno desde Insights. Win Rate observado y Wilson son métricas distintas. Superar 25 % no garantiza una muestra grande.
+- Colas: 480 se etiqueta Swiftplay según el catálogo oficial. El catálogo no contiene 710; el corpus tiene una observación `CLASSIC`, mapa 11, parche `16.22.834.8910`, que no demuestra su nombre. Se conserva fallback localizado por ID.
+- Consecuencias: no se borran ni descartan observaciones almacenadas; no hay DDL ni cambios al crawler. La comparación con el parche previo queda pendiente hasta validar cobertura equivalente.

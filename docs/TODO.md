@@ -588,3 +588,14 @@ Las secciones siguientes conservan hitos históricos. Sus referencias a EF, Redi
 - [x] Validar .NET/frontend, lint, tipos, build y formato tocado; Chromium en 8 viewports × 3 idiomas y preview privado readonly 18097/18098.
 - [x] Publicar Draft PR #171 apilado en #170; CI web, .NET, contenedores amd64 y arm64 verde.
 - [ ] PO review; no mergear ni desplegar a 8080.
+
+## Champion Tier List compacto — 2026-12-20
+
+- [x] Aplicar el corte inclusivo Wilson inferior 95 % ≥25 en la capa compartida de la API, sin redondear.
+- [x] Crear tabla y grilla con ordenación común, filtros dinámicos y vuelta a Insights con URL preservada.
+- [x] Etiquetar 480 Swiftplay y conservar fallback para 710 no verificada; no cambiar queueId ni partidas.
+- [x] Confirmar por SQL readonly 445 entradas, 169 visibles y 276 bajo corte en 16.24/420/la1; el corpus siguió creciendo y tras el despliegue la API reportó 449/171/278 y 707 partidas.
+- [x] Ejecutar lint, type-check, build, 196 pruebas frontend, .NET Release/295 unitarias/25 integraciones y formato dirigido; CI amd64/arm64 verde en el commit de código `aeef6de`.
+- [x] Validar Chromium en las 8 resoluciones, ES/EN/PT-BR y ambas vistas; 48 combinaciones sin overflow. Capturas antes/después en `/data/projects/echo-champion-tier-list-captures`.
+- [x] Publicar Draft PR #172 apilado sobre #171; desplegar en 8080 únicamente web y statistics-api de Tier List, preservando crawler, base, router y los demás ambientes.
+- [ ] Comparación con parche previo pendiente hasta verificar cobertura comparable.

@@ -40,9 +40,30 @@ public sealed class TierListStatisticsTests
         var result = TierListStatistics.Calculate(data, new(), DateTimeOffset.UnixEpoch);
         Assert.Equal(3, result.Summary.TotalChampionRoleEntries); Assert.Equal(2, result.Summary.VisibleEntries);
         Assert.Equal(1, result.Summary.HiddenZeroWinEntries);
+        Assert.Equal(1, result.Summary.HiddenBelowWilsonCutEntries);
         Assert.Equal(7, result.Summary.DistinctMatches);
         Assert.Equal(500d / 7, result.Champions[0].WinRate, 10);
-        Assert.Equal(3, TierListStatistics.Calculate(data, new(IncludeZeroWins: true), DateTimeOffset.UnixEpoch).Champions.Count);
+        Assert.Equal(2, TierListStatistics.Calculate(data, new(IncludeZeroWins: true), DateTimeOffset.UnixEpoch).Champions.Count);
+    }
+
+    [Theory]
+    [InlineData(24.999999, false)]
+    [InlineData(25.0, true)]
+    [InlineData(25.000001, true)]
+    public void WilsonCutUsesUnroundedInclusiveValue(double lower, bool expected) =>
+        Assert.Equal(expected, TierListStatistics.IsVisible(new(1, "Test", "TOP", 20, 10, 10, 50, lower, 70, "D")));
+
+    [Fact]
+    public void WilsonCutSummaryAndRankingAgreeAndPreserveContextMatches()
+    {
+        var data = Data([new(1, "Below", "TOP", 1, 1), new(2, "At", "TOP", 40, 20), new(3, "Above", "TOP", 100, 60)]);
+        var result = TierListStatistics.Calculate(data, new(IncludeZeroWins: true), DateTimeOffset.UnixEpoch);
+        Assert.Equal(3, result.Summary.TotalChampionRoleEntries);
+        Assert.Equal(2, result.Summary.VisibleEntries);
+        Assert.Equal(1, result.Summary.HiddenBelowWilsonCutEntries);
+        Assert.Equal(0, result.Summary.HiddenZeroWinEntries);
+        Assert.Equal(7, result.Summary.DistinctMatches);
+        Assert.Equal([3, 2], result.Champions.Select(x => x.ChampionId));
     }
     [Fact]
     public void StableOrderingAcrossChampionAndRole()
@@ -66,7 +87,7 @@ public sealed class TierListStatisticsTests
     [InlineData(550, 1000, 51.9023, "A")]
     public void OfficialWilsonCasesHaveNoSampleMinimum(int wins, int games, double lower, string tier)
     {
-        var champion = Assert.Single(TierListStatistics.Calculate(Data([new(1, "One", "TOP", games, wins)]), new(), DateTimeOffset.UnixEpoch).Champions);
+        var champion = TierListStatistics.CalculateChampion(new(1, "One", "TOP", games, wins));
         Assert.Equal(tier, champion.Tier);
         Assert.InRange(champion.WilsonLower95, lower - .003, lower + .003);
         Assert.Equal(100d * wins / games, champion.WinRate, 10);
@@ -75,11 +96,11 @@ public sealed class TierListStatisticsTests
     public void WilsonOrdersBeforeObservedWinRateAndRoleBreaksTies()
     {
         var result = TierListStatistics.Calculate(Data([new(1, "Tiny", "TOP", 1, 1), new(2, "Large", "TOP", 100, 55), new(2, "Large", "JUNGLE", 100, 55)]), new(), DateTimeOffset.UnixEpoch);
-        Assert.Equal([2, 2, 1], result.Champions.Select(x => x.ChampionId));
-        Assert.Equal(["JUNGLE", "TOP", "TOP"], result.Champions.Select(x => x.Role));
+        Assert.Equal([2, 2], result.Champions.Select(x => x.ChampionId));
+        Assert.Equal(["JUNGLE", "TOP"], result.Champions.Select(x => x.Role));
         Assert.All(result.Champions, x => Assert.Equal("D", x.Tier));
         var zeros = TierListStatistics.Calculate(Data([new(1, "Zero", "UNKNOWN", 1, 0)]), new(IncludeZeroWins: true), DateTimeOffset.UnixEpoch);
-        Assert.Equal("D", Assert.Single(zeros.Champions).Tier);
+        Assert.Empty(zeros.Champions);
     }
     [Fact]
     public async Task CancellationReachesPostgreSqlConnection()

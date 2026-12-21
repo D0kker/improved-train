@@ -7,8 +7,10 @@ export function tierListReturnHref(query: string): string {
     "patch",
     "queueId",
     "region",
-    "includeZeroWins",
     "search",
+    "view",
+    "sort",
+    "order",
   ]) {
     const value = input.get(key);
     if (!value) continue;
@@ -17,8 +19,11 @@ export function tierListReturnHref(query: string): string {
       (key === "patch" && /^(\d{1,3}\.\d{1,3}|unknown)$/.test(value)) ||
       (key === "queueId" && /^\d{1,6}$/.test(value)) ||
       (key === "region" && /^[a-z]{2,5}\d?$/.test(value)) ||
-      (key === "includeZeroWins" && /^(true|false)$/.test(value)) ||
-      (key === "search" && value.length <= 100)
+      (key === "search" && value.length <= 100) ||
+      (key === "view" && /^(table|grid)$/.test(value)) ||
+      (key === "sort" &&
+        /^(rank|name|role|tier|winRate|wilson|games)$/.test(value)) ||
+      (key === "order" && /^(asc|desc)$/.test(value))
     )
       safe.set(key, value);
   }

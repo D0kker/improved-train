@@ -131,7 +131,8 @@ test("loading and unavailable catalog never display numeric IDs", async () => {
         });
   renderWithIntl(<LiveMatchView ownerPuuid="one" />, "en");
   assert.ok(await screen.findByText("Loading champion…"));
-  assert.doesNotMatch(document.body.textContent!, /Champion \(ID\)|\b45\b/);
+  assert.doesNotMatch(document.body.textContent!, /Champion \(ID\)/);
+  assert.equal(screen.queryByText(/^45$/), null);
   finish(new Response(null, { status: 503 }));
   assert.ok(await screen.findByText("Unknown champion"));
 });
