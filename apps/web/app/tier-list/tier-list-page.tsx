@@ -40,17 +40,28 @@ export type TierReport = {
     availablePatches: string[];
     availableQueues: number[];
     availableRegions: string[];
+    availableRoles?: string[];
   };
   summary: {
     totalChampionRoleEntries: number;
     visibleEntries: number;
     hiddenZeroWinEntries: number;
+    hiddenBelowWilsonCutEntries: number;
     distinctMatches: number;
   };
   champions: TierChampion[];
 };
 const roles = ["ALL", "TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"] as const;
 const tiers = ["S+", "S", "A", "B", "C", "D"];
+const sortOptions = [
+  ["rank", "sortRank"],
+  ["name", "sortChampion"],
+  ["role", "sortRole"],
+  ["tier", "sortTier"],
+  ["winRate", "sortWinRate"],
+  ["wilson", "sortWilson"],
+  ["games", "sortGames"],
+] as const;
 export function TierListPage({
   initialFilters = {},
 }: {
@@ -65,35 +76,60 @@ export function TierListPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(0);
   const [retry, setRetry] = useState(0);
+  const [sortBy, setSortBy] = useState(
+    sortOptions.some(([key]) => key === initialFilters.sort)
+      ? initialFilters.sort!
+      : "rank",
+  );
+  const [sortDirection, setSortDirection] = useState(
+    initialFilters.order === "desc" ? "desc" : "asc",
+  );
 
   const requestKey = JSON.stringify(
     Object.fromEntries(
-      Object.entries(filters).filter(([key]) => key !== "search"),
+      Object.entries(filters).filter(
+        ([key]) => !["search", "view", "sort", "order"].includes(key),
+      ),
     ),
   );
   useEffect(() => {
-    const currentFilters = JSON.parse(requestKey) as Record<string, string>;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
     const params = new URLSearchParams();
-    for (const key of ["role", "patch", "queueId", "region", "includeZeroWins"])
-      if (currentFilters[key]) params.set(key, currentFilters[key]);
-    const url = new URLSearchParams(params);
-    const search = new URLSearchParams(window.location.search).get("search");
-    if (search) url.set("search", search);
+    for (const key of ["role", "patch", "queueId", "region", "search", "view"])
+      if (filters[key]) params.set(key, filters[key]);
+    params.set("sort", sortBy);
+    params.set("order", sortDirection);
     window.history.replaceState(
       null,
       "",
-      `${window.location.pathname}${url.size ? `?${url}` : ""}`,
+      `${window.location.pathname}${params.size ? `?${params}` : ""}`,
     );
+  }, [filters, sortBy, sortDirection]);
 
+  useEffect(() => {
+    const currentFilters = JSON.parse(requestKey) as Record<string, string>;
+    const controller = new AbortController();
+    let resettingRoleForRolelessContext = false;
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    const params = new URLSearchParams();
+    for (const key of ["role", "patch", "queueId", "region"])
+      if (currentFilters[key]) params.set(key, currentFilters[key]);
     fetch(`/api/v1/champions/tier-list?${params}`, {
       signal: controller.signal,
     })
       .then(async (response) => {
         if (!response.ok) throw new Error(String(response.status));
         const result = (await response.json()) as TierReport;
-        if (!controller.signal.aborted) setData(result);
+        if (!controller.signal.aborted) {
+          setData(result);
+          if (
+            !(result.context.availableRoles ?? []).length &&
+            currentFilters.role &&
+            currentFilters.role !== "ALL"
+          ) {
+            resettingRoleForRolelessContext = true;
+            setFilters((previous) => ({ ...previous, role: "ALL" }));
+          }
+        }
       })
       .catch((reason) => {
         if (!controller.signal.aborted) setError(Number(reason.message) || 503);
@@ -104,7 +140,8 @@ export function TierListPage({
       })
       .finally(() => {
         clearTimeout(timeout);
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted && !resettingRoleForRolelessContext)
+          setLoading(false);
       });
     return () => {
       clearTimeout(timeout);
@@ -113,7 +150,7 @@ export function TierListPage({
   }, [requestKey, retry]);
   function update(key: string, value: string) {
     if (filters[key] === value) return;
-    if (key !== "search") {
+    if (!["search", "view", "sort", "order"].includes(key)) {
       setLoading(true);
       setError(0);
     }
@@ -128,6 +165,42 @@ export function TierListPage({
         .toLocaleLowerCase(locale)
         .includes((filters.search ?? "").toLocaleLowerCase(locale)),
     ) ?? [];
+  const viewMode = filters.view === "grid" ? "grid" : "table";
+  const availableRoles = data?.context.availableRoles ?? [];
+  const sortedEntries = [...entries].sort((a, b) => {
+    const sign = sortDirection === "asc" ? 1 : -1;
+    const comparison =
+      sortBy === "winRate"
+        ? a.winRate - b.winRate
+        : sortBy === "wilson"
+          ? a.wilsonLower95 - b.wilsonLower95
+          : sortBy === "games"
+            ? a.games - b.games
+            : sortBy === "name"
+              ? a.championName.localeCompare(b.championName, locale)
+              : sortBy === "role"
+                ? a.role.localeCompare(b.role)
+                : sortBy === "tier"
+                  ? tiers.indexOf(a.tier) - tiers.indexOf(b.tier)
+                  : (data?.champions.indexOf(a) ?? 0) -
+                    (data?.champions.indexOf(b) ?? 0);
+    return (
+      sign * comparison ||
+      a.championId - b.championId ||
+      a.role.localeCompare(b.role)
+    );
+  });
+  function sort(key: string) {
+    const nextDirection =
+      sortBy === key ? (sortDirection === "asc" ? "desc" : "asc") : "asc";
+    setSortBy(key);
+    setSortDirection(nextDirection);
+    setFilters((previous) => ({
+      ...previous,
+      sort: key,
+      order: nextDirection,
+    }));
+  }
   const percent = (value: number) =>
     `${value.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
   return (
@@ -141,24 +214,31 @@ export function TierListPage({
             <p>{t("subtitle")}</p>
           </div>
           <Card className="tier-filters">
-            <div
-              className="tier-role-selector"
-              role="group"
-              aria-label={t("position")}
-            >
-              {roles.map((role) => (
-                <Button
-                  key={role}
-                  variant={
-                    (filters.role ?? "ALL") === role ? "primary" : "ghost"
-                  }
-                  aria-pressed={(filters.role ?? "ALL") === role}
-                  onClick={() => update("role", role)}
-                >
-                  {t(`roles.${role}`)}
-                </Button>
-              ))}
-            </div>
+            {availableRoles.length > 0 && (
+              <div
+                className="tier-role-selector"
+                role="group"
+                aria-label={t("position")}
+              >
+                {[
+                  "ALL",
+                  ...roles.filter(
+                    (role) => role !== "ALL" && availableRoles.includes(role),
+                  ),
+                ].map((role) => (
+                  <Button
+                    key={role}
+                    variant={
+                      (filters.role ?? "ALL") === role ? "primary" : "ghost"
+                    }
+                    aria-pressed={(filters.role ?? "ALL") === role}
+                    onClick={() => update("role", role)}
+                  >
+                    {t(`roles.${role}` as `roles.${(typeof roles)[number]}`)}
+                  </Button>
+                ))}
+              </div>
+            )}
             <div className="tier-controls">
               <label>
                 {t("search")}
@@ -218,16 +298,6 @@ export function TierListPage({
                   </label>
                 </>
               )}
-              <label className="tier-checkbox">
-                <input
-                  type="checkbox"
-                  checked={filters.includeZeroWins === "true"}
-                  onChange={(e) =>
-                    update("includeZeroWins", String(e.target.checked))
-                  }
-                />
-                {t("zeroWins")}
-              </label>
             </div>
           </Card>
           {loading && !error ? (
@@ -258,26 +328,26 @@ export function TierListPage({
               <>
                 <div className="tier-stats">
                   <StatCard
-                    label={t("analyzed")}
-                    value={data.summary.totalChampionRoleEntries}
+                    label={t("visible")}
+                    value={data.summary.visibleEntries}
+                  />
+                  <StatCard
+                    label={t("hiddenWilson", {
+                      count: data.summary.hiddenBelowWilsonCutEntries ?? 0,
+                    })}
+                    value={data.summary.hiddenBelowWilsonCutEntries ?? 0}
                   />
                   <StatCard
                     label={t("matches")}
                     value={data.summary.distinctMatches}
-                  />
-                  <StatCard
-                    label={t("position")}
-                    value={roleLabel(data.context.role)}
-                  />
-                  <StatCard
-                    label={t("patch")}
-                    value={data.context.patch ?? t("unknownPatch")}
                   />
                 </div>
                 <p className="tier-context">
                   {t("context", {
                     patch: data.context.patch ?? t("unknownPatch"),
                     queue: queueLabel(data.context.queueId, locale),
+                    role: roleLabel(data.context.role),
+                    region: data.context.region ?? "—",
                   })}{" "}
                   ·{" "}
                   {t("asOf", {
@@ -287,12 +357,9 @@ export function TierListPage({
                   })}
                 </p>
                 <p role="status">
-                  {t(
-                    filters.includeZeroWins === "true"
-                      ? "unfiltered"
-                      : "hidden",
-                    { count: data.summary.hiddenZeroWinEntries },
-                  )}{" "}
+                  {t("cutExplanation", {
+                    count: data.summary.hiddenBelowWilsonCutEntries ?? 0,
+                  })}
                 </p>
                 {!data.summary.totalChampionRoleEntries && (
                   <EmptyState
@@ -306,73 +373,103 @@ export function TierListPage({
                     description={t("noResultsDescription")}
                   />
                 )}
-                <div className="tier-sections">
-                  {tiers.map((tier, index) => {
-                    const rows = entries.filter((x) => x.tier === tier);
-                    return (
-                      <Card key={tier} className="tier-section">
-                        <SectionHeader
-                          title={
-                            <>
-                              <span className={`tier-emblem tier-${index}`}>
-                                {tier}
-                              </span>{" "}
-                              {t(
-                                (
-                                  [
-                                    "tiers.t0",
-                                    "tiers.t1",
-                                    "tiers.t2",
-                                    "tiers.t3",
-                                    "tiers.t4",
-                                    "tiers.t5",
-                                  ] as const
-                                )[index],
-                              )}
-                            </>
-                          }
-                          action={<Badge>{rows.length}</Badge>}
-                        />
-                        {rows.length ? (
-                          <ul className="tier-rows">
-                            {rows.map((c) => (
-                              <li
-                                key={`${c.championId}:${c.role}`}
-                                className="tier-row"
-                              >
-                                <span className={`tier-emblem tier-${index}`}>
-                                  {c.tier}
-                                </span>
+                <div
+                  className="tier-view-switch"
+                  role="group"
+                  aria-label={t("viewLabel")}
+                >
+                  <Button
+                    variant={viewMode === "table" ? "primary" : "ghost"}
+                    aria-pressed={viewMode === "table"}
+                    onClick={() => update("view", "table")}
+                  >
+                    {t("tableView")}
+                  </Button>
+                  <Button
+                    variant={viewMode === "grid" ? "primary" : "ghost"}
+                    aria-pressed={viewMode === "grid"}
+                    onClick={() => update("view", "grid")}
+                  >
+                    {t("gridView")}
+                  </Button>
+                  <label className="tier-sort-control">
+                    {t("sortBy")}
+                    <select
+                      value={sortBy}
+                      onChange={(event) => {
+                        const key = event.target.value;
+                        setSortBy(key);
+                        setFilters((previous) => ({ ...previous, sort: key }));
+                      }}
+                    >
+                      {sortOptions.map(([key, message]) => (
+                        <option key={key} value={key}>
+                          {t(message)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                {viewMode === "table" ? (
+                  <div
+                    className="tier-table-scroll"
+                    role="region"
+                    aria-label={t("tableLabel")}
+                    tabIndex={0}
+                  >
+                    <table className="tier-table">
+                      <thead>
+                        <tr>
+                          {[
+                            "rank",
+                            "name",
+                            "role",
+                            "tier",
+                            "winRate",
+                            "wilson",
+                            "games",
+                          ].map((key) => (
+                            <th
+                              key={key}
+                              scope="col"
+                              aria-sort={
+                                sortBy === key
+                                  ? sortDirection === "asc"
+                                    ? "ascending"
+                                    : "descending"
+                                  : "none"
+                              }
+                            >
+                              <button type="button" onClick={() => sort(key)}>
+                                {key === "rank"
+                                  ? t("rank")
+                                  : key === "name"
+                                    ? t("champion")
+                                    : key === "role"
+                                      ? t("position")
+                                      : key === "tier"
+                                        ? t("tier")
+                                        : key === "winRate"
+                                          ? t("winRate")
+                                          : key === "wilson"
+                                            ? t("tierScore")
+                                            : t("gamesColumn")}
+                              </button>
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {sortedEntries.map((c, index) => (
+                          <tr key={`${c.championId}:${c.role}`}>
+                            <td>{index + 1}</td>
+                            <td>
+                              <span className="tier-table-champion">
                                 <ChampionIcon
                                   championId={c.championId}
                                   championName={c.championName}
                                 />
-                                <strong className="tier-name">
-                                  {c.championName}
-                                  <small>{roleLabel(c.role)} </small>
-                                </strong>
-                                <span className="tier-games">
-                                  {t("games", { count: c.games })}
-                                  <small>
-                                    {t("results", {
-                                      wins: c.wins,
-                                      losses: c.losses,
-                                    })}
-                                  </small>
-                                </span>
-                                <strong className="tier-winrate">
-                                  {percent(c.winRate)}
-                                  <small>{t("winRate")}</small>
-                                </strong>
-                                <strong className="tier-wilson">
-                                  {percent(c.wilsonLower95)}
-                                  <small>{t("tierScore")}</small>
-                                  <span className="sr-only">
-                                    {t("tierScoreHelp")}
-                                  </span>
-                                </strong>
                                 <Link
-                                  className="tier-insights-link"
                                   href={championInsightsHref(
                                     c.championId,
                                     c.role,
@@ -384,18 +481,150 @@ export function TierListPage({
                                     role: roleLabel(c.role),
                                   })}
                                 >
-                                  <span aria-hidden="true">›</span>
+                                  {c.championName}
                                 </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <p className="tier-empty">{t("emptyTier")}</p>
-                        )}
-                      </Card>
-                    );
-                  })}
-                </div>
+                              </span>
+                            </td>
+                            <td>{roleLabel(c.role)}</td>
+                            <td>
+                              <span
+                                className={`tier-emblem tier-${Math.max(0, tiers.indexOf(c.tier))}`}
+                              >
+                                {c.tier}
+                              </span>
+                            </td>
+                            <td
+                              className="tier-winrate"
+                              title={t("winRateHelp")}
+                            >
+                              {percent(c.winRate)}
+                              <span className="sr-only">
+                                {t("winRateHelp")}
+                              </span>
+                            </td>
+                            <td
+                              className="tier-wilson"
+                              title={t("tierScoreHelp")}
+                            >
+                              {percent(c.wilsonLower95)}
+                              <span className="sr-only">
+                                {t("tierScoreHelp")}
+                              </span>
+                            </td>
+                            <td>{c.games.toLocaleString(locale)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="tier-sections">
+                    {tiers.map((tier, index) => {
+                      const rows = sortedEntries.filter((x) => x.tier === tier);
+                      return (
+                        <Card key={tier} className="tier-section">
+                          <SectionHeader
+                            title={
+                              <>
+                                <span className={`tier-emblem tier-${index}`}>
+                                  {tier}
+                                </span>{" "}
+                                {t(
+                                  (
+                                    [
+                                      "tiers.t0",
+                                      "tiers.t1",
+                                      "tiers.t2",
+                                      "tiers.t3",
+                                      "tiers.t4",
+                                      "tiers.t5",
+                                    ] as const
+                                  )[index],
+                                )}
+                              </>
+                            }
+                            action={<Badge>{rows.length}</Badge>}
+                          />
+                          {rows.length ? (
+                            <ul className="tier-rows">
+                              {rows.map((c) => (
+                                <li
+                                  key={`${c.championId}:${c.role}`}
+                                  className="tier-row"
+                                >
+                                  <ChampionIcon
+                                    championId={c.championId}
+                                    championName={c.championName}
+                                  />
+                                  <strong className="tier-name">
+                                    <Link
+                                      href={championInsightsHref(
+                                        c.championId,
+                                        c.role,
+                                        data.context,
+                                        filters,
+                                      )}
+                                      aria-label={t("viewInsights", {
+                                        champion: c.championName,
+                                        role: roleLabel(c.role),
+                                      })}
+                                    >
+                                      {c.championName}
+                                    </Link>
+                                    <small>{roleLabel(c.role)} </small>
+                                  </strong>
+                                  <span className="tier-games">
+                                    {t("games", { count: c.games })}
+                                    <small>
+                                      {t("results", {
+                                        wins: c.wins,
+                                        losses: c.losses,
+                                      })}
+                                    </small>
+                                  </span>
+                                  <strong
+                                    className="tier-winrate"
+                                    title={t("winRateHelp")}
+                                  >
+                                    {percent(c.winRate)}
+                                    <small>{t("winRate")}</small>
+                                    <span className="sr-only">
+                                      {t("winRateHelp")}
+                                    </span>
+                                  </strong>
+                                  <strong className="tier-wilson">
+                                    {percent(c.wilsonLower95)}
+                                    <small>{t("tierScore")}</small>
+                                    <span className="sr-only">
+                                      {t("tierScoreHelp")}
+                                    </span>
+                                  </strong>
+                                  <Link
+                                    className="tier-insights-link"
+                                    href={championInsightsHref(
+                                      c.championId,
+                                      c.role,
+                                      data.context,
+                                      filters,
+                                    )}
+                                    aria-label={t("viewInsights", {
+                                      champion: c.championName,
+                                      role: roleLabel(c.role),
+                                    })}
+                                  >
+                                    <span aria-hidden="true">›</span>
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="tier-empty">{t("emptyTier")}</p>
+                          )}
+                        </Card>
+                      );
+                    })}
+                  </div>
+                )}
               </>
             )
           )}

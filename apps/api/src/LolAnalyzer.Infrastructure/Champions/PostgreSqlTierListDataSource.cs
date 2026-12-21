@@ -23,6 +23,7 @@ public sealed class PostgreSqlTierListDataSource(NpgsqlDataSource dataSource) : 
           'patches',COALESCE((SELECT jsonb_agg(patch ORDER BY patch DESC) FROM (SELECT DISTINCT COALESCE(patch,'unknown') AS patch FROM contexts) p),'[]'),
           'queues',COALESCE((SELECT jsonb_agg(queue_id ORDER BY queue_id) FROM (SELECT DISTINCT queue_id FROM contexts WHERE queue_id IS NOT NULL) q),'[]'),
           'regions',COALESCE((SELECT jsonb_agg(region ORDER BY region) FROM (SELECT DISTINCT region FROM contexts) r),'[]'),
+          'availableRoles',COALESCE((SELECT jsonb_agg(role ORDER BY role) FROM (SELECT DISTINCT normalized_role AS role FROM observations WHERE normalized_role <> 'UNKNOWN') r),'[]'),
           'entries',COALESCE((SELECT jsonb_agg(jsonb_build_object('championId',champion_id,'championName',champion_name,
             'role',role,'games',games,'wins',wins)) FROM grouped),'[]'))::text
         """;

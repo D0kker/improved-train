@@ -923,3 +923,13 @@ El preview privado en 18138 usa la API de lectura existente en 18136.
 - Chromium: 24 combinaciones de 8 viewports × ES/EN/PT-BR sin overflow; ARAM 450 real de Yunara sin selector de rol. Capturas `desktop-es-1440.png`, `mobile-es-390.png` y `aram-roleless-es-390.png` en `/data/projects/echo-champion-intelligence-pr5-preview/captures`.
 - Preview privado en `127.0.0.1:18097` (API `127.0.0.1:18098`), PostgreSQL readonly, capture/migrations deshabilitados. PR5 sigue sin merge; no se desplegó en 8080. El `npm run format:check` global señala nueve archivos previos no relacionados; el formato de todos los archivos frontend tocados pasa.
 - Publicación: Draft PR #171, rama `feature/echo-champion-intelligence-02-pr5`, base `feature/echo-champion-intelligence-02-pr4`; commit de implementación `c6aed2cafb0e7ce16177c5ab892d37bf18da2c8e`. CI de web, .NET, contenedores amd64 y arm64 pasó.
+
+## Champion Tier List compacto — 2026-12-20
+
+- Base de trabajo: revisión desplegada en 8080 y HEAD `32ef5b3d48ad8c305e84d1bbd992ba5764522a80` del PR #171; rama apilada independiente `feature/echo-champion-tier-list-01`.
+- Wilson: filtro de aplicación `WilsonLower95 >= 25d` (límite inclusivo sin redondeo), antes de serializar la lista. Resumen distingue filas totales, visibles, filas bajo corte y partidas de contexto. La bandera `includeZeroWins` se acepta por compatibilidad pero no altera el corte.
+- Presentación: tabla compacta ordenable por defecto y grilla por tier. Filtros, presentación y orden se reflejan en URL; los enlaces a Champion Insights conservan el retorno con filtros, vista y orden.
+- Disponibilidad de rol: el mismo query context devuelve `availableRoles` desde las observaciones existentes. Si no hay roles de línea, no se muestran botones de rol. No se inventan roles para ARAM ni para colas no verificadas.
+- Colas del corpus al auditar: 400 (287), 420 (851), 440 (309), 450 (31), 480 (31), 710 (1). El catálogo de Riot verifica 480 Swiftplay y no contiene 710. El registro único 710 es `CLASSIC`/mapa 11/parche 16.22; no basta para etiquetarlo y se conserva el fallback localizado por ID.
+- Validación SQL independiente del contexto API previo de 8080 (16.24/420/la1): 445 entradas, 701 partidas; 169 entradas Wilson ≥25 y 276 <25. No se modifica el conteo de partidas.
+- La comparación de parche previo queda pendiente, sin métrica en UI, hasta demostrar contextos comparables.

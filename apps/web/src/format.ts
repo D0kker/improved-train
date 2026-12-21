@@ -77,6 +77,7 @@ export function queueLabel(queueId: number | null, locale = "es-PA"): string {
       "pt-br": "Ranqueada Flexível",
     },
     450: { es: "ARAM", en: "ARAM", "pt-br": "ARAM" },
+    480: { es: "Swiftplay", en: "Swiftplay", "pt-br": "Swiftplay" },
     490: { es: "Juego rápido", en: "Quickplay", "pt-br": "Jogo rápido" },
   };
   const languageKey =

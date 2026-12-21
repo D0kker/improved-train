@@ -588,3 +588,13 @@ Las secciones siguientes conservan hitos históricos. Sus referencias a EF, Redi
 - [x] Validar .NET/frontend, lint, tipos, build y formato tocado; Chromium en 8 viewports × 3 idiomas y preview privado readonly 18097/18098.
 - [x] Publicar Draft PR #171 apilado en #170; CI web, .NET, contenedores amd64 y arm64 verde.
 - [ ] PO review; no mergear ni desplegar a 8080.
+
+## Champion Tier List compacto — 2026-12-20
+
+- [x] Aplicar el corte inclusivo Wilson inferior 95 % ≥25 en la capa compartida de la API, sin redondear.
+- [x] Crear tabla y grilla con ordenación común, filtros dinámicos y vuelta a Insights con URL preservada.
+- [x] Etiquetar 480 Swiftplay y conservar fallback para 710 no verificada; no cambiar queueId ni partidas.
+- [x] Confirmar por SQL readonly 442 entradas, 168 visibles y 274 ocultas en 16.24/420/la1.
+- [ ] Ejecutar suite completa, validar Chromium en resoluciones e idiomas, publicar Draft PR y CI.
+- [ ] Desplegar cambio autorizado a 8080 y confirmar salud, filtros y servicios preservados.
+- [ ] Comparación con parche previo pendiente hasta verificar cobertura comparable.

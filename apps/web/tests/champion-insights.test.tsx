@@ -235,7 +235,10 @@ const report: InsightsReport = {
     ],
   },
 };
-function view(locale: "es" | "en" | "pt-BR" = "es") {
+function view(
+  locale: "es" | "en" | "pt-BR" = "es",
+  filterOverrides: Record<string, string> = {},
+) {
   const fetchOther = globalThis.fetch;
   globalThis.fetch = async (input, init) =>
     String(input).includes("/insight-filters")
@@ -250,6 +253,7 @@ function view(locale: "es" | "en" | "pt-BR" = "es") {
           patch: "16.24",
           queueId: "400",
           region: "la1",
+          ...filterOverrides,
         }}
         backHref="/tier-list?role=ALL&search=Annie&includeZeroWins=true"
       />
@@ -261,7 +265,13 @@ test("safe row navigation retains actual role, context and return filters", asyn
     1,
     "JUNGLE",
     { patch: "16.24", queueId: 400, region: "la1" },
-    { role: "ALL", search: "Annie", includeZeroWins: "true" },
+    {
+      role: "ALL",
+      search: "Annie",
+      view: "grid",
+      sort: "games",
+      order: "desc",
+    },
   );
   const url = new URL(href, "http://localhost");
   assert.equal(url.pathname, "/champions/1");
@@ -271,7 +281,7 @@ test("safe row navigation retains actual role, context and return filters", asyn
   assert.equal(url.searchParams.get("region"), "la1");
   assert.equal(
     tierListReturnHref(url.searchParams.get("back")!),
-    "/tier-list?role=ALL&includeZeroWins=true&search=Annie",
+    "/tier-list?role=ALL&search=Annie&view=grid&sort=games&order=desc",
   );
   assert.equal(tierListReturnHref("https://evil.example/"), "/tier-list");
   assert.equal(
@@ -290,14 +300,16 @@ test("safe row navigation retains actual role, context and return filters", asyn
           availablePatches: ["16.24"],
           availableQueues: [400],
           availableRegions: ["la1"],
+          availableRoles: ["JUNGLE"],
         },
         summary: {
           totalChampionRoleEntries: 1,
           visibleEntries: 1,
           hiddenZeroWinEntries: 0,
+          hiddenBelowWilsonCutEntries: 0,
           distinctMatches: 2,
         },
-        champions: [report.summary],
+        champions: [{ ...report.summary, wilsonLower95: 30 }],
       }),
     );
   render(
@@ -457,10 +469,12 @@ test("context filters use observed options, update the URL, preserve Tier List f
   window.history.replaceState(
     null,
     "",
-    "/champions/1?role=JUNGLE&patch=16.24&queueId=400&region=la1&back=role%3DALL%26search%3DAnnie%26includeZeroWins%3Dtrue",
+    "/champions/1?role=JUNGLE&patch=16.24&queueId=400&region=la1&back=role%3DALL%26search%3DAnnie%26view%3Dgrid%26sort%3Dgames%26order%3Ddesc%26includeZeroWins%3Dtrue",
   );
   const user = userEvent.setup();
-  view();
+  view("es", {
+    back: "role=ALL&search=Annie&view=grid&sort=games&order=desc&includeZeroWins=true",
+  });
   await screen.findByRole("combobox", { name: "Cola" });
   await user.selectOptions(
     screen.getByRole("combobox", { name: "Cola" }),
@@ -486,7 +500,10 @@ test("context filters use observed options, update the URL, preserve Tier List f
   assert.equal(back.searchParams.get("queueId"), "450");
   assert.equal(back.searchParams.get("region"), "la1");
   assert.equal(back.searchParams.get("search"), "Annie");
-  assert.equal(back.searchParams.get("includeZeroWins"), "true");
+  assert.equal(back.searchParams.get("includeZeroWins"), null);
+  assert.equal(back.searchParams.get("view"), "grid");
+  assert.equal(back.searchParams.get("sort"), "games");
+  assert.equal(back.searchParams.get("order"), "desc");
   const navigation = screen.getByRole("navigation", {
     name: "Navegación de secciones",
   });
