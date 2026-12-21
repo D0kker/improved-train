@@ -303,6 +303,9 @@
     padding-top: 16px;
     overflow-x: clip;
   }
+  .tier-page .sr-only {
+    left: -100vw;
+  }
   .tier-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
