@@ -16,6 +16,7 @@ on:
         feature/echo-champion-intelligence-02-pr2,
         feature/echo-champion-intelligence-02-pr3,
         feature/echo-champion-intelligence-02-pr4,
+        feature/echo-champion-intelligence-02-pr5,
         deploy/echo-8082,
       ]
 
