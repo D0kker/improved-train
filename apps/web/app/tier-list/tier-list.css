@@ -301,6 +301,7 @@
 @media (max-width: 600px) {
   .tier-page {
     padding-top: 16px;
+    overflow-x: clip;
   }
   .tier-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
